@@ -1,4 +1,4 @@
-export type EventType = 'hackathon' | 'techfest' | 'our-hackathon'
+export type EventType = 'hackathon' | 'techfest' | 'our-hackathon' | 'research-conference'
 
 export interface EventLink {
   label: string
@@ -17,8 +17,15 @@ export interface Event {
   registrationOpen: boolean
   organiser: string
   banner: string
+  eligibility?: string
+  rulesAndGuidelines?: string
+  teamSizeMin?: number
+  teamSizeMax?: number
+  problemStatement?: string
+  solutionReveal?: string
+  solutionRevealLink?: string
   // our-hackathon only
-  solutionLink: string
-  links: EventLink[]
-  rewards: string
+  solutionLink?: string
+  links?: EventLink[]
+  rewards?: string
 }

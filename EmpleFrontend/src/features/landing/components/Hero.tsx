@@ -55,9 +55,8 @@ export default function Hero() {
           </p>
 
           <div className="hero-btns">
-            <Link className="hero-btn-primary" href="/resources">
+            <Link className="hero-btn-primary" href="/jobs">
               Start for Free
-              
             </Link>
           </div>
 

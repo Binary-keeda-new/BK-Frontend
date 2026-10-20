@@ -8,6 +8,7 @@ import {
   Route,
   GraduationCap,
   Compass,
+  Network,
 } from "lucide-react";
 
 import Link from 'next/link'
@@ -17,24 +18,19 @@ const features = [
   {
     icon: Target,
     title: 'ATS Resume Scanner',
-
     desc: "Upload your resume and get an instant ATS compatibility score. We highlight exactly what recruiters' systems flag and help you fix it.",
   },
-
   {
     icon: LineChart,
     title: 'Skill Analytics Dashboard',
     desc: 'Track streaks, monitor skill growth over time, and benchmark yourself against peers with our live leaderboard system.',
-    
   },
   {
     icon: Route,
     title: 'Career Roadmaps',
     desc: 'Curated step-by-step learning paths for every tech role. From junior dev to staff engineer — know exactly what to learn next.',
-    
   },
   {
-
     icon: GraduationCap,
     title: 'Quizzes & Tests',
     desc: 'Assess your knowledge with interactive quizzes and skill-based tests. Get instant feedback, identify gaps, and improve your strenghts.',
@@ -43,9 +39,12 @@ const features = [
     icon: Compass, 
     title: 'Career Counselling',
     desc: 'Receive expert-backed career guidnce tailored to your goals. Discover opportunities, build a plan, and navigate your future with clarity.',
-
-    
-
+  },
+  {
+    icon: Network,
+    title: 'DSA Visualizer',
+    desc: 'Step through 80+ data structures and algorithms with interactive animations, line-by-line code tracing in 4 languages, and custom inputs.',
+    href: '/user/visualizer',
   },
 ]
 
@@ -83,17 +82,30 @@ export default function Features() {
         </div>
 
         <div className="features-grid">
-          {features.map((feat, i) => (
+          {features.map((feat, i) => {
+            const cardContent = (
+              <div className={`feat-card reveal ${delays[i]} h-full`}>
+                <div className="feat-icon-box">
+                  <feat.icon size={26} strokeWidth={2} />
+                </div>
+                <div className="feat-title flex items-center justify-between">
+                  <span>{feat.title}</span>
+                  {feat.href && <span className="text-xs text-[var(--orange)] font-semibold">Free &rarr;</span>}
+                </div>
+                <p className="feat-desc">{feat.desc}</p>
+              </div>
+            );
 
-  <div key={feat.title} className={`feat-card reveal ${delays[i]}`}>
-    <div className="feat-icon-box">
-      <feat.icon size={26} strokeWidth={2} />
-    </div>
+            if (feat.href) {
+              return (
+                <Link key={feat.title} href={feat.href} className="block no-underline">
+                  {cardContent}
+                </Link>
+              );
+            }
 
-    <div className="feat-title">{feat.title}</div>
-    <p className="feat-desc">{feat.desc}</p>
-  </div>
-))}
+            return <div key={feat.title}>{cardContent}</div>;
+          })}
 
            {/* <Link
               key={feat.title}

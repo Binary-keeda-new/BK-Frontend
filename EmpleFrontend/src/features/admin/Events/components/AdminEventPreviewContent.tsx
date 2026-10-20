@@ -1,10 +1,11 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { ArrowLeft, Calendar, Gift, ExternalLink, Lock, Users, FileText, Upload, Github, Video } from 'lucide-react'
+import { ArrowLeft, Gift, ExternalLink, Lock, Users, FileText, Upload, Github, Video } from 'lucide-react'
 import { Event, Registration, Submission } from '../types'
 import { apiRequest } from '@/shared/utils/api'
 import { getEventRegistrations, getEventSubmissions } from '../services/registrations.service'
+import { normalizeBannerUrl } from '@/shared/utils/eventBanner'
 
 type Tab = 'overview' | 'registration' | 'problem' | 'submissions'
 
@@ -29,6 +30,7 @@ export default function AdminEventPreviewContent({ eventId, onBack }: Props) {
   const [event, setEvent] = useState<Event | null>(null)
   const [loading, setLoading] = useState(true)
   const [activeTab, setActiveTab] = useState<Tab>('overview')
+  const [bannerError, setBannerError] = useState(false)
 
   const [registrations, setRegistrations] = useState<Registration[]>([])
   const [submissions, setSubmissions] = useState<Submission[]>([])
@@ -66,7 +68,7 @@ export default function AdminEventPreviewContent({ eventId, onBack }: Props) {
   if (loading) {
     return (
       <div className="p-7">
-        <div className="h-44 bg-[rgb(19,20,27)] rounded-2xl animate-pulse mb-6" />
+        <div className="h-56 bg-[rgb(19,20,27)] rounded-2xl animate-pulse mb-6" />
         <div className="h-64 bg-[rgb(19,20,27)] rounded-2xl animate-pulse" />
       </div>
     )
@@ -82,11 +84,26 @@ export default function AdminEventPreviewContent({ eventId, onBack }: Props) {
         </button>
       </div>
 
-      <div className="relative w-full h-44 bg-[rgb(19,20,27)] rounded-2xl overflow-hidden mb-5 ring-1 ring-white/10">
-        {event.banner ? (
-          <img src={event.banner} alt={event.title} className="w-full h-full object-contain" />
+      <div className="relative w-full h-56 bg-[#0a0b0e] rounded-2xl overflow-hidden mb-5 ring-1 ring-white/10 flex items-center justify-center p-2">
+        {normalizeBannerUrl(event.banner) && !bannerError ? (
+          <>
+            {/* Ambient blurred backdrop */}
+            <img
+              src={normalizeBannerUrl(event.banner)}
+              alt=""
+              aria-hidden="true"
+              className="absolute inset-0 w-full h-full object-cover blur-2xl opacity-20 scale-110 pointer-events-none"
+            />
+            {/* Uncropped foreground image */}
+            <img
+              src={normalizeBannerUrl(event.banner)}
+              alt={event.title}
+              onError={() => setBannerError(true)}
+              className="relative z-10 max-w-full max-h-full w-auto h-auto object-contain block mx-auto rounded-lg shadow-sm"
+            />
+          </>
         ) : (
-          <div className="w-full h-full flex items-center justify-center text-white/10 text-sm">No banner</div>
+          <div className="w-full h-full flex items-center justify-center text-white/20 text-sm">No banner available</div>
         )}
       </div>
 

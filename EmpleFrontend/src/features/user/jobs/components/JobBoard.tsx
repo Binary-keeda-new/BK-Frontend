@@ -9,6 +9,7 @@ import JobDetails from './JobDetails';
 import InterviewExperience from './InterviewExperience';
 import { useSession } from '@descope/nextjs-sdk/client';
 import LoginGate from '@/shared/components/access/LoginGate';
+import { formatDeadline, getDeadlineStatus } from '@/shared/utils/jobDate';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 // Convert "2d ago", "1 week ago", "3 months ago" → sortable number (ms from epoch, estimated)
@@ -53,9 +54,25 @@ function JobCard({ job, onView, onApply }: { job: Job; onView: (job: Job) => voi
   const isGov = job.type === 'government';
   const releasedCount = job.stages?.filter(s => s.status === 'released').length ?? 0;
   const totalCount = job.stages?.length ?? 0;
-  const statusLabel = job.lastDate ? 'Closing' : 'Open';
-  const statusColor = job.lastDate ? '#f59e0b' : '#22c55e';
-  const statusBg    = job.lastDate ? 'rgba(245,158,11,0.1)' : 'rgba(34,197,94,0.1)';
+
+  const deadlineRaw = job.lastDateToApply || job.lastDate;
+  const { isExpired, isClosingSoon } = getDeadlineStatus(deadlineRaw);
+
+  let statusLabel = 'Open';
+  let statusColor = '#22c55e';
+  let statusBg = 'rgba(34,197,94,0.1)';
+
+  if (isGov && deadlineRaw) {
+    if (isExpired) {
+      statusLabel = 'Closed';
+      statusColor = '#ef4444';
+      statusBg = 'rgba(239,68,68,0.1)';
+    } else if (isClosingSoon) {
+      statusLabel = 'Closing Soon';
+      statusColor = '#f59e0b';
+      statusBg = 'rgba(245,158,11,0.1)';
+    }
+  }
 
   // Company initials avatar
   const initials = job.company.split(' ').slice(0, 2).map(w => w[0]).join('').toUpperCase();
@@ -118,10 +135,22 @@ function JobCard({ job, onView, onApply }: { job: Job; onView: (job: Job) => voi
               textOverflow: 'ellipsis',
               whiteSpace: 'nowrap',
             }}
+            title={job.title}
           >
             {job.title}
           </h3>
-          <p style={{ margin: 0, fontSize: 13, color: 'var(--muted)', fontWeight: 500 }}>
+          <p
+            style={{
+              margin: 0,
+              fontSize: 13,
+              color: 'var(--muted)',
+              fontWeight: 500,
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              whiteSpace: 'nowrap',
+            }}
+            title={job.company}
+          >
             {job.company}
           </p>
         </div>
@@ -155,14 +184,20 @@ function JobCard({ job, onView, onApply }: { job: Job; onView: (job: Job) => voi
         {/* Location */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <span style={{ fontSize: 13, color: 'var(--muted)', width: 16, textAlign: 'center' }}>📍</span>
-          <span style={{ fontSize: 13, color: 'var(--muted)' }}>
-            {job.location || 'Not specified'}
+          <span
+            style={{ fontSize: 13, color: 'var(--muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+            title={job.location || 'Location not specified'}
+          >
+            {job.location || 'Location not specified'}
           </span>
         </div>
         {/* Salary */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <span style={{ fontSize: 13, color: 'var(--muted)', width: 16, textAlign: 'center' }}>💰</span>
-          <span style={{ fontSize: 13, color: job.salary ? 'var(--orange)' : 'var(--muted)', fontWeight: job.salary ? 600 : 400 }}>
+          <span
+            style={{ fontSize: 13, color: job.salary ? 'var(--orange)' : 'var(--muted)', fontWeight: job.salary ? 600 : 400, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+            title={job.salary || 'Not disclosed'}
+          >
             {job.salary || 'Not disclosed'}
           </span>
         </div>
@@ -175,6 +210,19 @@ function JobCard({ job, onView, onApply }: { job: Job; onView: (job: Job) => voi
             {isGov ? 'As notified' : '2–5 years exp'}
           </span>
         </div>
+
+        {/* Government Job: Last Date to Apply */}
+        {isGov && deadlineRaw && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 2 }}>
+            <span style={{ fontSize: 13, color: isExpired ? '#ef4444' : '#f59e0b', width: 16, textAlign: 'center' }}>📅</span>
+            <span style={{ fontSize: 12, color: 'var(--muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              Last Date to Apply:{' '}
+              <strong style={{ color: isExpired ? '#ef4444' : 'var(--text)', fontWeight: 600 }}>
+                {formatDeadline(deadlineRaw)}
+              </strong>
+            </span>
+          </div>
+        )}
       </div>
 
       {/* ── SKILLS / TAGS ── */}
@@ -206,11 +254,6 @@ function JobCard({ job, onView, onApply }: { job: Job; onView: (job: Job) => voi
             <span style={{ fontSize: 12, color: 'var(--muted)', fontWeight: 500 }}>
               {releasedCount}/{totalCount} stages released
             </span>
-            {job.lastDate && (
-              <span style={{ fontSize: 12, color: 'var(--muted)' }}>
-                Last date: <strong style={{ color: 'var(--text)' }}>{job.lastDate}</strong>
-              </span>
-            )}
           </div>
           <div style={{ display: 'flex', gap: 4 }}>
             {job.stages.map((s, i) => (
@@ -356,7 +399,7 @@ export default function JobBoard({ initialJobId }: { initialJobId?: string }) {
   const [loading, setLoading]       = useState(true);
   const [selectedJob, setSelectedJob] = useState<Job | null>(null);
   
-  const { isAuthenticated } = useSession() as any;
+  const { isAuthenticated } = useSession() as { isAuthenticated: boolean };
   const [showLoginModal, setShowLoginModal] = useState(false);
 
   const handleApply = (link: string) => {
@@ -419,20 +462,33 @@ export default function JobBoard({ initialJobId }: { initialJobId?: string }) {
   
     useEffect(() => {
   fetchJobs()
-    .then((res: any) => {
+    .then((res: unknown) => {
       // HANDLE DIFFERENT API SHAPES
       let fetchedJobs: Job[] = [];
-      if (Array.isArray(res)) {
-        fetchedJobs = res;
-      } else if (Array.isArray(res?.data)) {
-        fetchedJobs = res.data;
-      } else if (Array.isArray(res?.jobs)) {
-        fetchedJobs = res.jobs;
+      const resObj = res as { data?: Job[]; jobs?: Job[] } | Job[];
+      if (Array.isArray(resObj)) {
+        fetchedJobs = resObj;
+      } else if (Array.isArray(resObj?.data)) {
+        fetchedJobs = resObj.data;
+      } else if (Array.isArray(resObj?.jobs)) {
+        fetchedJobs = resObj.jobs;
       }
+      fetchedJobs = fetchedJobs.map((j) => {
+        const item = j as Job & { _id?: string; createdAt?: string };
+        return {
+          ...item,
+          id: item.id || item._id || '',
+          location: item.location || '',
+          salary: item.salary || '',
+          lastDateToApply: item.lastDateToApply || item.lastDate || '',
+          lastDate: item.lastDate || item.lastDateToApply || '',
+          postedAt: item.postedAt || (item.createdAt ? new Date(item.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : 'Recently'),
+        };
+      });
       setJobs(fetchedJobs);
 
       if (initialJobId) {
-        const found = fetchedJobs.find(j => j.id === initialJobId || j.title.toLowerCase().replace(/[^a-z0-9]+/g, '-') === initialJobId);
+        const found = fetchedJobs.find(j => j.id === initialJobId || (j._id && j._id === initialJobId) || j.title.toLowerCase().replace(/[^a-z0-9]+/g, '-') === initialJobId);
         if (found) setSelectedJob(found);
       }
     })
@@ -448,7 +504,7 @@ export default function JobBoard({ initialJobId }: { initialJobId?: string }) {
 
   // Unique typeLabels — fallback to standard set if none on data
   const typeOptions = useMemo(() => {
-    const fromData = jobs.map(j => (j as any).typeLabel).filter(Boolean) as string[];
+    const fromData = jobs.map(j => (j as Job & { typeLabel?: string }).typeLabel).filter(Boolean) as string[];
     const unique = Array.from(new Set(fromData));
     return unique.length > 0 ? unique : ['Full-time', 'Part-time', 'Contract'];
   }, [jobs]);
@@ -459,7 +515,7 @@ export default function JobBoard({ initialJobId }: { initialJobId?: string }) {
     if (filter !== 'all')     list = list.filter(j => j.type === filter);
     if (locFilter !== 'all')  list = list.filter(j => j.location === locFilter);
     if (typeFilter !== 'all') list = list.filter(j =>
-      ((j as any).typeLabel ?? (j.type === 'government' ? 'Govt / PSU' : 'Full-time')) === typeFilter
+      ((j as Job & { typeLabel?: string }).typeLabel ?? (j.type === 'government' ? 'Govt / PSU' : 'Full-time')) === typeFilter
     );
     
     if (filter === 'government' && govFilters.length > 0) {
@@ -754,15 +810,10 @@ export default function JobBoard({ initialJobId }: { initialJobId?: string }) {
         </div>
       )}
 
-      {/* Content grid — single flat list, no section headers */}
+      {/* Content grid — 4 cards per row on desktop, 2 on tablet, 1 on mobile */}
       {!loading && (
         <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))',
-            gap: 16,
-            alignItems: 'stretch',
-          }}
+          className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 items-stretch"
         >
           {filtered.length === 0 ? (
             <EmptyState message="No jobs match your filters." />

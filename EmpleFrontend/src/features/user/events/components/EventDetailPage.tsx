@@ -4,19 +4,25 @@ import { useEffect, useState, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import {
   ArrowLeft, Calendar, Gift, ExternalLink, Lock, Trophy, Stars, Rocket,
-  Users, Github, Video, CheckCircle2, AlertCircle, ChevronDown
+  Users, Github, Video, CheckCircle2, AlertCircle, ChevronDown,
+  Share2, Check, MapPin, X, Copy, Link2
 } from 'lucide-react'
 import {
   fetchEventById, fetchRegistrationStatus, registerForEvent,
   fetchSubmissionStatus, submitSolution
 } from '../api/events.api'
+import { Event } from '../types'
 import { useWallet } from "@/providers/WalletProvider";
 import { useNotification } from "@/providers/NotificationProvider";
+import { useSession } from "@descope/nextjs-sdk/client";
+import LoginGate from "@/shared/components/access/LoginGate";
+import { normalizeBannerUrl } from '@/shared/utils/eventBanner';
 
 const TYPE_CONFIG = {
   hackathon: { label: 'Hackathon', color: 'text-[#f26522]', bg: 'bg-[#2a1a10]', Icon: Trophy },
   techfest: { label: 'Techfest', color: 'text-[#9575cd]', bg: 'bg-[#1a1030]', Icon: Stars },
   'our-hackathon': { label: 'By Emple', color: 'text-[#2ecc71]', bg: 'bg-[#0d2018]', Icon: Rocket },
+  'research-conference': { label: 'Conference', color: 'text-[#38bdf8]', bg: 'bg-[#0c2438]', Icon: Calendar },
 }
 
 function fmt(d?: string) {
@@ -31,7 +37,7 @@ function daysLeft(d?: string) {
 
 export default function EventDetailPage({ id }: { id: string }) {
   const router = useRouter()
-  const [event, setEvent] = useState<any>(null)
+  const [event, setEvent] = useState<Event | null>(null)
   const [loading, setLoading] = useState(true)
   const [descExpanded, setDescExpanded] = useState(false)
   const { config: walletConfig, refreshWallet } = useWallet()
@@ -48,9 +54,9 @@ export default function EventDetailPage({ id }: { id: string }) {
   const [hasSubmitted, setHasSubmitted] = useState(false)
   const [subForm, setSubForm] = useState({ githubLink: '', videoLink: '' })
   const [subLoading, setSubLoading] = useState(false)
-  const [subSuccess, setSubSuccess] = useState(false)
   const [subError, setSubError] = useState('')
 
+  const [requiresAuth, setRequiresAuth] = useState(false)
   const [activeSection, setActiveSection] = useState('details')
 
   const detailsRef = useRef<HTMLDivElement>(null)
@@ -58,14 +64,92 @@ export default function EventDetailPage({ id }: { id: string }) {
   const problemRef = useRef<HTMLDivElement>(null)
   const submitRef = useRef<HTMLDivElement>(null)
 
+  const { isAuthenticated } = useSession() as { isAuthenticated?: boolean };
   const isEmple = event?.type === 'our-hackathon'
   const config = event ? TYPE_CONFIG[event.type as keyof typeof TYPE_CONFIG] : null
-  const isTeamEvent = event?.teamSizeMax > 1
+  const isTeamEvent = Boolean(event?.teamSizeMax && event.teamSizeMax > 1)
+  const [showShareModal, setShowShareModal] = useState(false)
+  const [copied, setCopied] = useState(false)
+  const [bannerError, setBannerError] = useState(false)
+
+  const shareUrl = typeof window !== 'undefined' ? `${window.location.origin}/user/events/${id}` : `/user/events/${id}`
+  const canNativeShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function'
+
+  const handleCopyLink = async () => {
+    const url = typeof window !== 'undefined' ? `${window.location.origin}/user/events/${id}` : ''
+    let copiedSuccess = false
+    try {
+      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(url)
+        copiedSuccess = true
+      }
+    } catch {
+      // fallback to document.execCommand
+    }
+
+    if (!copiedSuccess) {
+      try {
+        const textarea = document.createElement('textarea')
+        textarea.value = url
+        textarea.style.position = 'fixed'
+        textarea.style.opacity = '0'
+        document.body.appendChild(textarea)
+        textarea.focus()
+        textarea.select()
+        copiedSuccess = document.execCommand('copy')
+        document.body.removeChild(textarea)
+      } catch {
+        // fallback
+      }
+    }
+
+    if (copiedSuccess) {
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2500)
+    }
+  }
+
+  const handleNativeShare = async () => {
+    const url = typeof window !== 'undefined' ? `${window.location.origin}/user/events/${id}` : ''
+    if (typeof navigator !== 'undefined' && navigator.share) {
+      try {
+        await navigator.share({
+          title: event?.title ? `${event.title} | Emple Events` : 'Event on Emple',
+          url,
+        })
+      } catch (err: unknown) {
+        if ((err as { name?: string })?.name === 'AbortError') return
+      }
+    }
+  }
+
+  useEffect(() => {
+    if (!showShareModal) return
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setShowShareModal(false)
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [showShareModal])
 
   useEffect(() => {
     const load = async () => {
       try {
         const eventData = await fetchEventById(id)
+
+        if (eventData?.type === 'our-hackathon') {
+          const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+          const expiry = typeof window !== 'undefined' ? localStorage.getItem('sessionExpiry') : null;
+          const hasValidToken = Boolean(token && (!expiry || Date.now() < parseInt(expiry)));
+          if (!isAuthenticated && !hasValidToken) {
+            setRequiresAuth(true);
+            setEvent(eventData);
+            return;
+          }
+        }
+
         setEvent(eventData)
 
         try {
@@ -90,7 +174,7 @@ export default function EventDetailPage({ id }: { id: string }) {
       }
     }
     load()
-  }, [id])
+  }, [id, isAuthenticated])
 
   useEffect(() => {
     const sections = [
@@ -131,8 +215,8 @@ export default function EventDetailPage({ id }: { id: string }) {
       setIsRegistered(true)
       setRegSuccess(true)
       setShowRegForm(false)
-    } catch (err: any) {
-      setRegError(err.message || 'Registration not available yet')
+    } catch (err: unknown) {
+      setRegError((err as { message?: string })?.message || 'Registration not available yet')
     } finally {
       setRegLoading(false)
     }
@@ -148,11 +232,10 @@ export default function EventDetailPage({ id }: { id: string }) {
     try {
       await submitSolution(id, subForm)
       setHasSubmitted(true)
-      setSubSuccess(true)
       notifyReward("Hackathon Submission Reward", "Great work!", submissionReward)
       refreshWallet()
-    } catch (err: any) {
-      setSubError(err.message || 'Submission not available yet')
+    } catch (err: unknown) {
+      setSubError((err as { message?: string })?.message || 'Submission not available yet')
     } finally {
       setSubLoading(false)
     }
@@ -166,6 +249,24 @@ export default function EventDetailPage({ id }: { id: string }) {
           <div className="col-span-2 h-64 bg-[#1a1a1a] rounded-xl animate-pulse" />
           <div className="h-64 bg-[#1a1a1a] rounded-xl animate-pulse" />
         </div>
+      </div>
+    )
+  }
+
+  if (requiresAuth) {
+    return (
+      <div className="min-h-screen px-6 py-8 max-w-4xl mx-auto">
+        <button
+          onClick={() => router.push('/user/events')}
+          className="flex items-center gap-1.5 text-[#777] hover:text-white text-sm py-2 pr-4 transition mb-8 cursor-pointer"
+        >
+          <ArrowLeft size={16} /> Back to Events
+        </button>
+        <LoginGate
+          title="Free Account Required"
+          message="Create a free Emple account or login to access Emple Events and participate in hackathons."
+          redirectUrl={`/user/events/${id}`}
+        />
       </div>
     )
   }
@@ -215,34 +316,131 @@ export default function EventDetailPage({ id }: { id: string }) {
           {/* Left column — everything scrolls in one flow */}
           <div className="lg:col-span-2 flex flex-col gap-10">
 
-            {/* Header card */}
-            <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-2xl p-5 flex items-start gap-4">
-              <div className={`w-16 h-16 rounded-xl flex-shrink-0 flex items-center justify-center overflow-hidden ${config?.bg}`}>
-                {event.banner ? (
-                  <img src={event.banner} alt={event.title} className="w-full h-full object-cover" />
+            {/* Prominent Header / Banner Card */}
+            <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-2xl overflow-hidden flex flex-col shadow-lg">
+              {/* Event banner/cover image */}
+              <div className="relative w-full min-h-[220px] max-h-[440px] sm:min-h-[260px] sm:max-h-[460px] bg-[#0c0d12] overflow-hidden flex items-center justify-center p-2 sm:p-4">
+                {normalizeBannerUrl(event.banner) && !bannerError ? (
+                  <>
+                    {/* Subtle ambient blurred backdrop derived from the same image */}
+                    <img
+                      src={normalizeBannerUrl(event.banner)}
+                      alt=""
+                      aria-hidden="true"
+                      className="absolute inset-0 w-full h-full object-cover blur-2xl opacity-20 scale-110 pointer-events-none"
+                    />
+                    {/* Uncropped, complete foreground image */}
+                    <img
+                      src={normalizeBannerUrl(event.banner)}
+                      alt={event.title || 'Event banner'}
+                      onError={() => setBannerError(true)}
+                      className="relative z-10 max-w-full max-h-[400px] w-auto h-auto object-contain block mx-auto rounded-lg shadow-md"
+                    />
+                  </>
                 ) : (
-                  config && <config.Icon size={28} className={config.color} />
-                )}
-              </div>
-              <div className="flex-1 min-w-0">
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <h1 className="text-xl font-bold text-white">{event.title}</h1>
-                    <p className="text-sm text-[#777] mt-0.5">{event.organiser}</p>
+                  <div className={`w-full h-full min-h-[220px] flex flex-col items-center justify-center gap-3 p-6 text-center bg-gradient-to-br from-[#1c1410] via-[#161616] to-[#0e0e0e] relative overflow-hidden`}>
+                    <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-[#f26522]/15 via-transparent to-transparent pointer-events-none" />
+                    <div className="w-14 h-14 rounded-2xl bg-[#0d0d0d]/80 flex items-center justify-center border border-white/10 shadow-lg z-10">
+                      {config ? (
+                        <config.Icon size={30} className={config.color} />
+                      ) : (
+                        <Trophy size={30} className="text-[#f26522]" />
+                      )}
+                    </div>
+                    <div className="z-10 max-w-md">
+                      <p className="text-white font-bold text-lg leading-snug line-clamp-2">{event.title}</p>
+                      <span className={`inline-block mt-2 text-xs font-semibold px-3 py-1 rounded-full ${config?.bg || 'bg-[#2a1a10]'} ${config?.color || 'text-[#f26522]'} border border-current/20`}>
+                        {config?.label || 'Emple Event'}
+                      </span>
+                    </div>
                   </div>
-                  <span className={`text-[11px] font-medium px-3 py-1 rounded-full flex-shrink-0 whitespace-nowrap ${
+                )}
+                {/* Registration status badge overlay */}
+                <div className="absolute top-3 right-3 sm:top-4 sm:right-4 z-20">
+                  <span className={`text-[11px] font-semibold px-3 py-1 rounded-full flex-shrink-0 whitespace-nowrap shadow-md backdrop-blur-md ${
                     event.registrationOpen
-                      ? 'bg-[#0d2a14] text-[#2ecc71] border border-[#1a4a24]'
-                      : 'bg-[#2a1010] text-[#e74c3c] border border-[#4a1a1a]'
+                      ? 'bg-[#0d2a14]/90 text-[#2ecc71] border border-[#1a4a24]'
+                      : 'bg-[#2a1010]/90 text-[#e74c3c] border border-[#4a1a1a]'
                   }`}>
-                    {event.registrationOpen ? '● Open' : '● Closed'}
+                    {event.registrationOpen ? '● Registration Open' : '● Closed'}
                   </span>
                 </div>
-                <div className="flex items-center gap-4 mt-3 text-xs text-[#888]">
-                  <span className="flex items-center gap-1.5">
-                    <Users size={13} /> {isTeamEvent ? `${event.teamSizeMin} – ${event.teamSizeMax} members` : 'Individual'}
+              </div>
+
+              {/* Event Title & Details Info */}
+              <div className="p-5 sm:p-6 flex flex-col gap-4">
+                <div className="flex flex-col gap-1.5">
+                  <div className="flex items-center gap-2">
+                    <span className={`text-xs font-semibold px-2.5 py-0.5 rounded-md ${config?.bg} ${config?.color} border border-current/20`}>
+                      {config?.label}
+                    </span>
+                    <span className="text-xs text-[#777]">
+                      Organized by <span className="text-[#bbb] font-medium">{event.organiser}</span>
+                    </span>
+                  </div>
+                  <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+                    {event.title}
+                  </h1>
+                </div>
+
+                {/* Date • Time • Location/Online Metadata */}
+                <div className="flex flex-wrap items-center gap-y-2 gap-x-6 text-xs sm:text-sm text-[#888] pt-2 border-t border-[#252525]">
+                  <span className="flex items-center gap-1.5 text-[#ccc]">
+                    <Calendar size={15} className="text-[#f26522]" />
+                    {fmt(event.startDate)} {event.endDate && event.endDate !== event.startDate ? `– ${fmt(event.endDate)}` : ''}
                   </span>
-                  <span className={`flex items-center gap-1.5 ${config?.color}`}>{config?.label}</span>
+                  <span className="flex items-center gap-1.5 text-[#ccc]">
+                    <MapPin size={15} className="text-[#f26522]" />
+                    Online / Virtual
+                  </span>
+                  <span className="flex items-center gap-1.5 text-[#ccc]">
+                    <Users size={15} className="text-[#f26522]" />
+                    {isTeamEvent ? `${event.teamSizeMin} – ${event.teamSizeMax} members` : 'Individual Participation'}
+                  </span>
+                </div>
+
+                {/* [Register / relevant action]    [Share Event] */}
+                <div className="flex flex-wrap items-center gap-3 pt-1">
+                  {isEmple ? (
+                    isRegistered || regSuccess ? (
+                      <div className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0d2018] border border-[#1a4a24] text-[#2ecc71] text-sm font-semibold">
+                        <CheckCircle2 size={16} /> Registered
+                      </div>
+                    ) : (
+                      <button
+                        onClick={() => {
+                          if (event.registrationOpen) {
+                            setShowRegForm(true)
+                            scrollTo(submitRef, 'submit', false)
+                          }
+                        }}
+                        disabled={!event.registrationOpen}
+                        className="px-6 py-2.5 bg-[#f26522] text-white text-sm font-semibold rounded-xl hover:bg-[#d4561e] transition disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shadow-[0_2px_12px_rgba(242,101,34,0.3)]"
+                      >
+                        {event.registrationOpen ? 'Register Now' : 'Registration Closed'}
+                      </button>
+                    )
+                  ) : event.registrationLink ? (
+                    <a
+                      href={event.registrationLink}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-2 bg-[#f26522] text-white text-sm font-semibold px-6 py-2.5 rounded-xl hover:bg-[#d4561e] transition shadow-[0_2px_12px_rgba(242,101,34,0.3)]"
+                    >
+                      <ExternalLink size={15} /> Apply on {event.organiser || 'Official Site'}
+                    </a>
+                  ) : null}
+
+                  {/* Share Event Button */}
+                  <button
+                    onClick={() => setShowShareModal(true)}
+                    type="button"
+                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-[#333] bg-[#222] text-white hover:bg-[#2a2a2a] hover:border-[#444] text-sm font-medium transition cursor-pointer select-none"
+                    title="Share this event"
+                  >
+                    <Share2 size={16} className="text-[#f26522]" />
+                    <span>Share Event</span>
+                  </button>
                 </div>
               </div>
             </div>
@@ -471,6 +669,16 @@ export default function EventDetailPage({ id }: { id: string }) {
                       <ExternalLink size={13} /> {event.registrationOpen ? 'Apply Now' : 'Closed'}
                     </a>
                   )}
+
+                  {/* Share Event Button */}
+                  <button
+                    onClick={() => setShowShareModal(true)}
+                    type="button"
+                    className="w-full py-2.5 px-4 rounded-xl border border-[#2e2e2e] bg-[#141414] text-[#ccc] hover:text-white hover:bg-[#222] text-sm font-medium transition flex items-center justify-center gap-2 cursor-pointer select-none"
+                  >
+                    <Share2 size={15} className="text-[#f26522]" />
+                    <span>Share Event</span>
+                  </button>
                 </div>
               </div>
 
@@ -498,6 +706,97 @@ export default function EventDetailPage({ id }: { id: string }) {
           </div>
         </div>
       </div>
+
+      {/* Share Event Modal */}
+      {showShareModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 animate-in fade-in duration-200"
+          onClick={() => setShowShareModal(false)}
+        >
+          <div
+            className="relative w-full max-w-md bg-[#18181c] border border-[#2b2b36] rounded-2xl p-6 sm:p-7 shadow-[0_20px_50px_rgba(0,0,0,0.7)] flex flex-col gap-5 text-left"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Header: Title, Description, Close */}
+            <div className="flex items-start justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-[#f26522]/15 border border-[#f26522]/30 flex items-center justify-center text-[#f26522] flex-shrink-0">
+                  <Share2 size={20} />
+                </div>
+                <div>
+                  <h3 className="text-lg font-bold text-white leading-tight">Share Event</h3>
+                  <p className="text-xs sm:text-sm text-[#888] mt-0.5">
+                    Share this event with your friends and community.
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => setShowShareModal(false)}
+                className="w-8 h-8 rounded-lg bg-[#222228] hover:bg-[#2c2c34] text-[#888] hover:text-white flex items-center justify-center transition cursor-pointer flex-shrink-0"
+                aria-label="Close modal"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            {/* URL Display Box */}
+            <div className="flex flex-col gap-2">
+              <label className="text-xs font-semibold text-[#aaa] flex items-center gap-1.5 uppercase tracking-wider">
+                <Link2 size={13} className="text-[#f26522]" /> Event Link
+              </label>
+              <div className="bg-[#101013] border border-[#262630] rounded-xl p-3.5 flex items-center gap-2 overflow-hidden focus-within:border-[#f26522] transition">
+                <a
+                  href={shareUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[#38bdf8] hover:text-[#7dd3fc] underline font-mono text-xs sm:text-sm leading-relaxed break-all transition cursor-pointer select-all flex-1"
+                  style={{ overflowWrap: 'anywhere' }}
+                  title="Click to open this event link"
+                >
+                  {shareUrl}
+                </a>
+              </div>
+            </div>
+
+            {/* Copy Link & Share Actions */}
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
+              <button
+                onClick={handleCopyLink}
+                type="button"
+                className={`flex-1 py-2.5 px-5 rounded-xl text-sm font-semibold transition flex items-center justify-center gap-2 cursor-pointer shadow-md select-none ${
+                  copied
+                    ? 'bg-[#0d2018] border border-[#1a4a24] text-[#2ecc71]'
+                    : 'bg-[#f26522] hover:bg-[#d4561e] text-white shadow-[0_2px_12px_rgba(242,101,34,0.3)]'
+                }`}
+              >
+                {copied ? (
+                  <>
+                    <Check size={16} className="text-[#2ecc71]" />
+                    <span>Link Copied</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy size={16} />
+                    <span>Copy Link</span>
+                  </>
+                )}
+              </button>
+
+              {canNativeShare && (
+                <button
+                  onClick={handleNativeShare}
+                  type="button"
+                  className="py-2.5 px-4 rounded-xl border border-[#333] hover:border-[#444] bg-[#222228] hover:bg-[#2c2c34] text-[#ccc] hover:text-white text-sm font-medium transition flex items-center justify-center gap-2 cursor-pointer select-none"
+                  title="Share using device options"
+                >
+                  <Share2 size={15} className="text-[#f26522]" />
+                  <span>Share via...</span>
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

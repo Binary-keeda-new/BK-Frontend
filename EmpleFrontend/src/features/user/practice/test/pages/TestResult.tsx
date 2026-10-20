@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, useMemo } from 'react';
+import { useRouter } from 'next/navigation';
 import { getUserTestReport } from '../services/test.service';
 import { UserTestReport } from '../types/test.types';
 import ReportHeader from '../components/test-report/ReportHeader';
@@ -15,6 +16,7 @@ type Props = {
 };
 
 export default function TestResult({ attemptId, onBack, onReviewSection }: Props) {
+  const router = useRouter();
   const [report, setReport] = useState<UserTestReport | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -50,10 +52,13 @@ export default function TestResult({ attemptId, onBack, onReviewSection }: Props
           </p>
           <button
             type="button"
-            onClick={onBack}
+            onClick={() => {
+              if (onBack) onBack();
+              router.push('/user/practice/test');
+            }}
             className="mt-4 rounded-xl bg-[var(--orange)] px-4 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90"
           >
-            Back to Dashboard
+            Back to Test Section
           </button>
         </div>
       </main>
@@ -74,10 +79,13 @@ export default function TestResult({ attemptId, onBack, onReviewSection }: Props
             Your test has been submitted, but part of your result requires technical review. You will be notified when the final result is ready.
           </p>
           <button
-            onClick={onBack}
+            onClick={() => {
+              if (onBack) onBack();
+              router.push('/user/practice/test');
+            }}
             className="mt-8 rounded-xl bg-[var(--surface2)] border border-[var(--border)] px-6 py-3 text-sm font-semibold text-[var(--text)] hover:bg-[var(--surface)] transition-colors"
           >
-            Return to Dashboard
+            Back to Test Section
           </button>
         </div>
       );

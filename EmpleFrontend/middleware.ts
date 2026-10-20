@@ -4,9 +4,16 @@ import type { NextRequest } from 'next/server'
 export function middleware(request: NextRequest) {
   const token = request.cookies.get('DS')
 
+  if (request.nextUrl.pathname === '/events' || request.nextUrl.pathname.startsWith('/events/')) {
+    const targetPath = request.nextUrl.pathname.replace('/events', '/user/events')
+    return NextResponse.redirect(new URL(targetPath, request.url))
+  }
+
   if (!token && request.nextUrl.pathname.startsWith('/user')) {
     const publicUserRoutes = [
       '/user/sessions',
+      '/user/events',
+      '/user/visualizer',
     ];
     
     const isPublic = publicUserRoutes.some(route => 
@@ -18,7 +25,7 @@ export function middleware(request: NextRequest) {
     }
   }
 
-  if (!token && request.nextUrl.pathname.startsWith('/resources/')) {
+  if (!token && (request.nextUrl.pathname === '/resources' || request.nextUrl.pathname.startsWith('/resources/'))) {
     return NextResponse.redirect(new URL('/auth/login', request.url))
   }
 
@@ -34,5 +41,5 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/user/:path*', '/resources/:path+', '/dashboard/:path*', '/admin/:path*'],
+  matcher: ['/user/:path*', '/events', '/events/:path*', '/resources', '/resources/:path*', '/dashboard/:path*', '/admin/:path*'],
 }

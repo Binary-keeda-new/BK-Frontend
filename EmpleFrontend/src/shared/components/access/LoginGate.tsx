@@ -6,12 +6,20 @@ import Link from 'next/link';
 interface LoginGateProps {
   title?: string;
   message?: string;
+  redirectUrl?: string;
 }
 
 export default function LoginGate({ 
   title = "Free Account Required", 
-  message = "Create a free Emple account to track progress, download files, and access premium resources."
+  message = "Create a free Emple account to track progress, download files, and access premium resources.",
+  redirectUrl
 }: LoginGateProps) {
+  const signupHref = redirectUrl 
+    ? `/auth/signup?redirect=${encodeURIComponent(redirectUrl)}` 
+    : '/auth/signup';
+  const loginHref = redirectUrl 
+    ? `/auth/login?redirect=${encodeURIComponent(redirectUrl)}` 
+    : '/auth/login';
   return (
     <div style={{
       background: 'var(--surface, #13141c)',
@@ -47,7 +55,7 @@ export default function LoginGate({
         justifyContent: 'center',
         flexWrap: 'wrap'
       }}>
-        <Link href="/auth/signup" style={{
+        <Link href={signupHref} style={{
           padding: '10px 24px',
           background: 'var(--orange, #f15a22)',
           color: '#fff',
@@ -61,7 +69,7 @@ export default function LoginGate({
         >
           Create Account
         </Link>
-        <Link href="/auth/login" style={{
+        <Link href={loginHref} style={{
           padding: '10px 24px',
           background: 'transparent',
           border: '1px solid var(--border, #2a2d3d)',

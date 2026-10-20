@@ -16,6 +16,29 @@
   --text: #f0f0f4;
   --muted: #666;
   --muted2: #8a8a9a;
+
+  /* ── Visualizer Theme Variables ── */
+  --bg-base: #0d0c11;
+  --bg-surface: #16151c;
+  --bg-surface-raised: #201f28;
+  --bg-panel: #09080c;
+  --border-subtle: #28272f;
+  --text-primary: #f5f5f5;
+  --text-secondary: #a3a3a3;
+  --text-muted: #6e6e6e;
+
+  --accent-cyan: #22d3ee;
+  --accent-blue: #3b82f6;
+  --accent-purple: #a855f7;
+  --accent-pink: #ec4899;
+  --accent-orange: #f4791e;
+  --accent-green: #22c55e;
+  --accent-yellow: #eab308;
+  --accent-red: #ef4444;
+
+  --brand: #f4581f;
+  --brand-dark: #c8211c;
+  --brand-light: #fbb040;
 }
 
 .light {
@@ -212,3 +235,21 @@ body {
   align-items: center;
   justify-content: center;
 }
+
+/* ── Visualizer utilities ── */
+.focus-ring {
+  outline: none;
+}
+.focus-ring:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+@keyframes pulse-glow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(244, 88, 31, 0.45); }
+  50% { box-shadow: 0 0 0 6px rgba(244, 88, 31, 0); }
+}
+.glow-pulse {
+  animation: pulse-glow 1.4s ease-out infinite;
+}

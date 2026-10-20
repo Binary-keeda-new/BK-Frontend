@@ -7,6 +7,27 @@ const config: Config = {
   ],
   theme: {
     extend: {
+      colors: {
+        "bg-base": "var(--bg-base)",
+        "bg-surface": "var(--bg-surface)",
+        "bg-surface-raised": "var(--bg-surface-raised)",
+        "bg-panel": "var(--bg-panel)",
+        "border-subtle": "var(--border-subtle)",
+        "text-primary": "var(--text-primary)",
+        "text-secondary": "var(--text-secondary)",
+        "text-muted": "var(--text-muted)",
+        "accent-cyan": "var(--accent-cyan)",
+        "accent-blue": "var(--accent-blue)",
+        "accent-purple": "var(--accent-purple)",
+        "accent-pink": "var(--accent-pink)",
+        "accent-orange": "var(--accent-orange)",
+        "accent-green": "var(--accent-green)",
+        "accent-yellow": "var(--accent-yellow)",
+        "accent-red": "var(--accent-red)",
+        brand: "var(--brand)",
+        "brand-dark": "var(--brand-dark)",
+        "brand-light": "var(--brand-light)",
+      },
       fontFamily: {
         syne: ["Syne", "sans-serif"],
         inter: ["Inter", "sans-serif"],

@@ -20,7 +20,10 @@ export async function uploadAdminImage(file: File, moduleName: string = 'misc'):
 
   const headers: Record<string, string> = {};
 
-  const token = getSessionToken();
+  let token: string | null = getSessionToken() || null;
+  if (!token && typeof window !== "undefined") {
+    token = localStorage.getItem("token");
+  }
 
   if (token) {
     headers.Authorization = `Bearer ${token}`;

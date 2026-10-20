@@ -2,9 +2,11 @@
 
 import { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { LOGO_URL } from '@/shared/constants/assets'
 
 export default function Navbar() {
+  const router = useRouter()
   const navItems = [
     { id: 'about', label: 'About' },
     { id: 'features', label: 'Features' },
@@ -35,6 +37,7 @@ export default function Navbar() {
     if (token) {
       // If no expiry set, consider logged in (existing sessions)
       if (!expiry || Date.now() < parseInt(expiry)) {
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         setIsLoggedIn(true)
         setRole(savedRole || 'user')
       } else {
@@ -67,7 +70,12 @@ export default function Navbar() {
 
   const scrollTo = (id: string) => {
     closeDrawer()
-    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' })
+    const element = document.getElementById(id)
+    if (element) {
+      element.scrollIntoView({ behavior: 'smooth' })
+    } else {
+      router.push(`/#${id}`)
+    }
   }
 
   return (
@@ -106,6 +114,10 @@ export default function Navbar() {
                   {item.label}
                 </button>
               ))}
+
+              <Link href="/user/visualizer" className="nav-link">
+                Visualizer
+              </Link>
 
               <Link href="/team" className="nav-link">
                 Team
@@ -151,6 +163,14 @@ export default function Navbar() {
             {item.label}
           </button>
         ))}
+
+        <Link
+          href="/user/visualizer"
+          className="nav-link flex justify-center items-center"
+          onClick={closeDrawer}
+        >
+          Visualizer
+        </Link>
 
         <Link
           href="/team"
