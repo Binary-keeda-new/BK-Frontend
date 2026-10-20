@@ -1,27 +1,32 @@
 'use client'
 
+import { useState } from 'react'
 import { Event } from '../types'
+import { normalizeBannerUrl } from '@/shared/utils/eventBanner'
 
 interface Props {
   event: Event
 }
 
-const TYPE_LABELS = {
+const TYPE_LABELS: Record<string, string> = {
   hackathon: 'Hackathon',
   techfest: 'Techfest',
   'our-hackathon': 'By Emple',
+  'research-conference': 'Conference',
 }
 
-const TYPE_COLORS = {
+const TYPE_COLORS: Record<string, { bg: string; color: string; border: string }> = {
   hackathon: { bg: 'rgba(241,90,34,0.12)', color: 'rgb(241,90,34)', border: 'rgba(241,90,34,0.15)' },
   techfest: { bg: 'rgba(168,85,247,0.12)', color: 'rgb(168,85,247)', border: 'rgba(168,85,247,0.15)' },
   'our-hackathon': { bg: 'rgba(16,185,129,0.12)', color: 'rgb(16,185,129)', border: 'rgba(16,185,129,0.15)' },
+  'research-conference': { bg: 'rgba(56,189,248,0.12)', color: 'rgb(56,189,248)', border: 'rgba(56,189,248,0.15)' },
 }
 
 const formatDate = (d: string) =>
   d ? new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : null
 
 export default function EventCard({ event }: Props) {
+  const [imgError, setImgError] = useState(false)
   const colors = TYPE_COLORS[event.type]
   const preview = event.description.length > 120
     ? event.description.slice(0, 120) + '…'
@@ -29,6 +34,8 @@ export default function EventCard({ event }: Props) {
   const eventDate = formatDate(event.date)
   const startDate = formatDate(event.startDate)
   const endDate = formatDate(event.endDate)
+
+  const bannerSrc = normalizeBannerUrl(event.banner)
 
   const hasValidLink =
     typeof event.registrationLink === 'string' &&
@@ -67,13 +74,53 @@ export default function EventCard({ event }: Props) {
       }}
     >
       {/* Banner / Fallback */}
-      <div style={{ position: 'relative', width: '100%', aspectRatio: '16/9', background: 'var(--surface2)', overflow: 'hidden' }}>
-        {event.banner ? (
-          <img
-            src={event.banner}
-            alt={event.title}
-            style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
-          />
+      <div style={{
+        position: 'relative',
+        width: '100%',
+        aspectRatio: '16/9',
+        background: '#0c0d12',
+        overflow: 'hidden',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}>
+        {bannerSrc && !imgError ? (
+          <>
+            {/* Ambient blurred backdrop for subtle depth */}
+            <img
+              src={bannerSrc}
+              alt=""
+              aria-hidden="true"
+              style={{
+                position: 'absolute',
+                inset: 0,
+                width: '100%',
+                height: '100%',
+                objectFit: 'cover',
+                filter: 'blur(20px)',
+                opacity: 0.18,
+                transform: 'scale(1.15)',
+                pointerEvents: 'none',
+              }}
+            />
+            {/* Uncropped, complete foreground image */}
+            <img
+              src={bannerSrc}
+              alt={event.title}
+              onError={() => setImgError(true)}
+              style={{
+                position: 'relative',
+                zIndex: 1,
+                maxWidth: '100%',
+                maxHeight: '100%',
+                width: 'auto',
+                height: 'auto',
+                objectFit: 'contain',
+                display: 'block',
+                margin: '0 auto',
+              }}
+            />
+          </>
         ) : (
           <div style={{
             width: '100%', height: '100%',

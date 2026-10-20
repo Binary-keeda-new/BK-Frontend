@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import { Job, JobFormData, JobLink } from '../types/jobs.types'
 import { createJob, updateJob } from '../services/jobs.service'
+import { parseDateToYMD } from '@/shared/utils/jobDate'
 
 type Props = {
   isOpen: boolean
@@ -22,6 +23,7 @@ const EMPTY_FORM: JobFormData = {
   tags: [],
   department: '',
   lastDate: '',
+  lastDateToApply: '',
   links: [],
 }
 
@@ -32,8 +34,21 @@ export default function JobFormModal({ isOpen, editTarget, onClose, onSuccess }:
 
   useEffect(() => {
     if (editTarget) {
-      const { _id, createdAt, updatedAt, ...rest } = editTarget
-      setFormData({ ...EMPTY_FORM, ...rest })
+      const dateVal = parseDateToYMD(editTarget.lastDateToApply || editTarget.lastDate)
+      setFormData({
+        title: editTarget.title || '',
+        company: editTarget.company || '',
+        location: editTarget.location || '',
+        description: editTarget.description || '',
+        type: editTarget.type || 'private',
+        salary: editTarget.salary || '',
+        applyLink: editTarget.applyLink || '',
+        tags: editTarget.tags || [],
+        department: editTarget.department || '',
+        lastDate: dateVal,
+        lastDateToApply: dateVal,
+        links: editTarget.links || [],
+      })
       setLinks(editTarget.links ?? [])
     } else {
       setFormData(EMPTY_FORM)
@@ -47,7 +62,11 @@ export default function JobFormModal({ isOpen, editTarget, onClose, onSuccess }:
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
   ) => {
     const { name, value } = e.target
-    setFormData((prev) => ({ ...prev, [name]: value }))
+    if (name === 'lastDate' || name === 'lastDateToApply') {
+      setFormData((prev) => ({ ...prev, lastDate: value, lastDateToApply: value }))
+    } else {
+      setFormData((prev) => ({ ...prev, [name]: value }))
+    }
   }
 
   const handleClose = () => {
@@ -61,9 +80,13 @@ export default function JobFormModal({ isOpen, editTarget, onClose, onSuccess }:
 
     try {
       setLoading(true)
+      const isGov = formData.type === 'government'
+      const deadlineVal = isGov ? (formData.lastDateToApply || formData.lastDate || '') : ''
       const payload: JobFormData = {
         ...formData,
-        links: formData.type === 'government' ? links.filter(l => l.label.trim() && l.url.trim()) : [],
+        lastDate: deadlineVal,
+        lastDateToApply: deadlineVal,
+        links: isGov ? links.filter(l => l.label.trim() && l.url.trim()) : [],
       }
       const result = editTarget
         ? await updateJob(editTarget._id, payload)
@@ -205,7 +228,7 @@ export default function JobFormModal({ isOpen, editTarget, onClose, onSuccess }:
                 />
               </div>
               <div>
-                <label className="mb-2 block text-sm font-medium text-white/75">Last Date</label>
+                <label className="mb-2 block text-sm font-medium text-white/75">Last Date to Apply</label>
                 <input
                   name="lastDate"
                   type="date"

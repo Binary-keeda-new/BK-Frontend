@@ -1,8 +1,9 @@
 'use client'
 
 import { useState } from 'react'
-import { X, Calendar, Gift, ExternalLink, Link, Lock, Users, FileText, Upload } from 'lucide-react'
+import { X, Calendar, Gift, ExternalLink, Lock, Users, FileText, Upload } from 'lucide-react'
 import { Event } from '../types'
+import { normalizeBannerUrl } from '@/shared/utils/eventBanner'
 
 interface Props {
   event: Event | null
@@ -25,31 +26,47 @@ function formatDate(d?: string) {
 
 export default function EventPreviewModal({ event, onClose }: Props) {
   const [activeTab, setActiveTab] = useState<Tab>('overview')
+  const [bannerError, setBannerError] = useState(false)
 
   if (!event) return null
 
   const isEmple = event.type === 'our-hackathon'
+  const bannerSrc = normalizeBannerUrl(event.banner)
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
       <div className="w-full max-w-3xl max-h-[90vh] bg-[rgb(14,15,20)] rounded-2xl ring-1 ring-white/10 flex flex-col overflow-hidden">
 
         {/* Banner */}
-        <div className="relative w-full h-44 bg-[rgb(19,20,27)] flex-shrink-0">
-          {event.banner ? (
-            <img src={event.banner} alt={event.title} className="w-full h-full object-contain" />
+        <div className="relative w-full h-56 bg-[#0a0b0e] flex-shrink-0 overflow-hidden flex items-center justify-center p-2">
+          {bannerSrc && !bannerError ? (
+            <>
+              {/* Ambient blurred backdrop */}
+              <img
+                src={bannerSrc}
+                alt=""
+                aria-hidden="true"
+                className="absolute inset-0 w-full h-full object-cover blur-2xl opacity-20 scale-110 pointer-events-none"
+              />
+              {/* Uncropped foreground image */}
+              <img
+                src={bannerSrc}
+                alt={event.title}
+                onError={() => setBannerError(true)}
+                className="relative z-10 max-w-full max-h-full w-auto h-auto object-contain block mx-auto rounded-lg shadow-sm"
+              />
+            </>
           ) : (
             <div className="w-full h-full flex items-center justify-center">
-              <span className="text-white/10 text-sm">No banner</span>
+              <span className="text-white/20 text-sm">No banner available</span>
             </div>
           )}
           <button
             onClick={onClose}
-            className="absolute top-3 right-3 w-8 h-8 rounded-full bg-black/60 flex items-center justify-center text-white/70 hover:text-white transition"
+            className="absolute top-3 right-3 z-20 w-8 h-8 rounded-full bg-black/70 flex items-center justify-center text-white/70 hover:text-white transition shadow-md cursor-pointer"
           >
             <X size={16} />
           </button>
-          <div className="absolute bottom-0 left-0 right-0 h-16 bg-gradient-to-t from-[rgb(14,15,20)] to-transparent" />
         </div>
 
         {/* Title row */}

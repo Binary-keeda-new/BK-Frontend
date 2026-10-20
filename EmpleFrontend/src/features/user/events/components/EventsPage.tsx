@@ -1,9 +1,12 @@
 'use client';
 
-import { useEffect, useState, useMemo } from 'react';
-import { Trophy, Stars, Rocket, Calendar, MapPin, Gift, ExternalLink, FlaskConical } from 'lucide-react';
+import { useEffect, useState, useMemo, useCallback } from 'react';
+import { Trophy, Stars, Rocket, FlaskConical } from 'lucide-react';
 import { apiRequest } from '@/shared/utils/api';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { useSession } from '@descope/nextjs-sdk/client';
+import LoginGate from '@/shared/components/access/LoginGate';
+import { normalizeBannerUrl } from '@/shared/utils/eventBanner';
 
 type EventType = 'hackathon' | 'techfest' | 'our-hackathon' | 'research-conference';
 type FilterTab = 'all' | EventType;
@@ -51,6 +54,50 @@ function formatDate(start?: string, end?: string, fallback?: string) {
   return 'TBA';
 }
 
+function EventCardBanner({
+  banner,
+  title,
+  iconBg,
+  iconColor,
+  Icon,
+}: {
+  banner?: string;
+  title: string;
+  iconBg: string;
+  iconColor: string;
+  Icon: React.ElementType;
+}) {
+  const [error, setError] = useState(false);
+  const normalized = normalizeBannerUrl(banner);
+
+  if (normalized && !error) {
+    return (
+      <div className="relative w-full h-full bg-[#0c0d12] overflow-hidden flex items-center justify-center">
+        {/* Ambient blurred backdrop */}
+        <img
+          src={normalized}
+          alt=""
+          aria-hidden="true"
+          className="absolute inset-0 w-full h-full object-cover blur-xl opacity-20 scale-110 pointer-events-none"
+        />
+        {/* Uncropped foreground image */}
+        <img
+          src={normalized}
+          alt={title}
+          onError={() => setError(true)}
+          className="relative z-10 max-w-full max-h-full w-auto h-auto object-contain block mx-auto"
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div className={`w-full h-full flex items-center justify-center ${iconBg}`}>
+      <Icon size={40} className={iconColor} />
+    </div>
+  );
+}
+
 function Pagination({ page, totalPages, onPageChange }: { page: number; totalPages: number; onPageChange: (p: number) => void }) {
   if (totalPages <= 1) return null;
 
@@ -94,7 +141,55 @@ export default function EventsPage() {
   const [activeTab, setActiveTab] = useState<FilterTab>('all');
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
+  const [showLoginModal, setShowLoginModal] = useState(false);
+  const [gateRedirectUrl, setGateRedirectUrl] = useState('/user/events?tab=our-hackathon');
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const { isAuthenticated } = useSession() as { isAuthenticated?: boolean };
+
+  const checkIsLoggedIn = useCallback(() => {
+    if (isAuthenticated) return true;
+    if (typeof window !== 'undefined') {
+      const token = localStorage.getItem('token');
+      const expiry = localStorage.getItem('sessionExpiry');
+      if (token && (!expiry || Date.now() < parseInt(expiry))) {
+        return true;
+      }
+    }
+    return false;
+  }, [isAuthenticated]);
+
+  const handleTabClick = (tabValue: FilterTab) => {
+    if (tabValue === 'our-hackathon' && !checkIsLoggedIn()) {
+      setGateRedirectUrl('/user/events?tab=our-hackathon');
+      setShowLoginModal(true);
+      return;
+    }
+    setActiveTab(tabValue);
+  };
+
+  const handleEmpleEventClick = (eventId: string) => {
+    if (!checkIsLoggedIn()) {
+      setGateRedirectUrl(`/user/events/${eventId}`);
+      setShowLoginModal(true);
+      return;
+    }
+    router.push(`/user/events/${eventId}`);
+  };
+
+  useEffect(() => {
+    const tabParam = searchParams.get('tab') as FilterTab;
+    if (tabParam === 'our-hackathon') {
+      if (!checkIsLoggedIn()) {
+        setGateRedirectUrl('/user/events?tab=our-hackathon');
+        setShowLoginModal(true);
+        return;
+      }
+      setActiveTab('our-hackathon');
+    } else if (tabParam && TABS.some(t => t.value === tabParam)) {
+      setActiveTab(tabParam);
+    }
+  }, [searchParams, checkIsLoggedIn]);
 
   useEffect(() => {
     const fetchEvents = async () => {
@@ -149,7 +244,7 @@ export default function EventsPage() {
         {TABS.map(tab => (
           <button
             key={tab.value}
-            onClick={() => setActiveTab(tab.value)}
+            onClick={() => handleTabClick(tab.value)}
             className={`px-4 py-1.5 rounded-full text-sm border transition-all ${
               activeTab === tab.value
                 ? 'bg-[#f26522] border-[#f26522] text-white font-medium'
@@ -185,15 +280,15 @@ export default function EventsPage() {
                 key={event._id} 
                 className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-2xl overflow-hidden flex flex-col transition-all duration-200 hover:border-[#f26522]/35 hover:shadow-[0_4px_24px_rgba(241,90,34,0.08)]"
               >
-                {/* Banner - Larger Image Area */}
-                <div className="relative w-full h-[145px] bg-[#1a1a1a] overflow-hidden flex-shrink-0">
-                  {event.banner ? (
-                    <img src={event.banner} alt={event.title} className="w-full h-full object-cover block" />
-                  ) : (
-                    <div className={`w-full h-full flex items-center justify-center ${config.iconBg}`}>
-                      <Icon size={40} className={config.color} />
-                    </div>
-                  )}
+                {/* Banner - Preserved Aspect Ratio Image Area */}
+                <div className="relative w-full h-[155px] bg-[#0c0d12] overflow-hidden flex-shrink-0 flex items-center justify-center">
+                  <EventCardBanner
+                    banner={event.banner}
+                    title={event.title}
+                    iconBg={config.iconBg}
+                    iconColor={config.color}
+                    Icon={Icon}
+                  />
                 </div>
 
                 <div className="px-4 py-3 flex flex-col flex-1">
@@ -248,7 +343,7 @@ export default function EventsPage() {
                   <div className="flex gap-2 mt-auto">
                     {isEmple ? (
                       <button
-                        onClick={() => router.push(`/user/events/${event._id}`)}
+                        onClick={() => handleEmpleEventClick(event._id)}
                         className="flex-1 h-[36px] rounded-[9px] border border-[#333] bg-[#1a1a1a] text-[#ccc] text-[13px] font-semibold hover:border-[#f26522] hover:text-[#f26522] transition-colors"
                       >
                         View Details
@@ -280,6 +375,55 @@ export default function EventsPage() {
 
       {/* Pagination */}
       {!loading && <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />}
+
+      {/* Emple Events Free Account / Login Gate Modal */}
+      {showLoginModal && (
+        <div
+          style={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            background: 'rgba(0,0,0,0.6)',
+            backdropFilter: 'blur(4px)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 9999,
+            padding: '20px'
+          }}
+          onClick={() => setShowLoginModal(false)}
+        >
+          <div
+            style={{ maxWidth: '480px', width: '100%', position: 'relative' }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              onClick={() => setShowLoginModal(false)}
+              style={{
+                position: 'absolute',
+                top: '10px',
+                right: '10px',
+                background: 'transparent',
+                border: 'none',
+                color: 'var(--muted2)',
+                fontSize: '24px',
+                cursor: 'pointer',
+                zIndex: 10
+              }}
+              aria-label="Close modal"
+            >
+              &times;
+            </button>
+            <LoginGate
+              title="Free Account Required"
+              message="Create a free Emple account or login to access Emple Events and participate in hackathons."
+              redirectUrl={gateRedirectUrl}
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { useRouter } from 'next/navigation';
 import { ArrowLeft, Clock, CheckCircle } from 'lucide-react';
 import { UserTestReport } from '../../types/test.types';
 import { formatReportDate } from './report.utils';
@@ -8,6 +9,7 @@ type Props = {
 };
 
 export default function ReportHeader({ report, onBack }: Props) {
+  const router = useRouter();
   const { test, submittedAt, status } = report;
 
   return (
@@ -20,10 +22,13 @@ export default function ReportHeader({ report, onBack }: Props) {
         <div>
           <button
             type="button"
-            onClick={onBack}
+            onClick={() => {
+              if (onBack) onBack();
+              router.push('/user/practice/test');
+            }}
             className="group mb-3 inline-flex items-center gap-2 text-sm font-semibold text-[var(--muted2)] transition-colors hover:text-[var(--orange)]"
           >
-            <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-1" /> Back to Tests
+            <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-1" /> Back to Test Section
           </button>
           
           <h1 className="text-2xl font-extrabold tracking-tight text-[var(--text)] sm:text-3xl">

@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useEffect, useRef } from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { useDescope } from '@descope/nextjs-sdk/client'
 import AuthLayout from '@/features/auth/layouts/AuthLayout'
 import '@/features/auth/auth.css'
@@ -39,8 +39,16 @@ export default function SignupPage() {
   const debounceRef = useRef<NodeJS.Timeout | null>(null)
 
   const router = useRouter()
+  const searchParams = useSearchParams()
+  const redirectParam = searchParams.get('redirect') || searchParams.get('returnUrl')
   const sdk = useDescope()
   const strength = getPasswordStrength(form.password)
+
+  useEffect(() => {
+    if (redirectParam && redirectParam.startsWith('/') && !redirectParam.startsWith('//')) {
+      sessionStorage.setItem('auth_redirect', redirectParam)
+    }
+  }, [redirectParam])
 
   const update = useCallback((field: string, value: string) => {
     setForm((f) => ({ ...f, [field]: value }))
@@ -99,6 +107,9 @@ export default function SignupPage() {
     try {
       sessionStorage.setItem('oauth_intent', 'signup')
       sessionStorage.setItem('oauth_provider', provider)
+      if (redirectParam && redirectParam.startsWith('/') && !redirectParam.startsWith('//')) {
+        sessionStorage.setItem('auth_redirect', redirectParam)
+      }
 
       const redirectUrl = `${window.location.origin}/auth/callback`
       const result = await sdk.oauth.start(provider, redirectUrl)
@@ -149,8 +160,9 @@ export default function SignupPage() {
         console.error('Descope Error:', resp)
         const errorCode = resp.error?.errorCode
         if (errorCode === 'E062107') {
+          const loginTarget = redirectParam ? `/auth/login?redirect=${encodeURIComponent(redirectParam)}` : '/auth/login'
           setError('You already have an account! Redirecting to login...')
-          setTimeout(() => router.replace('/auth/login'), 2000)
+          setTimeout(() => router.replace(loginTarget), 2000)
         } else {
           setError(`Signup failed: ${resp.error?.errorMessage || 'Please try again.'}`)
         }
@@ -205,18 +217,20 @@ export default function SignupPage() {
       }
 
       router.replace(`/auth/check-email?email=${encodeURIComponent(form.email)}`)
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Signup error:', err)
+      const typedErr = err as { error?: { errorCode?: string; errorMessage?: string }; message?: string }
 
-      if (err?.error?.errorCode === 'E062107') {
+      if (typedErr?.error?.errorCode === 'E062107') {
+        const loginTarget = redirectParam ? `/auth/login?redirect=${encodeURIComponent(redirectParam)}` : '/auth/login'
         setError('You already have an account! Redirecting to login...')
-        setTimeout(() => router.replace('/auth/login'), 2000)
-      } else if (err?.error?.errorCode === 'E062904') {
-        setPasswordError(err.error.errorMessage)
-      } else if (err?.error?.errorMessage) {
-        setError(err.error.errorMessage)
-      } else if (err?.message) {
-        setError(err.message)
+        setTimeout(() => router.replace(loginTarget), 2000)
+      } else if (typedErr?.error?.errorCode === 'E062904') {
+        setPasswordError(typedErr.error.errorMessage || 'Invalid password.')
+      } else if (typedErr?.error?.errorMessage) {
+        setError(typedErr.error.errorMessage)
+      } else if (typedErr?.message) {
+        setError(typedErr.message)
       } else {
         setError('Something went wrong. Please try again.')
       }
@@ -421,7 +435,16 @@ export default function SignupPage() {
           <p className="auth-terms">By signing up, you get access to our free plan - no credit card required.</p>
           <p className="auth-redirect">
             Already have an account?{' '}
-            <Link href="/auth/login" className="auth-link">Sign in</Link>
+            <Link
+              href={
+                redirectParam
+                  ? `/auth/login?redirect=${encodeURIComponent(redirectParam)}`
+                  : '/auth/login'
+              }
+              className="auth-link"
+            >
+              Sign in
+            </Link>
           </p>
         </div>
       </div>

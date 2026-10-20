@@ -1,9 +1,10 @@
 'use client'
 
-import { useState, useEffect } from 'react'
-import { ArrowLeft, ImageIcon } from 'lucide-react'
+import { useState, useEffect, useRef } from 'react'
+import { ArrowLeft, Upload, RefreshCw, X, AlertCircle, CheckCircle2, Loader2 } from 'lucide-react'
 import { Event, EventFormData, EventType } from '../types'
 import { createEvent, updateEvent } from '../services/events.service'
+import { uploadAdminImage } from '@/shared/services/upload.service'
 
 const EMPTY_FORM: EventFormData = {
   title: '',
@@ -43,13 +44,39 @@ interface Props {
 export default function AdminEventFormPage({ editTarget, defaultType, onCancel, onSuccess }: Props) {
   const [formData, setFormData] = useState<EventFormData>({ ...EMPTY_FORM, type: defaultType })
   const [loading, setLoading] = useState(false)
+  const [bannerFile, setBannerFile] = useState<File | null>(null)
+  const [bannerPreviewUrl, setBannerPreviewUrl] = useState<string>('')
+  const [bannerError, setBannerError] = useState<string | null>(null)
+  const [uploadingBanner, setUploadingBanner] = useState(false)
+  const [isDragging, setIsDragging] = useState(false)
+  const fileInputRef = useRef<HTMLInputElement | null>(null)
+  const objectUrlRef = useRef<string | null>(null)
 
   useEffect(() => {
+    return () => {
+      if (objectUrlRef.current) {
+        URL.revokeObjectURL(objectUrlRef.current)
+      }
+    }
+  }, [])
+
+  useEffect(() => {
+    if (objectUrlRef.current) {
+      URL.revokeObjectURL(objectUrlRef.current)
+      objectUrlRef.current = null
+    }
+    setBannerFile(null)
+    setBannerError(null)
+
     if (editTarget) {
-      const { _id, createdAt, updatedAt, isActive, ...rest } = editTarget
+      const { ...rest } = editTarget
+      const initialBanner = rest.banner ?? ''
+      setBannerPreviewUrl(initialBanner)
+
       setFormData({
         ...EMPTY_FORM,
         ...rest,
+        banner: initialBanner,
         startDate: rest.startDate ?? '',
         endDate: rest.endDate ?? '',
         eligibility: rest.eligibility ?? '',
@@ -62,9 +89,57 @@ export default function AdminEventFormPage({ editTarget, defaultType, onCancel, 
         solutionRevealLink: rest.solutionRevealLink ?? '',
       })
     } else {
+      setBannerPreviewUrl('')
       setFormData({ ...EMPTY_FORM, type: defaultType })
     }
   }, [editTarget, defaultType])
+
+  const handleFileSelected = (file: File) => {
+    setBannerError(null)
+
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp']
+    const ext = '.' + file.name.split('.').pop()?.toLowerCase()
+    const allowedExts = ['.jpg', '.jpeg', '.png', '.webp']
+
+    if (!allowedTypes.includes(file.type.toLowerCase()) && !allowedExts.includes(ext)) {
+      setBannerError('Invalid format. Please select a JPG, PNG, or WebP image.')
+      return
+    }
+
+    const MAX_SIZE = 5 * 1024 * 1024 // 5 MB
+    if (file.size > MAX_SIZE) {
+      setBannerError('File size exceeds the 5 MB limit. Please select a smaller image.')
+      return
+    }
+
+    if (objectUrlRef.current) {
+      URL.revokeObjectURL(objectUrlRef.current)
+    }
+
+    const preview = URL.createObjectURL(file)
+    objectUrlRef.current = preview
+    setBannerFile(file)
+    setBannerPreviewUrl(preview)
+  }
+
+  const handleFileInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (file) {
+      handleFileSelected(file)
+    }
+    e.target.value = ''
+  }
+
+  const handleRemoveBanner = () => {
+    if (objectUrlRef.current) {
+      URL.revokeObjectURL(objectUrlRef.current)
+      objectUrlRef.current = null
+    }
+    setBannerFile(null)
+    setBannerPreviewUrl('')
+    setFormData((prev) => ({ ...prev, banner: '' }))
+    setBannerError(null)
+  }
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value } = e.target
@@ -75,12 +150,36 @@ export default function AdminEventFormPage({ editTarget, defaultType, onCancel, 
     if (!formData.title.trim() || !formData.description.trim() || !formData.date) return
     try {
       setLoading(true)
-      const result = editTarget ? await updateEvent(editTarget._id, formData) : await createEvent(formData)
+      let finalBannerUrl = formData.banner
+
+      // Upload newly selected image file to permanent storage
+      if (bannerFile) {
+        setUploadingBanner(true)
+        try {
+          finalBannerUrl = await uploadAdminImage(bannerFile, 'events')
+        } catch (uploadErr) {
+          const errMsg = uploadErr instanceof Error ? uploadErr.message : 'Failed to upload banner image.'
+          setBannerError(errMsg)
+          setLoading(false)
+          setUploadingBanner(false)
+          return
+        }
+        setUploadingBanner(false)
+      } else if (!bannerPreviewUrl) {
+        finalBannerUrl = ''
+      }
+
+      const finalData: EventFormData = {
+        ...formData,
+        banner: finalBannerUrl,
+      }
+      const result = editTarget ? await updateEvent(editTarget._id, finalData) : await createEvent(finalData)
       onSuccess(result)
     } catch (err) {
       console.error(err)
     } finally {
       setLoading(false)
+      setUploadingBanner(false)
     }
   }
 
@@ -205,28 +304,133 @@ export default function AdminEventFormPage({ editTarget, defaultType, onCancel, 
           </div>
         </div>
 
-        {/* Banner with fixed-size guidance + live preview */}
+        {/* Upload Banner Image Component */}
         <div>
-          <label className="mb-2 block text-sm font-medium text-white/75">
-            Banner Image URL <span className="text-xs text-white/30">— recommended size 1200×400px (3:1 ratio)</span>
-          </label>
-          <input
-            name="banner"
-            placeholder="https://... (optional)"
-            value={formData.banner}
-            onChange={handleChange}
-            className="w-full rounded-2xl bg-[rgb(10,11,14)] p-3 text-white outline-none ring-1 ring-white/10 placeholder:text-white/35"
-          />
-          <div className="mt-2 w-full h-32 rounded-xl bg-[rgb(10,11,14)] ring-1 ring-white/10 flex items-center justify-center overflow-hidden">
-            {formData.banner ? (
-              <img src={formData.banner} alt="Banner preview" className="w-full h-full object-cover" />
-            ) : (
-              <div className="flex flex-col items-center gap-1 text-white/20">
-                <ImageIcon size={20} />
-                <span className="text-xs">Banner preview (1200×400px)</span>
-              </div>
+          <div className="flex items-center justify-between mb-2">
+            <div>
+              <label className="text-sm font-medium text-white/80">Upload Banner Image</label>
+              <p className="text-xs text-white/35 mt-0.5">
+                Recommended 1200×400px (3:1 ratio) · Max 5 MB · JPG, PNG, WebP
+              </p>
+            </div>
+            {bannerFile && (
+              <span className="inline-flex items-center gap-1 text-[11px] text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-full border border-emerald-500/20">
+                <CheckCircle2 size={12} /> Ready to upload on save
+              </span>
             )}
           </div>
+
+          {/* Hidden File Input */}
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            onChange={handleFileInputChange}
+            className="hidden"
+          />
+
+          {bannerPreviewUrl ? (
+            /* Banner Preview Container with Replace / Remove controls */
+            <div className="relative w-full min-h-[220px] max-h-[380px] rounded-2xl bg-[#0a0b0e] ring-1 ring-white/10 overflow-hidden flex items-center justify-center p-3 group">
+              {/* Subtle ambient backdrop to fill empty space naturally */}
+              <img
+                src={bannerPreviewUrl}
+                alt=""
+                aria-hidden="true"
+                className="absolute inset-0 w-full h-full object-cover blur-2xl opacity-15 scale-110 pointer-events-none"
+              />
+
+              {/* Uncropped, full foreground image */}
+              <img
+                src={bannerPreviewUrl}
+                alt="Banner preview"
+                className="relative z-10 max-w-full max-h-[350px] w-auto h-auto object-contain block mx-auto rounded-lg shadow-sm"
+              />
+
+              {/* Status Overlay Badge */}
+              <div className="absolute top-3 left-3 z-20">
+                <span className={`text-[11px] font-semibold px-2.5 py-1 rounded-full backdrop-blur-md shadow-md ${
+                  bannerFile
+                    ? 'bg-emerald-950/80 text-emerald-300 border border-emerald-500/30'
+                    : 'bg-black/70 text-white/80 border border-white/15'
+                }`}>
+                  {bannerFile ? '● New Image Selected' : '● Current Saved Banner'}
+                </span>
+              </div>
+
+              {/* Action Controls */}
+              <div className="absolute bottom-3 right-3 z-20 flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-black/80 hover:bg-black text-white text-xs font-medium border border-white/20 transition shadow-lg backdrop-blur-sm cursor-pointer"
+                >
+                  <RefreshCw size={13} /> Replace Image
+                </button>
+                <button
+                  type="button"
+                  onClick={handleRemoveBanner}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-red-950/80 hover:bg-red-900/90 text-red-200 text-xs font-medium border border-red-500/30 transition shadow-lg backdrop-blur-sm cursor-pointer"
+                >
+                  <X size={13} /> Remove
+                </button>
+              </div>
+
+              {/* Uploading Spinner Overlay */}
+              {uploadingBanner && (
+                <div className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-2 bg-black/75 backdrop-blur-xs">
+                  <Loader2 size={26} className="text-[rgb(241,90,34)] animate-spin" />
+                  <span className="text-xs font-medium text-white/80">Uploading banner to storage...</span>
+                </div>
+              )}
+            </div>
+          ) : (
+            /* Drag and Drop Upload Area */
+            <div
+              onDragOver={(e) => {
+                e.preventDefault()
+                setIsDragging(true)
+              }}
+              onDragLeave={(e) => {
+                e.preventDefault()
+                setIsDragging(false)
+              }}
+              onDrop={(e) => {
+                e.preventDefault()
+                setIsDragging(false)
+                const file = e.dataTransfer.files?.[0]
+                if (file) handleFileSelected(file)
+              }}
+              onClick={() => fileInputRef.current?.click()}
+              className={`w-full min-h-[190px] rounded-2xl border-2 border-dashed transition flex flex-col items-center justify-center gap-3 p-6 cursor-pointer text-center ${
+                isDragging
+                  ? 'border-[rgb(241,90,34)] bg-[rgb(241,90,34)]/5'
+                  : 'border-white/15 hover:border-[rgb(241,90,34)]/50 bg-[rgb(10,11,14)]'
+              }`}
+            >
+              <div className="w-12 h-12 rounded-2xl bg-[rgb(19,20,27)] border border-white/10 flex items-center justify-center text-[rgb(241,90,34)] shadow-md">
+                <Upload size={22} />
+              </div>
+
+              <div className="max-w-sm">
+                <p className="text-white text-sm font-semibold">
+                  Drag & drop your banner image here, or{' '}
+                  <span className="text-[rgb(241,90,34)] hover:underline">Choose Image</span>
+                </p>
+                <p className="text-xs text-white/40 mt-1">
+                  Supports landscape, portrait, and square · JPG, PNG, or WebP up to 5 MB
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* Validation/Error Message */}
+          {bannerError && (
+            <div className="mt-2.5 flex items-center gap-1.5 text-xs text-red-400 bg-red-500/10 border border-red-500/20 px-3 py-2 rounded-xl">
+              <AlertCircle size={14} className="flex-shrink-0" />
+              <span>{bannerError}</span>
+            </div>
+          )}
         </div>
 
         {/* Eligibility */}
@@ -359,17 +563,29 @@ export default function AdminEventFormPage({ editTarget, defaultType, onCancel, 
         <div className="flex justify-end gap-3 pt-2 pb-10">
           <button
             onClick={onCancel}
-            disabled={loading}
-            className="rounded-2xl bg-gray-700 px-4 py-2 text-white disabled:cursor-not-allowed disabled:opacity-60"
+            disabled={loading || uploadingBanner}
+            className="rounded-2xl bg-gray-700 px-5 py-2.5 text-white disabled:cursor-not-allowed disabled:opacity-60 transition"
           >
             Cancel
           </button>
           <button
             onClick={handleSubmit}
-            disabled={loading}
-            className="rounded-2xl bg-[rgb(241,90,34)] px-4 py-2 text-white disabled:cursor-not-allowed disabled:opacity-60"
+            disabled={loading || uploadingBanner}
+            className="flex items-center gap-2 rounded-2xl bg-[rgb(241,90,34)] px-5 py-2.5 text-white disabled:cursor-not-allowed disabled:opacity-60 transition hover:bg-[rgb(241,90,34)]/85 cursor-pointer font-semibold text-sm"
           >
-            {loading ? (isEdit ? 'Saving...' : 'Creating...') : isEdit ? 'Save Changes' : 'Create'}
+            {uploadingBanner ? (
+              <>
+                <Loader2 size={16} className="animate-spin" /> Uploading Banner...
+              </>
+            ) : loading ? (
+              <>
+                <Loader2 size={16} className="animate-spin" /> Saving...
+              </>
+            ) : isEdit ? (
+              'Save Changes'
+            ) : (
+              'Create Event'
+            )}
           </button>
         </div>
       </div>

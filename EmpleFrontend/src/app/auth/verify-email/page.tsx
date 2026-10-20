@@ -36,8 +36,14 @@ export default function VerifyEmailPage() {
           localStorage.setItem('sessionExpiry', expiry.toString())
 
           setStatus('success')
+          const authRedirect = sessionStorage.getItem('auth_redirect')
+          sessionStorage.removeItem('auth_redirect')
           setTimeout(() => {
-            router.replace('/user/dashboard')
+            if (authRedirect && authRedirect.startsWith('/') && !authRedirect.startsWith('//')) {
+              router.replace(authRedirect)
+            } else {
+              router.replace('/user/dashboard')
+            }
           }, 2000)
         } else {
           setError(data.message || 'Verification failed. The link may have expired.')

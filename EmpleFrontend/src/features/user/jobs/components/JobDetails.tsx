@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { Job } from '../types/jobs.types';
+import { formatDeadline, getDeadlineStatus } from '@/shared/utils/jobDate';
 
 interface JobDetailsProps {
   job: Job;
@@ -14,10 +15,27 @@ export default function JobDetails({ job, onApply, onBack }: JobDetailsProps) {
   const releasedCount = job.stages?.filter(s => s.status === 'released').length ?? 0;
   const totalCount = job.stages?.length ?? 0;
   const progressPct = totalCount > 0 ? Math.round((releasedCount / totalCount) * 100) : 0;
-  const statusLabel = job.lastDate ? 'Closing Soon' : 'Open';
-  const statusColor = job.lastDate ? '#f59e0b' : '#4ade80';
-  const statusBg = job.lastDate ? 'rgba(245,158,11,0.12)' : 'rgba(74,222,128,0.12)';
-  const statusBorder = job.lastDate ? 'rgba(245,158,11,0.3)' : 'rgba(74,222,128,0.3)';
+  const deadlineRaw = job.lastDateToApply || job.lastDate;
+  const { isExpired, isClosingSoon } = getDeadlineStatus(deadlineRaw);
+
+  let statusLabel = 'Open';
+  let statusColor = '#4ade80';
+  let statusBg = 'rgba(74,222,128,0.12)';
+  let statusBorder = 'rgba(74,222,128,0.3)';
+
+  if (isGov && deadlineRaw) {
+    if (isExpired) {
+      statusLabel = 'Applications Closed';
+      statusColor = '#ef4444';
+      statusBg = 'rgba(239,68,68,0.12)';
+      statusBorder = 'rgba(239,68,68,0.3)';
+    } else if (isClosingSoon) {
+      statusLabel = 'Closing Soon';
+      statusColor = '#f59e0b';
+      statusBg = 'rgba(245,158,11,0.12)';
+      statusBorder = 'rgba(245,158,11,0.3)';
+    }
+  }
 
   // Generate a simple letter-based company avatar
   const initials = job.company
@@ -195,7 +213,7 @@ export default function JobDetails({ job, onApply, onBack }: JobDetailsProps) {
               {
                 emoji: '📍',
                 label: 'Location',
-                value: job.location || 'Not specified',
+                value: job.location || 'Location not specified',
               },
               {
                 emoji: '💰',
@@ -241,6 +259,43 @@ export default function JobDetails({ job, onApply, onBack }: JobDetailsProps) {
               </div>
             ))}
           </div>
+
+          {/* ── Government Job: Last Date to Apply Banner ── */}
+          {isGov && deadlineRaw && (
+            <div
+              style={{
+                background: isExpired ? 'rgba(239,68,68,0.06)' : 'rgba(241,90,34,0.06)',
+                border: `1px solid ${isExpired ? 'rgba(239,68,68,0.25)' : 'rgba(241,90,34,0.25)'}`,
+                borderRadius: 12,
+                padding: '14px 16px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 12,
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <span style={{ fontSize: 20 }}>📅</span>
+                <div>
+                  <p style={{ margin: 0, fontSize: 11, fontWeight: 700, color: '#888', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                    Application Deadline
+                  </p>
+                  <p style={{ margin: '2px 0 0', fontSize: 14, fontWeight: 700, color: isExpired ? '#ef4444' : '#f0f0f4' }}>
+                    Last Date to Apply: {formatDeadline(deadlineRaw)}
+                  </p>
+                </div>
+              </div>
+              {isExpired ? (
+                <span style={{ fontSize: 11, fontWeight: 700, color: '#ef4444', background: 'rgba(239,68,68,0.15)', border: '1px solid rgba(239,68,68,0.3)', padding: '4px 9px', borderRadius: 20 }}>
+                  Closed
+                </span>
+              ) : isClosingSoon ? (
+                <span style={{ fontSize: 11, fontWeight: 700, color: '#f59e0b', background: 'rgba(245,158,11,0.15)', border: '1px solid rgba(245,158,11,0.3)', padding: '4px 9px', borderRadius: 20 }}>
+                  Closing Soon
+                </span>
+              ) : null}
+            </div>
+          )}
 
           {/* ── Gov: Stage progress ── */}
           {isGov && job.stages && job.stages.length > 0 && (

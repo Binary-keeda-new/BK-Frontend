@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { getQuizAttemptResult } from "../services/quizAttempt.service";
 import type {
   QuizAttemptResultAnswer,
@@ -33,25 +33,6 @@ function getQuestionLabel(index: number) {
   return `Question ${index + 1}`;
 }
 
-function getTopicPath(
-  params: Record<string, string | string[] | undefined>
-): string {
-  const category = Array.isArray(params.category)
-    ? params.category[0]
-    : params.category;
-
-  const topic = Array.isArray(params.topic) ? params.topic[0] : params.topic;
-
-  if (category && topic) {
-    return `/user/practice/quiz/${category}/${topic}`;
-  }
-
-  if (category) {
-    return `/user/practice/quiz/${category}`;
-  }
-
-  return "/user/practice/quiz";
-}
 type QuizReviewPageProps = {
   adminAttemptId?: string;
   adminOnBack?: () => void;
@@ -63,7 +44,6 @@ export default function QuizReviewPage({
 }: QuizReviewPageProps) {
 
   const router = useRouter();
-  const params = useParams();
   const searchParams = useSearchParams();
   const attemptId = adminAttemptId || searchParams.get("attemptId");
 
@@ -71,8 +51,6 @@ export default function QuizReviewPage({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<ReviewFilter>("all");
-
-  const topicPath = getTopicPath(params);
 
   useEffect(() => {
     const loadReview = async () => {
@@ -177,16 +155,16 @@ setResult(res.data);
           <button
             type="button"
             onClick={() => {
-  if (adminOnBack) {
-    adminOnBack();
-    return;
-  }
+              if (adminOnBack) {
+                adminOnBack();
+                return;
+              }
 
-  router.push(topicPath);
-}}
+              router.push('/user/practice/quiz');
+            }}
             className="mt-4 rounded-xl bg-[var(--orange,#f15a22)] px-4 py-2.5 text-sm font-semibold text-white"
           >
-            Back to Quiz List
+            Back to Quiz Section
           </button>
         </div>
       </main>
@@ -214,17 +192,17 @@ setResult(res.data);
 
           <button
             type="button"
-           onClick={() => {
-  if (adminOnBack) {
-    adminOnBack();
-    return;
-  }
+            onClick={() => {
+              if (adminOnBack) {
+                adminOnBack();
+                return;
+              }
 
-  router.push(topicPath);
-}}
+              router.push('/user/practice/quiz');
+            }}
             className="rounded-xl bg-[var(--orange,#f15a22)] px-4 py-2.5 text-sm font-semibold text-white"
           >
-            Back to Quiz List
+            Back to Quiz Section
           </button>
         </div>
 

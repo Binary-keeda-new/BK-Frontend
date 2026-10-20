@@ -18,6 +18,7 @@ export interface Job {
   tags?: string[];
   department?: string;
   lastDate?: string;
+  lastDateToApply?: string;
   createdAt?: string;
   updatedAt?: string;
 }

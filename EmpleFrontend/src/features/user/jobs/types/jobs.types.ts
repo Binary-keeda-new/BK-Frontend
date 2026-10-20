@@ -29,6 +29,8 @@ export interface Job {
   links?: JobLink[];     // Government job: multiple important links
   department?: string;
   lastDate?: string;
+  lastDateToApply?: string;
+  _id?: string;
 }
 
 export type FilterType = 'all' | 'private' | 'government';

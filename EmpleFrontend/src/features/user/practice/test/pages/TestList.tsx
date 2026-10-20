@@ -459,18 +459,21 @@ const handleReviewSection = (
   }
 
   if (view === 'review-sections' && selectedTest) {
-  return (
-    <TestSectionsPreview
-      mode="review"
-      test={selectedTest}
-      enabledSectionIndex={0}
-      completedSectionIds={[]}
-      onBack={handleBackToList}
-      onReviewSection={handleReviewSection}
-      navigationMode={selectedTest.settings?.navigationMode || 'sequential'}
-    />
-  );
-}
+    return (
+      <TestSectionsPreview
+        mode="review"
+        test={selectedTest}
+        enabledSectionIndex={0}
+        completedSectionIds={[]}
+        onBack={() => {
+          handleBackToList();
+          router.push('/user/practice/test');
+        }}
+        onReviewSection={handleReviewSection}
+        navigationMode={selectedTest.settings?.navigationMode || 'sequential'}
+      />
+    );
+  }
 
 if (view === 'review-mcq' && activeAttemptId && reviewSection) {
   return (
@@ -782,7 +785,10 @@ if (view === 'review-coding' && activeAttemptId && reviewSection) {
     return (
       <TestResult 
         attemptId={activeAttemptId!} 
-        onBack={handleBackToList}
+        onBack={() => {
+          handleBackToList();
+          router.push('/user/practice/test');
+        }}
         onReviewSection={async (sectionId, type) => {
           // Find the section details from the original test to pass to the old components if needed
           // Or just set the view, we can fetch in the components

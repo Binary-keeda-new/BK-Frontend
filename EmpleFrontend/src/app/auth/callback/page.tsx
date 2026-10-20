@@ -102,9 +102,16 @@ export default function CallbackPage() {
         localStorage.setItem('sessionExpiry', expiry.toString())
 
         sessionStorage.removeItem('oauth_intent')
-        sessionStorage.removeItem('oauth_provider')
+        const authRedirect = sessionStorage.getItem('auth_redirect')
+        sessionStorage.removeItem('auth_redirect')
 
-        window.location.replace(role === 'admin' ? '/dashboard' : '/user/dashboard')
+        if (role === 'admin') {
+          window.location.replace('/dashboard')
+        } else if (authRedirect && authRedirect.startsWith('/') && !authRedirect.startsWith('//')) {
+          window.location.replace(authRedirect)
+        } else {
+          window.location.replace('/user/dashboard')
+        }
       } catch (err) {
         console.error('Callback error:', err)
         window.location.replace('/auth/login?error=failed')

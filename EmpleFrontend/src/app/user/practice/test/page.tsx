@@ -1,5 +1,5 @@
-import TestList from "@/features/user/practice/test/pages/TestList";
+import TestCategoriesView from "@/features/user/practice/test/components/TestCategoriesView";
 
 export default function TestPage() {
-  return <TestList />;
+  return <TestCategoriesView />;
 }

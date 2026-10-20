@@ -1,0 +1,103 @@
+"use client";
+
+import { useMemo, useState, useEffect } from "react";
+import { Play, RefreshCcw } from "lucide-react";
+import { VisualizerWorkspace } from "@/components/workspace/VisualizerWorkspace";
+import { ExecutionControls } from "@/components/workspace/ExecutionControls";
+import { CodeEditorPanel } from "@/components/workspace/CodeEditorPanel";
+import { StepExplanation } from "@/components/workspace/StepExplanation";
+import { ComplexityPanel } from "@/components/workspace/ComplexityPanel";
+import { ConsoleVisualizer } from "@/components/visualizers/ConsoleVisualizer";
+import { PrimaryButton, SecondaryButton } from "@/components/workspace/controls";
+import { useExecutionPlayer } from "@/lib/engine/useExecutionPlayer";
+import { DEFAULT_LANGUAGE, type Language } from "@/lib/engine/types";
+import { findTopic } from "@/lib/topics/registry";
+import { helloWorldOperation } from "@/lib/topics/hello-world/engine";
+import { helloWorldLearnInfo } from "@/lib/topics/hello-world/meta";
+import type { HelloWorldState } from "@/lib/topics/hello-world/types";
+
+const topic = findTopic("hello-world")!;
+
+export default function HelloWorldPage() {
+  const [language, setLanguage] = useState<Language>(DEFAULT_LANGUAGE);
+  const [editedCode, setEditedCode] = useState("");
+
+  const player = useExecutionPlayer<HelloWorldState>();
+  const originalCode = helloWorldOperation.sourceByLanguage[language]?.code ?? "";
+
+  useEffect(() => {
+    setEditedCode(originalCode);
+  }, [originalCode]);
+
+  const activeLine = useMemo(() => {
+    const tag = player.currentStep?.tag;
+    if (!tag) return null;
+    return helloWorldOperation.sourceByLanguage[language]?.lineMap[tag] ?? null;
+  }, [player.currentStep, language]);
+
+  function run() {
+    player.loadTrace(helloWorldOperation.run());
+  }
+
+  function reset() {
+    player.loadTrace(null);
+  }
+
+  const displayState: HelloWorldState = player.currentStep?.state ?? { output: [] };
+
+  return (
+    <VisualizerWorkspace
+      topic={topic}
+      controls={
+        <div className="space-y-4">
+          <h2 className="text-lg font-bold text-text-primary">Hello, World!</h2>
+          <p className="text-xs text-text-secondary">{helloWorldOperation.description}</p>
+
+          <div className="flex flex-wrap gap-2">
+            <PrimaryButton onClick={run}>
+              <Play size={14} className="mr-1 inline" /> Run
+            </PrimaryButton>
+            <SecondaryButton onClick={reset}>
+              <RefreshCcw size={14} className="mr-1 inline" /> Reset
+            </SecondaryButton>
+          </div>
+
+          <ComplexityPanel learn={helloWorldLearnInfo} complexity={helloWorldOperation.complexity} />
+        </div>
+      }
+      code={
+        <CodeEditorPanel
+          language={language}
+          onLanguageChange={setLanguage}
+          code={editedCode}
+          originalCode={originalCode}
+          onCodeChange={setEditedCode}
+          activeLine={activeLine}
+          loadToken={language}
+        />
+      }
+      visualization={
+        <div className="space-y-4">
+          <ExecutionControls
+            isPlaying={player.isPlaying}
+            stepIndex={player.stepIndex}
+            totalSteps={player.totalSteps}
+            speed={player.speed}
+            onPlay={player.play}
+            onPause={player.pause}
+            onNext={player.next}
+            onPrevious={player.previous}
+            onReset={player.reset}
+            onSpeedChange={player.setSpeed}
+          />
+          <ConsoleVisualizer lines={displayState.output} />
+          <StepExplanation
+            explanation={player.currentStep?.explanation ?? null}
+            isFinal={player.currentStep?.isFinal}
+            metrics={player.currentStep?.metrics}
+          />
+        </div>
+      }
+    />
+  );
+}

@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { useDescope } from '@descope/nextjs-sdk/client'
 import AuthLayout from '@/features/auth/layouts/AuthLayout'
 import '@/features/auth/auth.css'
@@ -19,12 +19,17 @@ export default function LoginPage() {
   const [acceptCookies, setAcceptCookies] = useState(false)
 
   const router = useRouter()
+  const searchParams = useSearchParams()
   const sdk = useDescope()
 
   const handleSocialLogin = async (provider: 'google' | 'github' | 'microsoft') => {
     try {
       sessionStorage.setItem('oauth_intent', 'login')
       sessionStorage.setItem('oauth_provider', provider)
+      const redirectParam = searchParams.get('redirect') || searchParams.get('returnUrl')
+      if (redirectParam && redirectParam.startsWith('/') && !redirectParam.startsWith('//')) {
+        sessionStorage.setItem('auth_redirect', redirectParam)
+      }
 
       const redirectUrl = `${window.location.origin}/auth/callback`
       const result = await sdk.oauth.start(provider, redirectUrl)
@@ -141,8 +146,11 @@ export default function LoginPage() {
       const expiry = Date.now() + (remember ? 30 : 3) * 24 * 60 * 60 * 1000
       localStorage.setItem('sessionExpiry', expiry.toString())
 
+      const redirectParam = searchParams.get('redirect') || searchParams.get('returnUrl')
       if (role === 'admin') {
         router.replace('/dashboard')
+      } else if (redirectParam && redirectParam.startsWith('/') && !redirectParam.startsWith('//')) {
+        router.replace(redirectParam)
       } else {
         router.replace('/user/dashboard')
       }
@@ -268,7 +276,16 @@ export default function LoginPage() {
 
           <p className="auth-redirect">
             Don&apos;t have an account?{' '}
-            <Link href="/auth/signup" className="auth-link">Create one free</Link>
+            <Link
+              href={
+                searchParams.get('redirect')
+                  ? `/auth/signup?redirect=${encodeURIComponent(searchParams.get('redirect')!)}`
+                  : '/auth/signup'
+              }
+              className="auth-link"
+            >
+              Create one free
+            </Link>
           </p>
         </div>
       </div>

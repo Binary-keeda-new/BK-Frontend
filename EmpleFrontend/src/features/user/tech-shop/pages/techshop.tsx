@@ -6,7 +6,6 @@ import SearchBar from "../components/SearchBar";
 import FilterButton from "../components/Filterbutton";
 import ProductCard from "../components/ProductCard";
 import WishlistButton from "../components/WishlistButton";
-import GoalsButton from "../components/GoalsButton";
 
 export default function TechShopPage() {
 
@@ -43,7 +42,6 @@ useEffect(() => {
 const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
 const [selectedBrands, setSelectedBrands] = useState<string[]>([]);
 const [selectedPriceRanges, setSelectedPriceRanges] = useState<string[]>([]);
-const [selectedGoals, setSelectedGoals] = useState<string[]>([]);
 const [currentPage, setCurrentPage] = useState(1);
 const productsPerPage = 12;
 
@@ -105,20 +103,12 @@ const visibleProducts = products.filter((product) => {
   const matchesWishlist =
   !showWishlist || wishlist.includes(product._id);
 
-  const matchesGoals =
-  selectedGoals.length === 0 ||
-  product.goals?.some((goal: string) =>
-    selectedGoals.includes(goal)
-  );
-
-
   return (
     matchesSearch &&
     matchesCategory &&
     matchesBrand &&
     matchesPrice &&
-    matchesWishlist &&
-    matchesGoals
+    matchesWishlist
   );
 });
 
@@ -167,12 +157,6 @@ const currentProducts = visibleProducts.slice(
   <WishlistButton
   showWishlist={showWishlist}
   setShowWishlist={setShowWishlist}
-/>
-
-  <GoalsButton
-  products={products}
-  selectedGoals={selectedGoals}
-  setSelectedGoals={setSelectedGoals}
 />
 
 </div>

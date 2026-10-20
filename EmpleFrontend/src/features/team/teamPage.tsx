@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import Navbar from "@/features/landing/components/Navbar";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -99,8 +100,20 @@ function GitHubIcon() {
 
 // ─── Member Card ──────────────────────────────────────────────────────────────
 
-function MemberCard({ member, onClick, showSocial = true }: { member: Member; onClick: () => void; showSocial?: boolean }) {
+function MemberCard({
+  member,
+  onClick,
+  showSocial = true,
+  showRole = true,
+}: {
+  member: Member;
+  onClick: () => void;
+  showSocial?: boolean;
+  showRole?: boolean;
+}) {
   const col = DEPT_COLORS[member.dept] ?? DEPT_COLORS["Full Stack"];
+  const shouldShowRole = showRole && member.dept !== "Leadership" && Boolean(member.role);
+
   return (
     <div
       className="flex flex-col items-center gap-3 p-5 rounded-2xl transition-all duration-200 hover:scale-[1.03] active:scale-[0.98] cursor-pointer w-full"
@@ -122,7 +135,9 @@ function MemberCard({ member, onClick, showSocial = true }: { member: Member; on
       </div>
       <div className="text-center">
         <p className="font-bold text-white text-sm leading-tight">{member.name}</p>
-        <p className="text-xs mt-1" style={{ color: col.text }}>{member.role}</p>
+        {shouldShowRole && (
+          <p className="text-xs mt-1" style={{ color: col.text }}>{member.role}</p>
+        )}
       </div>
       <span className="text-[10px] font-semibold px-2.5 py-0.5 rounded-full"
         style={{ background: `${col.badge}18`, color: col.text, border: `1px solid ${col.badge}44` }}>
@@ -221,7 +236,9 @@ function Modal({ member, onClose }: { member: Member; onClose: () => void }) {
         <div className="px-6 pt-16 pb-6">
           <div className="mb-4">
             <h2 className="text-white text-xl font-black">{member.name}</h2>
-            <p className="text-sm mt-0.5" style={{ color: col.text }}>{member.role}</p>
+            {member.dept !== "Leadership" && member.role && (
+              <p className="text-sm mt-0.5" style={{ color: col.text }}>{member.role}</p>
+            )}
             <div className="flex items-center gap-2 mt-2 flex-wrap">
               <span className="text-[11px] font-semibold px-3 py-1 rounded-full"
                 style={{ background: `${col.badge}18`, color: col.text, border: `1px solid ${col.badge}44` }}>
@@ -269,11 +286,27 @@ function Modal({ member, onClose }: { member: Member; onClose: () => void }) {
 
 // ─── 4-column row renderer ────────────────────────────────────────────────────
 
-function CardRow({ members, onSelect, showSocial = true }: { members: Member[]; onSelect: (m: Member) => void; showSocial?: boolean }) {
+function CardRow({
+  members,
+  onSelect,
+  showSocial = true,
+  showRole = true,
+}: {
+  members: Member[];
+  onSelect: (m: Member) => void;
+  showSocial?: boolean;
+  showRole?: boolean;
+}) {
   return (
-    <div className="grid grid-cols-4 gap-4 mb-4">
+    <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-4">
       {members.map(m => (
-        <MemberCard key={m.name + m.role} member={m} onClick={() => onSelect(m)} showSocial={showSocial} />
+        <MemberCard
+          key={m.name + m.role}
+          member={m}
+          onClick={() => onSelect(m)}
+          showSocial={showSocial}
+          showRole={showRole}
+        />
       ))}
     </div>
   );
@@ -288,47 +321,57 @@ export default function TeamPage() {
   for (let i = 0; i < INTERNS.length; i += 4) internRows.push(INTERNS.slice(i, i + 4));
 
   return (
-    <main className="min-h-screen w-full" style={{ background: "#0d0d0d", fontFamily: "'Inter', sans-serif" }}>
-      <div className="fixed inset-0 pointer-events-none" style={{
-        backgroundImage: "linear-gradient(rgba(255,107,53,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255,107,53,0.03) 1px, transparent 1px)",
-        backgroundSize: "40px 40px"
-      }} />
-      <div className="fixed top-0 left-1/2 -translate-x-1/2 w-[600px] h-[400px] pointer-events-none"
-        style={{ background: "radial-gradient(ellipse, rgba(255,107,53,0.06) 0%, transparent 70%)" }} />
+    <>
+      <Navbar />
+      <main
+        className="min-h-screen w-full"
+        style={{
+          background: "#0d0d0d",
+          fontFamily: "'Inter', sans-serif",
+          paddingTop: "var(--nav-h, 68px)",
+        }}
+      >
+        <div className="fixed inset-0 pointer-events-none" style={{
+          backgroundImage: "linear-gradient(rgba(255,107,53,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255,107,53,0.03) 1px, transparent 1px)",
+          backgroundSize: "40px 40px"
+        }} />
+        <div className="fixed top-0 left-1/2 -translate-x-1/2 w-[600px] h-[400px] pointer-events-none"
+          style={{ background: "radial-gradient(ellipse, rgba(255,107,53,0.06) 0%, transparent 70%)" }} />
 
-      <div className="relative z-10 max-w-5xl mx-auto px-4 py-14">
-        <div className="text-center mb-12">
-          <span className="inline-block text-xs font-semibold tracking-widest uppercase px-4 py-1.5 rounded-full mb-5"
-            style={{ background: "rgba(255,107,53,0.12)", color: "#FF6B35", border: "1px solid rgba(255,107,53,0.25)" }}>
-            ● Our Team
-          </span>
-          <h1 className="text-5xl font-black text-white tracking-tight">
-            People behind <span style={{ color: "#FF6B35" }}>Emple</span>
-          </h1>
-          <p className="text-sm mt-3" style={{ color: "#555" }}>Click any card to learn more about the team.</p>
+        <div className="relative z-10 max-w-5xl mx-auto px-4 py-14">
+          <div className="text-center mb-12">
+            <span className="inline-block text-xs font-semibold tracking-widest uppercase px-4 py-1.5 rounded-full mb-5"
+              style={{ background: "rgba(255,107,53,0.12)", color: "#FF6B35", border: "1px solid rgba(255,107,53,0.25)" }}>
+              ● Our Team
+            </span>
+            <h1 className="text-5xl font-black text-white tracking-tight">
+              People behind <span style={{ color: "#FF6B35" }}>Emple</span>
+            </h1>
+            <p className="text-sm mt-3" style={{ color: "#555" }}>Click any card to learn more about the team.</p>
+          </div>
+
+          <SectionLabel label="Leadership Team" color="#FF6B35" />
+          <CardRow members={LEADERSHIP} onSelect={setSelected} showSocial={false} showRole={false} />
+
+          <div className="mt-10">
+            <SectionLabel label="Mentorship Team" color="#A855F7" />
+            <CardRow members={MENTORSHIP} onSelect={setSelected} showSocial={false} />
+          </div>
+
+          <div className="mt-10">
+            <SectionLabel label="Interns & Spines" color="#35BBFF" />
+            {internRows.map((row, i) => (
+              <CardRow key={i} members={row} onSelect={setSelected} />
+            ))}
+          </div>
+
+          <p className="text-center mt-12 text-xs" style={{ color: "#2a2a2a" }}>
+            © 2026 Emple · AI-Powered Placement Ecosystem
+          </p>
         </div>
 
-        <SectionLabel label="Leadership Team" color="#FF6B35" />
-        <CardRow members={LEADERSHIP} onSelect={setSelected} showSocial={false} />
-
-        <div className="mt-10">
-          <SectionLabel label="Mentorship Team" color="#A855F7" />
-          <CardRow members={MENTORSHIP} onSelect={setSelected} showSocial={false} />
-        </div>
-
-        <div className="mt-10">
-          <SectionLabel label="Interns & Spines" color="#35BBFF" />
-          {internRows.map((row, i) => (
-            <CardRow key={i} members={row} onSelect={setSelected} />
-          ))}
-        </div>
-
-        <p className="text-center mt-12 text-xs" style={{ color: "#2a2a2a" }}>
-          © 2026 Emple · AI-Powered Placement Ecosystem
-        </p>
-      </div>
-
-      {selected && <Modal member={selected} onClose={() => setSelected(null)} />}
-    </main>
+        {selected && <Modal member={selected} onClose={() => setSelected(null)} />}
+      </main>
+    </>
   );
 }

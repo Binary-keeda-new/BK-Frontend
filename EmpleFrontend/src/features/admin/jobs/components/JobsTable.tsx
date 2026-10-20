@@ -6,6 +6,7 @@ import { getAllJobs, deleteJob } from '../services/jobs.service'
 import JobFormModal from './JobFormModal'
 import DeleteConfirmationModal from '@/features/admin/question-bank/components/DeleteConfirmation'
 import ToastContainer from '@/features/admin/question-bank/components/ToastContainer'
+import { formatDeadline } from '@/shared/utils/jobDate'
 
 type Toast = { id: string; message: string; type: 'success' | 'error' }
 
@@ -115,17 +116,23 @@ export default function JobsTable() {
 
                 <p className="mt-1 text-sm font-medium text-white/70">{job.company}</p>
 
-                {job.location && (
-                  <p className="mt-1 text-xs text-white/40">{job.location}</p>
-                )}
+                <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-white/50">
+                  {job.location && (
+                    <span className="flex items-center gap-1">📍 {job.location}</span>
+                  )}
+                  {job.salary && (
+                    <span className="flex items-center gap-1 text-emerald-400 font-medium">💰 {job.salary}</span>
+                  )}
+                  {job.type === 'government' && (job.lastDateToApply || job.lastDate) && (
+                    <span className="flex items-center gap-1 text-amber-400 font-medium">
+                      📅 Last Date: {formatDeadline(job.lastDateToApply || job.lastDate)}
+                    </span>
+                  )}
+                </div>
 
                 <p className="mt-3 flex-grow text-sm text-white/60 line-clamp-3 whitespace-pre-line">
                   {job.description}
                 </p>
-
-                {job.salary && (
-                  <p className="mt-3 text-sm font-medium text-emerald-400">{job.salary}</p>
-                )}
 
                 <div className="mt-6 flex gap-3">
                   <button
