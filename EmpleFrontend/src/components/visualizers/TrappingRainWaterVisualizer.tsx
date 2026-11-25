@@ -17,12 +17,12 @@ export function TrappingRainWaterVisualizer({ state }: { state: TrappingRainWate
 
   return (
     <div className="space-y-4">
-      <div className="flex h-48 items-end gap-1 rounded-xl border border-border-subtle bg-bg-panel p-4">
+      <div className="flex h-80 items-end gap-1 rounded-xl border border-border-subtle bg-bg-panel p-4">
         {state.heights.map((h, i) => {
           const water = state.trappedAt[i] ?? 0;
           const isPointer = state.left === i || state.right === i;
           return (
-            <motion.div key={i} layout className="flex flex-1 flex-col items-center justify-end gap-0.5">
+            <motion.div key={i} layout className="flex h-full flex-1 flex-col items-center justify-end gap-0.5">
               <span className="text-[9px] font-bold text-text-muted">{water > 0 ? `+${water}` : ""}</span>
               {water > 0 && (
                 <motion.div

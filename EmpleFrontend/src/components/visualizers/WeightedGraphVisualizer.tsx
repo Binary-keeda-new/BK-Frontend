@@ -68,11 +68,19 @@ export function WeightedGraphVisualizer({ state, confirmedEdges }: WeightedGraph
           </defs>
 
           {state.edges.map((e, i) => {
-            const pu = positions.get(e.from);
-            const pv = positions.get(e.to);
-            if (!pu || !pv) return null;
             const highlighted = edgeIsHighlighted(state, e.from, e.to);
             const confirmed = edgeIsConfirmed(confirmedEdges, state.directed, e.from, e.to);
+            // When this edge is the one just traversed, draw it in the actual
+            // direction of movement (which may be the reverse of how the edge
+            // was originally stored) so the arrow always shows where the
+            // traversal is heading, even on an undirected graph.
+            const he = state.highlightEdge;
+            const reversed = highlighted && !!he && he[0] === e.to && he[1] === e.from;
+            const fromV = reversed ? e.to : e.from;
+            const toV = reversed ? e.from : e.to;
+            const pu = positions.get(fromV);
+            const pv = positions.get(toV);
+            if (!pu || !pv) return null;
             const dx = pv.x - pu.x;
             const dy = pv.y - pu.y;
             const dist = Math.sqrt(dx * dx + dy * dy) || 1;
@@ -93,7 +101,9 @@ export function WeightedGraphVisualizer({ state, confirmedEdges }: WeightedGraph
                   y2={y2}
                   stroke={highlighted ? "var(--brand)" : confirmed ? "var(--accent-green)" : "var(--border-subtle)"}
                   strokeWidth={highlighted || confirmed ? 3 : 1.5}
-                  markerEnd={state.directed ? `url(#${highlighted ? "wgraph-arrow-active" : "wgraph-arrow"})` : undefined}
+                  markerEnd={
+                    state.directed || highlighted ? `url(#${highlighted ? "wgraph-arrow-active" : "wgraph-arrow"})` : undefined
+                  }
                 />
                 <rect x={mx - 9} y={my - 8} width={18} height={14} rx={3} fill="var(--bg-panel)" />
                 <text x={mx} y={my - 1} textAnchor="middle" dominantBaseline="central" fill="var(--text-secondary)" fontSize={9} fontWeight={700}>

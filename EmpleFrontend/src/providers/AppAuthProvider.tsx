@@ -1,4 +1,4 @@
-﻿'use client'
+'use client'
 
 import {
   createContext,
@@ -30,19 +30,43 @@ export function AppAuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<CurrentUser | null>(null)
   const [loading, setLoading] = useState(true)
 
-  const refreshUser = async () => {
+  const refreshUser = async (authToken?: string | null) => {
     try {
-      const currentUser = await getCurrentUser()
-      setUser(currentUser)
+      const tokenToUse =
+        authToken ||
+        sessionToken ||
+        (typeof window !== 'undefined' ? localStorage.getItem('token') : null);
+
+      const currentUser = await getCurrentUser(tokenToUse);
+      if (currentUser && currentUser.role) {
+        setUser(currentUser);
+        if (typeof window !== 'undefined') {
+          localStorage.setItem('role', currentUser.role);
+          const isSecure = window.location.protocol === 'https:' ? '; Secure' : '';
+          document.cookie = `app_role=${currentUser.role}; path=/; max-age=259200; SameSite=Lax${isSecure}`;
+        }
+      } else {
+        setUser(null);
+        if (typeof window !== 'undefined') {
+          localStorage.removeItem('role');
+          document.cookie = 'app_role=; path=/; max-age=0; SameSite=Lax';
+        }
+      }
     } catch {
-      setUser(null)
+      setUser(null);
+      if (typeof window !== 'undefined') {
+        localStorage.removeItem('role');
+        document.cookie = 'app_role=; path=/; max-age=0; SameSite=Lax';
+      }
     }
-  }
+  };
 
   useEffect(() => {
     if (isSessionLoading) return;
 
-    const token = sessionToken || (typeof window !== 'undefined' ? localStorage.getItem('token') : null);
+    const token =
+      sessionToken ||
+      (typeof window !== 'undefined' ? localStorage.getItem('token') : null);
 
     if (!token) {
       setUser(null);
@@ -59,7 +83,7 @@ export function AppAuthProvider({ children }: { children: React.ReactNode }) {
       return;
     }
 
-    refreshUser().finally(() => setLoading(false));
+    refreshUser(token).finally(() => setLoading(false));
   }, [sessionToken, isSessionLoading]);
 
   return (

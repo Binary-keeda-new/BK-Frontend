@@ -31,7 +31,15 @@ export default function LoginPage() {
         sessionStorage.setItem('auth_redirect', redirectParam)
       }
 
-      const redirectUrl = `${window.location.origin}/auth/callback`
+      const origin =
+        typeof window !== 'undefined' &&
+        (window.location.hostname === 'localhost' ||
+          window.location.hostname === '127.0.0.1' ||
+          window.location.hostname === '0.0.0.0' ||
+          window.location.hostname === '::1')
+          ? 'http://localhost:3000'
+          : window.location.origin
+      const redirectUrl = `${origin}/auth/callback`
       const result = await sdk.oauth.start(provider, redirectUrl)
 
       if (result.ok && result.data?.url) {
@@ -137,22 +145,52 @@ export default function LoginPage() {
         sessionStorage.setItem('show_signup_bonus', 'true')
       }
 
-      const user = syncData.data?.user || syncData.user
-      const role = user?.role
+      const syncUser = syncData.data?.user || syncData.user || syncData.data
+      let detectedRole = syncUser?.role
+
+      if (!detectedRole) {
+        try {
+          const meRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/me`, {
+            headers: { Authorization: `Bearer ${token}` },
+            credentials: 'include',
+          })
+          if (meRes.ok) {
+            const meData = await meRes.json().catch(() => ({}))
+            const meUser = meData?.user || meData?.data?.user || meData?.data
+            detectedRole = meUser?.role || meData?.role
+          }
+        } catch (err) {
+          console.warn('Login /me check failed:', err)
+        }
+      }
+
+      const finalRole = detectedRole === 'admin' ? 'admin' : 'user'
 
       localStorage.setItem('token', token)
-      localStorage.setItem('role', role || 'user')
+      localStorage.setItem('role', finalRole)
+
+      // Set app_role cookie so Next.js middleware can enforce admin route protection server-side
+      const cookieMaxAge = (remember ? 30 : 3) * 24 * 60 * 60
+      document.cookie = `app_role=${finalRole}; path=/; max-age=${cookieMaxAge}; SameSite=Lax${
+        window.location.protocol === 'https:' ? '; Secure' : ''
+      }`
 
       const expiry = Date.now() + (remember ? 30 : 3) * 24 * 60 * 60 * 1000
       localStorage.setItem('sessionExpiry', expiry.toString())
 
       const redirectParam = searchParams.get('redirect') || searchParams.get('returnUrl')
-      if (role === 'admin') {
-        router.replace('/dashboard')
-      } else if (redirectParam && redirectParam.startsWith('/') && !redirectParam.startsWith('//')) {
-        router.replace(redirectParam)
+      if (finalRole === 'admin') {
+        if (redirectParam && (redirectParam.startsWith('/dashboard') || redirectParam.startsWith('/admin'))) {
+          router.replace(redirectParam)
+        } else {
+          router.replace('/dashboard')
+        }
       } else {
-        router.replace('/user/dashboard')
+        if (redirectParam && redirectParam.startsWith('/') && !redirectParam.startsWith('//') && !redirectParam.startsWith('/dashboard') && !redirectParam.startsWith('/admin')) {
+          router.replace(redirectParam)
+        } else {
+          router.replace('/user/dashboard')
+        }
       }
     } catch (err) {
       console.error('Login error:', err)

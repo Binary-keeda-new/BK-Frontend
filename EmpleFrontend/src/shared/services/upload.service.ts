@@ -56,7 +56,10 @@ export async function uploadUserImage(file: File, moduleName: string = 'misc'): 
 
   const headers: Record<string, string> = {};
 
-  const token = getSessionToken();
+  let token: string | null = getSessionToken() || null;
+  if (!token && typeof window !== "undefined") {
+    token = localStorage.getItem("token");
+  }
 
   if (token) {
     headers.Authorization = `Bearer ${token}`;
@@ -89,7 +92,10 @@ export async function uploadUserDocument(file: File, moduleName: string = 'resum
 
   const headers: Record<string, string> = {};
 
-  const token = getSessionToken();
+  let token: string | null = getSessionToken() || null;
+  if (!token && typeof window !== "undefined") {
+    token = localStorage.getItem("token");
+  }
 
   if (token) {
     headers.Authorization = `Bearer ${token}`;

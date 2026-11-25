@@ -54,6 +54,12 @@ export function useExecutionPlayer<TState>(): ExecutionPlayer<TState> {
       setPlayRequested(false);
       setTrace(nextTrace);
       setStepIndex(0);
+      // Every topic's "run" action funnels through here, so this is the one
+      // place that can tell the workspace to jump to the Code view on run,
+      // without every page having to wire that up itself.
+      if (nextTrace && typeof window !== "undefined") {
+        window.dispatchEvent(new Event("visualizer:focus-code"));
+      }
     },
     [clearTimer]
   );

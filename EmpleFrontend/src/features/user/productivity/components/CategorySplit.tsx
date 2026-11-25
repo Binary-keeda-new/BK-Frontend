@@ -75,32 +75,35 @@ export default function CategorySplit({
 ];
 
 return (
-   <div className="animated-border rounded-[30px] p-[1px] overflow-hidden">
+   <div className="animated-border rounded-[30px] p-[1px] overflow-hidden flex-1 min-w-0 h-full">
   <div
     className="
       animated-border-inner
       flex
       flex-col
       justify-between
-      h-[330px]
+      h-[440px]
       w-full
       bg-[#151a2d]
       rounded-[29px]
       overflow-hidden
-      px-8
-      pb-8
+      px-6
+      sm:px-8
+      pb-6
       pt-4
     "
   >
-      <h2 className="text-white text-[20px] font-bold">
-        Category Split
-      </h2>
+      <div>
+        <h2 className="text-white text-[20px] font-bold">
+          Category Split
+        </h2>
 
-      <p className="text-gray-400 mt-1 text-[12px]">
-        30-day completions
-      </p>
+        <p className="text-gray-400 mt-1 text-[12px]">
+          30-day completions
+        </p>
+      </div>
 
-      <div className="h-[280px] mt-4 flex items-center justify-center">
+      <div className="flex-1 w-full flex items-center justify-center my-2 min-h-[180px]">
   <ResponsiveContainer width="100%" height="100%">
     <PieChart>
       <Pie
@@ -108,9 +111,9 @@ return (
         dataKey="value"
         cx="50%"
         cy="50%"
-        innerRadius={5}
-        outerRadius={40}
-        paddingAngle={2}
+        innerRadius={45}
+        outerRadius={80}
+        paddingAngle={3}
         stroke="none"
       >
         {categoryData.map((entry, index) => (
@@ -140,30 +143,26 @@ return (
     </PieChart>
   </ResponsiveContainer>
 </div>
-<div className="flex flex-wrap gap-x-5 gap-y-3 mt-5">
+
+<div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 pt-2 border-t border-white/5">
   {categoryData.map((item) => (
     <div
       key={item.name}
-      className="flex items-center gap-2"
+      className="flex items-center gap-1.5 text-xs"
     >
       <div
-        className="w-3 h-3 rounded-sm"
+        className="w-2.5 h-2.5 rounded-full"
         style={{ backgroundColor: item.color }}
       />
-
-      <span className="text-gray-400">
-  {item.name}
-</span>
-
-<span className="text-gray-500">
-  {item.value}
-</span>
+      <span className="text-gray-300 font-medium">
+        {item.name}
+      </span>
+      <span className="text-gray-500 font-semibold">
+        ({item.value})
+      </span>
     </div>
   ))}
 </div>
-
-      <div className="flex flex-wrap gap-x-5 gap-y-3 mt-4">
-      </div>
     </div>
     </div>
 );

@@ -3,6 +3,7 @@
 import { motion } from "framer-motion";
 import clsx from "clsx";
 import type { RedBlackTreeState } from "@/lib/topics/red-black-tree/types";
+import { resolveMovementEdge, trimLineToNodeEdges } from "./TreeVisualizer";
 
 const ROW_HEIGHT = 70;
 const NODE_SIZE = 44;
@@ -28,6 +29,19 @@ const HIGHLIGHT_RING: Record<RedBlackTreeState["highlightKind"], string> = {
   violation: "ring-2 ring-accent-orange shadow-[0_0_14px_rgba(249,115,22,0.85)]",
   rotate: "ring-2 ring-accent-pink shadow-[0_0_14px_rgba(236,72,153,0.75)]",
   recolor: "ring-2 ring-accent-yellow shadow-[0_0_14px_rgba(234,179,8,0.75)]",
+};
+
+/** Arrow/edge stroke color for the "movement" edge — the one leading into
+ * whichever node(s) the current step highlights. */
+const KIND_STROKE: Record<RedBlackTreeState["highlightKind"], string> = {
+  none: "var(--border-subtle)",
+  active: "var(--accent-cyan)",
+  compare: "var(--accent-purple)",
+  new: "var(--accent-green)",
+  removed: "var(--accent-red)",
+  violation: "var(--accent-orange)",
+  rotate: "var(--accent-pink)",
+  recolor: "var(--accent-yellow)",
 };
 
 interface Pos {
@@ -66,38 +80,57 @@ export function RedBlackTreeVisualizer({ state }: { state: RedBlackTreeState | n
   const { positions, width } = computeLayout(nodesById, rootId);
   const maxDepth = Object.values(positions).reduce((m, p) => Math.max(m, p.y), 0);
   const height = maxDepth + ROW_HEIGHT;
+  const movementEdge = resolveMovementEdge(nodesById, state.highlightIds);
+  const movementStroke = KIND_STROKE[state.highlightKind];
 
   return (
     <div className="space-y-4">
       <div className="overflow-x-auto rounded-xl border border-border-subtle bg-bg-panel p-4">
         <div className="relative" style={{ width: width + NODE_SIZE, height: height + NODE_SIZE }}>
           <svg className="absolute inset-0" width={width + NODE_SIZE} height={height + NODE_SIZE}>
+            <defs>
+              <marker id="rbt-movement-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 0 L 10 5 L 0 10 z" fill={movementStroke} />
+              </marker>
+            </defs>
             {Object.entries(nodesById).map(([idStr, node]) => {
               const id = Number(idStr);
               const pos = positions[id];
               if (!pos) return null;
               return (
                 <g key={id}>
-                  {node.left !== null && positions[node.left] && (
-                    <line
-                      x1={pos.x + NODE_SIZE / 2}
-                      y1={pos.y + NODE_SIZE / 2}
-                      x2={positions[node.left].x + NODE_SIZE / 2}
-                      y2={positions[node.left].y + NODE_SIZE / 2}
-                      stroke="var(--border-subtle)"
-                      strokeWidth={2}
-                    />
-                  )}
-                  {node.right !== null && positions[node.right] && (
-                    <line
-                      x1={pos.x + NODE_SIZE / 2}
-                      y1={pos.y + NODE_SIZE / 2}
-                      x2={positions[node.right].x + NODE_SIZE / 2}
-                      y2={positions[node.right].y + NODE_SIZE / 2}
-                      stroke="var(--border-subtle)"
-                      strokeWidth={2}
-                    />
-                  )}
+                  {node.left !== null && positions[node.left] && (() => {
+                    const isMovement = movementEdge?.[0] === id && movementEdge[1] === node.left;
+                    const cx1 = pos.x + NODE_SIZE / 2;
+                    const cy1 = pos.y + NODE_SIZE / 2;
+                    const cx2 = positions[node.left].x + NODE_SIZE / 2;
+                    const cy2 = positions[node.left].y + NODE_SIZE / 2;
+                    const coords = isMovement ? trimLineToNodeEdges(cx1, cy1, cx2, cy2, NODE_SIZE / 2) : { x1: cx1, y1: cy1, x2: cx2, y2: cy2 };
+                    return (
+                      <line
+                        {...coords}
+                        stroke={isMovement ? movementStroke : "var(--border-subtle)"}
+                        strokeWidth={isMovement ? 3 : 2}
+                        markerEnd={isMovement ? "url(#rbt-movement-arrow)" : undefined}
+                      />
+                    );
+                  })()}
+                  {node.right !== null && positions[node.right] && (() => {
+                    const isMovement = movementEdge?.[0] === id && movementEdge[1] === node.right;
+                    const cx1 = pos.x + NODE_SIZE / 2;
+                    const cy1 = pos.y + NODE_SIZE / 2;
+                    const cx2 = positions[node.right].x + NODE_SIZE / 2;
+                    const cy2 = positions[node.right].y + NODE_SIZE / 2;
+                    const coords = isMovement ? trimLineToNodeEdges(cx1, cy1, cx2, cy2, NODE_SIZE / 2) : { x1: cx1, y1: cy1, x2: cx2, y2: cy2 };
+                    return (
+                      <line
+                        {...coords}
+                        stroke={isMovement ? movementStroke : "var(--border-subtle)"}
+                        strokeWidth={isMovement ? 3 : 2}
+                        markerEnd={isMovement ? "url(#rbt-movement-arrow)" : undefined}
+                      />
+                    );
+                  })()}
                 </g>
               );
             })}

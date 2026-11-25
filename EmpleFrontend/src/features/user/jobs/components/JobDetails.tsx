@@ -12,18 +12,19 @@ interface JobDetailsProps {
 
 export default function JobDetails({ job, onApply, onBack }: JobDetailsProps) {
   const isGov = job.type === 'government';
+  const isInternship = job.type === 'internship';
   const releasedCount = job.stages?.filter(s => s.status === 'released').length ?? 0;
   const totalCount = job.stages?.length ?? 0;
   const progressPct = totalCount > 0 ? Math.round((releasedCount / totalCount) * 100) : 0;
   const deadlineRaw = job.lastDateToApply || job.lastDate;
   const { isExpired, isClosingSoon } = getDeadlineStatus(deadlineRaw);
 
-  let statusLabel = 'Open';
-  let statusColor = '#4ade80';
-  let statusBg = 'rgba(74,222,128,0.12)';
-  let statusBorder = 'rgba(74,222,128,0.3)';
+  let statusLabel = isInternship ? 'Internship' : 'Open';
+  let statusColor = isInternship ? '#c084fc' : '#4ade80';
+  let statusBg = isInternship ? 'rgba(168,85,247,0.12)' : 'rgba(74,222,128,0.12)';
+  let statusBorder = isInternship ? 'rgba(168,85,247,0.3)' : 'rgba(74,222,128,0.3)';
 
-  if (isGov && deadlineRaw) {
+  if ((isGov || isInternship) && deadlineRaw) {
     if (isExpired) {
       statusLabel = 'Applications Closed';
       statusColor = '#ef4444';
@@ -148,14 +149,14 @@ export default function JobDetails({ job, onApply, onBack }: JobDetailsProps) {
                 width: 52,
                 height: 52,
                 borderRadius: 14,
-                background: 'rgba(241,90,34,0.15)',
-                border: '1px solid rgba(241,90,34,0.25)',
+                background: isGov ? 'rgba(59,130,246,0.15)' : isInternship ? 'rgba(168,85,247,0.15)' : 'rgba(241,90,34,0.15)',
+                border: `1px solid ${isGov ? 'rgba(59,130,246,0.25)' : isInternship ? 'rgba(168,85,247,0.25)' : 'rgba(241,90,34,0.25)'}`,
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 fontSize: 18,
                 fontWeight: 800,
-                color: 'var(--orange)',
+                color: isGov ? '#60a5fa' : isInternship ? '#c084fc' : 'var(--orange)',
                 flexShrink: 0,
                 letterSpacing: '-0.02em',
               }}
@@ -216,19 +217,19 @@ export default function JobDetails({ job, onApply, onBack }: JobDetailsProps) {
                 value: job.location || 'Location not specified',
               },
               {
-                emoji: '💰',
-                label: 'Salary',
-                value: job.salary || 'Not disclosed',
+                emoji: isInternship ? '💵' : '💰',
+                label: isInternship ? 'Stipend' : 'Salary',
+                value: job.salary || (isInternship ? 'Stipend not disclosed' : 'Not disclosed'),
               },
               {
                 emoji: '💼',
                 label: 'Type',
-                value: isGov ? 'Govt / PSU' : 'Full-time',
+                value: isGov ? 'Govt / PSU' : isInternship ? 'Internship' : 'Full-time',
               },
               {
                 emoji: '🎯',
                 label: 'Experience',
-                value: isGov ? 'As notified' : '2–5 years',
+                value: isGov ? 'As notified' : isInternship ? 'Students / Freshers' : '2–5 years',
               },
             ].map(({ emoji, label, value }) => (
               <div
@@ -260,12 +261,22 @@ export default function JobDetails({ job, onApply, onBack }: JobDetailsProps) {
             ))}
           </div>
 
-          {/* ── Government Job: Last Date to Apply Banner ── */}
-          {isGov && deadlineRaw && (
+          {/* ── Last Date to Apply Banner ── */}
+          {(isGov || isInternship) && deadlineRaw && (
             <div
               style={{
-                background: isExpired ? 'rgba(239,68,68,0.06)' : 'rgba(241,90,34,0.06)',
-                border: `1px solid ${isExpired ? 'rgba(239,68,68,0.25)' : 'rgba(241,90,34,0.25)'}`,
+                background: isExpired
+                  ? 'rgba(239,68,68,0.06)'
+                  : isInternship
+                  ? 'rgba(168,85,247,0.06)'
+                  : 'rgba(241,90,34,0.06)',
+                border: `1px solid ${
+                  isExpired
+                    ? 'rgba(239,68,68,0.25)'
+                    : isInternship
+                    ? 'rgba(168,85,247,0.25)'
+                    : 'rgba(241,90,34,0.25)'
+                }`,
                 borderRadius: 12,
                 padding: '14px 16px',
                 display: 'flex',
@@ -480,7 +491,7 @@ export default function JobDetails({ job, onApply, onBack }: JobDetailsProps) {
                 const elements: React.ReactNode[] = [];
                 let listType: 'ul' | 'ol' | null = null;
                 let items: string[] = [];
-                
+
                 const pushList = () => {
                   if (items.length > 0) {
                     if (listType === 'ul') {
@@ -513,7 +524,7 @@ export default function JobDetails({ job, onApply, onBack }: JobDetailsProps) {
                   }
                 });
                 pushList();
-                
+
                 return elements;
               })()}
             </div>

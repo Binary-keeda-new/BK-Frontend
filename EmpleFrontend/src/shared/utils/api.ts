@@ -27,7 +27,14 @@ export const parseJsonResponse = async <T>(res: Response): Promise<T> => {
       localStorage.removeItem('sessionExpiry')
       window.location.replace('/auth/login?notice=force_logout')
     }
-    throw new Error(data?.message || 'Request failed')
+
+    // Extract exact message from backend validation or general error
+    let errorMsg = data?.message || data?.error
+    if (!errorMsg && Array.isArray(data?.errors) && data.errors.length > 0) {
+      errorMsg = data.errors.map((e: { msg?: string; message?: string }) => e.msg || e.message).filter(Boolean).join(', ')
+    }
+
+    throw new Error(errorMsg || `Request failed with status ${res.status}`)
   }
 
   return data
@@ -43,7 +50,24 @@ export function getAuthHeaders(): Record<string, string> {
   }
 
   if (typeof window !== 'undefined') {
-    const token = getSessionToken()
+    let token: string | null = null
+
+    try {
+      token = getSessionToken()
+    } catch {
+      token = null
+    }
+
+    if (!token) {
+      token = localStorage.getItem('token')
+    }
+
+    if (!token && typeof document !== 'undefined') {
+      const match = document.cookie.match(/(?:^|;\s*)DS=([^;]+)/)
+      if (match) {
+        token = decodeURIComponent(match[1])
+      }
+    }
 
     if (token) {
       headers.Authorization = `Bearer ${token}`

@@ -15,7 +15,6 @@ const plans = [
     perks: [
       { text: '100 Emple Coins', on: true },
       { text: 'Access to Roadmaps & Blogs', on: true },
-      { text: 'Access to Study Groups', on: true },
       { text: 'Access to Practice Section', on: true },
       { text: 'Access to Latest Jobs', on: true },
       { text: 'Access to ATS Scanner', on: true },
@@ -31,7 +30,6 @@ const plans = [
     perks: [
       { text: '250 Emple Coins', on: true },
       { text: 'Access to Roadmaps & Blogs', on: true },
-      { text: 'Access to Study Groups', on: true },
       { text: 'Access to Practice Section', on: true },
       { text: 'Access to Latest Jobs', on: true },
       { text: 'Access to ATS Scanner', on: true },
@@ -83,7 +81,7 @@ export default function Pricing() {
     return () => observer.disconnect()
   }, [])
 
-  
+
 
   return (
     <section className="section" id="pricing" ref={sectionRef}>

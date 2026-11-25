@@ -3,6 +3,7 @@
 import { motion } from "framer-motion";
 import clsx from "clsx";
 import type { HeapState } from "@/lib/topics/heap/types";
+import { trimLineToNodeEdges } from "./TreeVisualizer";
 
 const ROW_HEIGHT = 64;
 const NODE_SIZE = 40;
@@ -19,6 +20,36 @@ const KIND_FILL: Record<HeapState["highlightKind"], string> = {
   new: "border-accent-green bg-accent-green/25 shadow-[0_0_14px_rgba(34,197,94,0.6)]",
   removed: "border-accent-red bg-accent-red/20",
 };
+
+const KIND_STROKE: Record<HeapState["highlightKind"], string> = {
+  none: "var(--border-subtle)",
+  active: "var(--accent-cyan)",
+  compare: "var(--accent-purple)",
+  swap: "var(--accent-orange)",
+  new: "var(--accent-green)",
+  removed: "var(--accent-red)",
+};
+
+function heapParent(i: number): number | null {
+  return i > 0 ? Math.floor((i - 1) / 2) : null;
+}
+
+/** Same idea as the tree visualizers' resolveMovementEdge, but for an
+ * array-backed implicit heap tree (parent = (i-1)/2) instead of a
+ * nodesById map. */
+function resolveHeapMovementEdge(highlightIndices: number[]): [number, number] | null {
+  if (highlightIndices.length === 1) {
+    const i = highlightIndices[0];
+    const p = heapParent(i);
+    return p !== null ? [p, i] : null;
+  }
+  if (highlightIndices.length === 2) {
+    const [a, b] = highlightIndices;
+    if (heapParent(b) === a) return [a, b];
+    if (heapParent(a) === b) return [b, a];
+  }
+  return null;
+}
 
 export function HeapVisualizer({ state }: { state: HeapState | null }) {
   if (!state) {
@@ -54,31 +85,46 @@ export function HeapVisualizer({ state }: { state: HeapState | null }) {
           ) : (
             <div className="relative" style={{ width, height }}>
               <svg className="absolute inset-0" width={width} height={height}>
+                <defs>
+                  <marker id="heap-movement-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 0 L 10 5 L 0 10 z" fill={KIND_STROKE[state.highlightKind]} />
+                  </marker>
+                </defs>
                 {heap.map((_, i) => {
                   const left = 2 * i + 1;
                   const right = 2 * i + 2;
+                  const movementEdge = resolveHeapMovementEdge(state.highlightIndices);
+                  const movementStroke = KIND_STROKE[state.highlightKind];
                   return (
                     <g key={i}>
-                      {left < heap.length && (
-                        <line
-                          x1={positions[i].x}
-                          y1={positions[i].y}
-                          x2={positions[left].x}
-                          y2={positions[left].y}
-                          stroke="var(--border-subtle)"
-                          strokeWidth={2}
-                        />
-                      )}
-                      {right < heap.length && (
-                        <line
-                          x1={positions[i].x}
-                          y1={positions[i].y}
-                          x2={positions[right].x}
-                          y2={positions[right].y}
-                          stroke="var(--border-subtle)"
-                          strokeWidth={2}
-                        />
-                      )}
+                      {left < heap.length && (() => {
+                        const isMovement = movementEdge?.[0] === i && movementEdge[1] === left;
+                        const coords = isMovement
+                          ? trimLineToNodeEdges(positions[i].x, positions[i].y, positions[left].x, positions[left].y, NODE_SIZE / 2)
+                          : { x1: positions[i].x, y1: positions[i].y, x2: positions[left].x, y2: positions[left].y };
+                        return (
+                          <line
+                            {...coords}
+                            stroke={isMovement ? movementStroke : "var(--border-subtle)"}
+                            strokeWidth={isMovement ? 3 : 2}
+                            markerEnd={isMovement ? "url(#heap-movement-arrow)" : undefined}
+                          />
+                        );
+                      })()}
+                      {right < heap.length && (() => {
+                        const isMovement = movementEdge?.[0] === i && movementEdge[1] === right;
+                        const coords = isMovement
+                          ? trimLineToNodeEdges(positions[i].x, positions[i].y, positions[right].x, positions[right].y, NODE_SIZE / 2)
+                          : { x1: positions[i].x, y1: positions[i].y, x2: positions[right].x, y2: positions[right].y };
+                        return (
+                          <line
+                            {...coords}
+                            stroke={isMovement ? movementStroke : "var(--border-subtle)"}
+                            strokeWidth={isMovement ? 3 : 2}
+                            markerEnd={isMovement ? "url(#heap-movement-arrow)" : undefined}
+                          />
+                        );
+                      })()}
                     </g>
                   );
                 })}

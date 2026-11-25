@@ -21,7 +21,7 @@ function finalArray(run: (input: { array: number[] }) => { steps: { state: { arr
   return trace.steps[trace.steps.length - 1].state.array;
 }
 
-describe.each(ALGORITHMS)("$name", ({ run }: { name: string; run: any }) => {
+describe.each(ALGORITHMS)("$name", ({ run }) => {
   it("sorts a typical unsorted array", () => {
     expect(finalArray(run, [5, 3, 8, 1, 9, 2])).toEqual([1, 2, 3, 5, 8, 9]);
   });

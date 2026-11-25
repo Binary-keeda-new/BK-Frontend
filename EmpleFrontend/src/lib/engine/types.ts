@@ -66,11 +66,30 @@ export interface OperationDef<TInput, TState> {
   complexity: ComplexityInfo;
 }
 
+export interface ProblemExample {
+  input: string;
+  output: string;
+  explanation?: string;
+}
+
+export interface ProblemStatement {
+  description: string;
+  constraints: string[];
+  example?: ProblemExample;
+}
+
 export interface LearnInfo {
+  /** Formal problem statement with constraints, shown above the approach.
+   * Optional — conceptual "basics" topics (loops, pointers, etc.) skip it. */
+  problemStatement?: ProblemStatement;
   whatIsIt: string;
   whyUseful: string;
   howItWorks: string[];
   limitations?: string[];
+  /** Inline SVG markup (a plain `<svg>...</svg>` string) illustrating the
+   * approach. Authored per topic, rendered via dangerouslySetInnerHTML
+   * since it's developer-authored content, not user input. */
+  diagram?: string;
 }
 
 export type TopicCategory =

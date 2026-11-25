@@ -35,7 +35,7 @@ export default function DashboardPage() {
   const [isSubmissionsExpanded, setIsSubmissionsExpanded] = useState(false)
   const { notifyReward } = useNotification()
   const fetchedRef = useRef(false)
-  
+
   useEffect(() => {
 
     if (!isSessionLoading && !isAuthenticated) {
@@ -53,7 +53,7 @@ export default function DashboardPage() {
         fetchedRef.current = false
         return
       }
-      
+
       const url = `${baseurl}/api/v1/users/me`
 
       try {
@@ -88,15 +88,15 @@ export default function DashboardPage() {
         if (activityRes.ok) {
           const activityData = JSON.parse(activityText)
           setActivity(activityData.data)
-          
+
           const todayStr = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
-          if (activityData.data.lastVisitedDate === todayStr) {
-            const shownKey = `daily_reward_shown_${todayStr}`;
-            if (!localStorage.getItem(shownKey)) {
-              notifyReward("Daily Login Reward", "Welcome back!", config?.LOGIN?.DAILY_REWARD || 1);
-              localStorage.setItem(shownKey, 'true');
-              refreshWallet();
-            }
+          const userKey = data.user?._id || data.user?.id || 'default';
+          const shownKey = `daily_reward_shown_${userKey}_${todayStr}`;
+
+          if (activityData.data.rewardAwarded === true && !localStorage.getItem(shownKey)) {
+            notifyReward("Daily Login Reward", "Welcome back!", config?.LOGIN?.DAILY_REWARD || 1);
+            localStorage.setItem(shownKey, 'true');
+            refreshWallet();
           }
         }
       } catch (error) {

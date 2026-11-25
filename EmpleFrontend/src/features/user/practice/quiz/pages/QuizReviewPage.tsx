@@ -433,16 +433,29 @@ setResult(res.data);
                     </div>
                   )}
 
-                  {answer.solution && (
-  <div className="rounded-2xl border border-[var(--border,rgba(255,255,255,0.07))] bg-[var(--surface,#161820)] p-5 w-full">
-    <p className="text-xs font-semibold tracking-[0.08em] text-[var(--orange,#f15a22)]">
-      SOLUTION
-    </p>
-    <div className="mt-3 w-full rounded-xl bg-[var(--surface2,#1e2028)] border border-[var(--border,rgba(255,255,255,0.07))] p-4 text-[14.5px] leading-relaxed text-[var(--text,#f0f0f4)] whitespace-pre-wrap break-words">
-      {answer.solution}
-    </div>
-  </div>
-)}
+                  {(answer.solution || answer.solutionMedia) && (
+                    <div className="rounded-2xl border border-[var(--border,rgba(255,255,255,0.07))] bg-[var(--surface,#161820)] p-5 w-full">
+                      <p className="text-xs font-semibold tracking-[0.08em] text-[var(--orange,#f15a22)]">
+                        SOLUTION
+                      </p>
+
+                      {answer.solution && (
+                        <div className="mt-3 w-full rounded-xl bg-[var(--surface2,#1e2028)] border border-[var(--border,rgba(255,255,255,0.07))] p-4 text-[14.5px] leading-relaxed text-[var(--text,#f0f0f4)] whitespace-pre-wrap break-words">
+                          {answer.solution}
+                        </div>
+                      )}
+
+                      {answer.solutionMedia && (
+                        <div className="mt-3">
+                          <QuestionImage
+                            src={answer.solutionMedia}
+                            alt="Solution explanation image"
+                            className="max-h-[400px] w-auto max-w-full rounded-xl border border-[var(--border,rgba(255,255,255,0.07))] object-contain bg-black/20"
+                          />
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
 
               </article>

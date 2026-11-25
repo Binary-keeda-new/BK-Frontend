@@ -1,7 +1,9 @@
 "use client";
 
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import clsx from "clsx";
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, X } from "lucide-react";
 
 export function Field({ label, children, hint }: { label: string; children: React.ReactNode; hint?: string }) {
   return (
@@ -63,13 +65,46 @@ export function SecondaryButton({
   );
 }
 
+const ERROR_POPUP_AUTO_DISMISS_MS = 6000;
+
+/** Renders every topic's validation/runtime error as a dismissible popup
+ * fixed to the viewport (via a portal) instead of an inline banner, so it's
+ * visible even when the controls panel isn't the active tab/column. */
 export function ErrorBanner({ message }: { message: string | null }) {
-  if (!message) return null;
-  return (
-    <div className="flex items-start gap-2 rounded-lg border border-accent-red/40 bg-accent-red/10 px-3 py-2 text-xs text-accent-red">
-      <AlertTriangle size={14} className="mt-0.5 shrink-0" />
-      <span>{message}</span>
-    </div>
+  const [mounted, setMounted] = useState(false);
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => setMounted(true), []);
+
+  useEffect(() => {
+    if (!message) {
+      setVisible(false);
+      return;
+    }
+    setVisible(true);
+    const timer = setTimeout(() => setVisible(false), ERROR_POPUP_AUTO_DISMISS_MS);
+    return () => clearTimeout(timer);
+  }, [message]);
+
+  if (!mounted || !message || !visible) return null;
+
+  return createPortal(
+    <div
+      role="alert"
+      className="toast-in fixed top-4 right-4 z-[100] flex w-[min(24rem,calc(100vw-2rem))] items-start gap-2 rounded-xl border border-accent-red/40 bg-bg-surface-raised px-4 py-3 text-sm text-text-primary shadow-2xl"
+    >
+      <AlertTriangle size={16} className="mt-0.5 shrink-0 text-accent-red" />
+      <span className="flex-1">{message}</span>
+      <button
+        type="button"
+        onClick={() => setVisible(false)}
+        aria-label="Dismiss"
+        className="focus-ring shrink-0 rounded text-text-muted transition-colors hover:text-text-primary"
+      >
+        <X size={14} />
+      </button>
+    </div>,
+    document.body
   );
 }
 

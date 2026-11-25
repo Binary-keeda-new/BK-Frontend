@@ -18,22 +18,54 @@ export function SlidingWindowVisualizer({ state }: { state: SlidingWindowState |
       <div className="flex flex-wrap items-end gap-2">
         {state.array.map((v, i) => {
           const inWindow = i >= state.windowStart && i <= state.windowEnd;
+          const isRemoved = state.removedIndex === i;
+          const isAdded = state.addedIndex === i;
           return (
             <motion.div key={i} layout className="flex flex-col items-center gap-1">
-              <div
+              <motion.div
+                animate={isAdded ? { scale: [0.7, 1.08, 1] } : isRemoved ? { scale: [1, 0.85, 1] } : { scale: 1 }}
+                transition={{ duration: 0.4, ease: "easeOut" }}
                 className={clsx(
-                  "flex h-12 w-12 items-center justify-center rounded-lg border-2 font-mono text-sm font-bold sm:h-14 sm:w-14",
-                  inWindow
-                    ? "border-accent-cyan bg-accent-cyan/20 text-text-primary shadow-[0_0_12px_rgba(34,211,238,0.5)]"
-                    : "border-border-subtle bg-bg-surface text-text-primary opacity-60"
+                  "flex h-12 w-12 items-center justify-center rounded-lg border-2 font-mono text-sm font-bold transition-colors duration-300 sm:h-14 sm:w-14",
+                  isRemoved
+                    ? "border-accent-red bg-accent-red/20 text-text-primary shadow-[0_0_12px_rgba(239,68,68,0.5)]"
+                    : isAdded
+                      ? "border-accent-green bg-accent-green/20 text-text-primary shadow-[0_0_12px_rgba(34,197,94,0.5)]"
+                      : inWindow
+                        ? "border-accent-cyan bg-accent-cyan/20 text-text-primary shadow-[0_0_12px_rgba(34,211,238,0.5)]"
+                        : "border-border-subtle bg-bg-surface text-text-primary opacity-60"
                 )}
               >
                 {v}
-              </div>
-              <span className="text-[10px] font-semibold text-text-muted">{i}</span>
+              </motion.div>
+              <span
+                className={clsx(
+                  "text-[10px] font-semibold transition-colors",
+                  isRemoved ? "text-accent-red" : isAdded ? "text-accent-green" : "text-text-muted"
+                )}
+              >
+                {i}
+                {isRemoved && " ✕"}
+                {isAdded && " +"}
+              </span>
             </motion.div>
           );
         })}
+      </div>
+
+      <div className="flex flex-wrap items-center gap-4 text-xs">
+        {state.removedIndex !== null && (
+          <span className="flex items-center gap-1.5 text-accent-red">
+            <span className="h-2.5 w-2.5 rounded-sm border-2 border-accent-red bg-accent-red/20" /> Removed index{" "}
+            {state.removedIndex}
+          </span>
+        )}
+        {state.addedIndex !== null && (
+          <span className="flex items-center gap-1.5 text-accent-green">
+            <span className="h-2.5 w-2.5 rounded-sm border-2 border-accent-green bg-accent-green/20" /> Added index{" "}
+            {state.addedIndex}
+          </span>
+        )}
       </div>
 
       <div className="rounded-lg bg-bg-panel px-3 py-2 text-sm text-text-secondary">

@@ -149,4 +149,3 @@ export function topicBasePath(t: TopicNavEntry): string {
   if (t.category === "basics") return `${VISUALIZER_BASE}/basics`;
   return `${VISUALIZER_BASE}/algorithms`;
 }
-

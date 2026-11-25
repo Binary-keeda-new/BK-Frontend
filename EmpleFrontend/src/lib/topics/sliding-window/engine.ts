@@ -9,9 +9,16 @@ function step(
   sums: number[],
   tag: string,
   explanation: string,
+  removedIndex: number | null = null,
+  addedIndex: number | null = null,
   isFinal = false
 ): ExecutionStep<SlidingWindowState> {
-  return { state: { array: [...array], windowStart, windowEnd, windowSum, sums: [...sums] }, tag, explanation, isFinal };
+  return {
+    state: { array: [...array], windowStart, windowEnd, windowSum, sums: [...sums], removedIndex, addedIndex },
+    tag,
+    explanation,
+    isFinal,
+  };
 }
 
 export function runSlidingWindow(input: SlidingWindowInput): ExecutionTrace<SlidingWindowState> {
@@ -20,7 +27,7 @@ export function runSlidingWindow(input: SlidingWindowInput): ExecutionTrace<Slid
   const steps: ExecutionStep<SlidingWindowState>[] = [];
 
   if (k <= 0 || k > n) {
-    steps.push(step(array, 0, -1, 0, [], "error", `Window size must be between 1 and ${n} (the array length). Got ${k}.`, true));
+    steps.push(step(array, 0, -1, 0, [], "error", `Window size must be between 1 and ${n} (the array length). Got ${k}.`, null, null, true));
     return { operationLabel: "Sliding Window", steps };
   }
 
@@ -36,11 +43,21 @@ export function runSlidingWindow(input: SlidingWindowInput): ExecutionTrace<Slid
     sum = sum - outgoing + incoming;
     sums.push(sum);
     steps.push(
-      step(array, start, end, sum, sums, "slide", `Slide right: remove ${outgoing} (index ${start - 1}), add ${incoming} (index ${end}). New sum = ${sum}.`)
+      step(
+        array,
+        start,
+        end,
+        sum,
+        sums,
+        "slide",
+        `Slide right: remove ${outgoing} (index ${start - 1}), add ${incoming} (index ${end}). New sum = ${sum}.`,
+        start - 1,
+        end
+      )
     );
   }
 
-  steps.push(step(array, n - k, n - 1, sums[sums.length - 1], sums, "done", `All windows computed: [${sums.join(", ")}].`, true));
+  steps.push(step(array, n - k, n - 1, sums[sums.length - 1], sums, "done", `All windows computed: [${sums.join(", ")}].`, null, null, true));
   return { operationLabel: "Sliding Window", steps };
 }
 

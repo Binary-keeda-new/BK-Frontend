@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useSession } from "@descope/nextjs-sdk/client";
 import { getSessionToken } from "@descope/web-js-sdk";
 import EmptyState from "@/shared/components/ui/EmptyState";
-import { FileText } from "lucide-react";
+import { FileText, AlertCircle } from "lucide-react";
 
 type Tab = "Test" | "Quiz";
 
@@ -61,55 +61,81 @@ export default function SubmissionsPanel({
   onToggleExpand?: () => void;
 }) {
   const router = useRouter();
-  const { sessionToken } = useSession();
+  const { sessionToken, isAuthenticated, isSessionLoading } = useSession() as {
+    sessionToken?: string;
+    isAuthenticated?: boolean;
+    isSessionLoading?: boolean;
+  };
 
   const [active, setActive] = useState<Tab>("Quiz");
   const [submissions, setSubmissions] = useState<SubmissionItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   const handleTabChange = (tab: Tab) => {
     setActive(tab);
+    setError(null);
+  };
+
+  const fetchAttempts = async () => {
+    if (active === "Test") {
+      setSubmissions([]);
+      setError(null);
+      setLoading(false);
+      return;
+    }
+
+    // 1. Wait for Descope session to finish initializing
+    if (isSessionLoading) {
+      setLoading(true);
+      return;
+    }
+
+    // 2. Prevent unnecessary protected API requests if unauthenticated
+    const token = sessionToken || (typeof window !== "undefined" ? getSessionToken() : null);
+    if (!isAuthenticated && !token) {
+      setSubmissions([]);
+      setError(null);
+      setLoading(false);
+      return;
+    }
+
+    try {
+      setLoading(true);
+      setError(null);
+
+      const res = await fetch(`${API_BASE}/api/v1/quiz-attempts`, {
+        method: "GET",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        credentials: "include",
+        cache: "no-store",
+      });
+
+      const result = await res.json().catch(() => null);
+
+      if (!res.ok) {
+        const errMsg = result?.message || `Failed to fetch submissions (${res.status})`;
+        setError(errMsg);
+        setSubmissions([]);
+        return;
+      }
+
+      setSubmissions(Array.isArray(result?.data) ? result.data : []);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Network error. Please check your connection.";
+      setError(message);
+      setSubmissions([]);
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => {
-    const fetchAttempts = async () => {
-      try {
-        setLoading(true);
-
-        if (active === "Test") {
-          setSubmissions([]);
-          return;
-        }
-
-        const token = sessionToken || getSessionToken();
-
-        const res = await fetch(`${API_BASE}/api/v1/quiz-attempts`, {
-          method: "GET",
-          headers: {
-            "Content-Type": "application/json",
-            ...(token ? { Authorization: `Bearer ${token}` } : {}),
-          },
-          credentials: "include",
-          cache: "no-store",
-        });
-
-        const result: AttemptsResponse = await res.json();
-
-        if (!res.ok) {
-          throw new Error(result.message || "Failed to fetch submissions");
-        }
-
-        setSubmissions(result.data || []);
-      } catch (error) {
-        console.error(error);
-        setSubmissions([]);
-      } finally {
-        setLoading(false);
-      }
-    };
-
     void fetchAttempts();
-  }, [active, sessionToken]);
+  }, [active, sessionToken, isAuthenticated, isSessionLoading]);
 
   const visibleSubmissions = isExpanded ? submissions : submissions.slice(0, 5);
 
@@ -182,7 +208,7 @@ export default function SubmissionsPanel({
       </div>
 
       <div className="flex flex-col gap-[6px]">
-        {loading ? (
+        {loading || isSessionLoading ? (
           <div
             className="rounded-[10px] p-4 text-sm"
             style={{
@@ -192,6 +218,30 @@ export default function SubmissionsPanel({
             }}
           >
             Loading submissions...
+          </div>
+        ) : !isAuthenticated && !(sessionToken || (typeof window !== "undefined" && getSessionToken())) ? (
+          <div className="py-2">
+            <EmptyState
+              title="Sign In to View Submissions"
+              description="Please sign in to view your quiz and test submission history."
+              icon={<FileText size={20} />}
+              primaryAction={{
+                label: "Sign In",
+                href: "/auth/login",
+              }}
+            />
+          </div>
+        ) : error ? (
+          <div className="py-2">
+            <EmptyState
+              title="Failed to Load Submissions"
+              description={error}
+              icon={<AlertCircle size={20} />}
+              primaryAction={{
+                label: "Retry",
+                onClick: () => void fetchAttempts(),
+              }}
+            />
           </div>
         ) : active === "Test" ? (
           <div className="py-2">
@@ -204,8 +254,8 @@ export default function SubmissionsPanel({
         ) : visibleSubmissions.length === 0 ? (
           <div className="py-2">
             <EmptyState
-              title="No Submissions"
-              description="No submissions available."
+              title="No Submissions Yet"
+              description="You have not attempted any quizzes yet."
               icon={<FileText size={20} />}
             />
           </div>

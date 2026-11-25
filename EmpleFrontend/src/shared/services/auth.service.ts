@@ -4,10 +4,30 @@ import { CurrentUser } from '@/shared/types/auth.types'
 type MeResponse = {
   success?: boolean
   message?: string
-  user: CurrentUser
+  user?: CurrentUser
+  data?: any
 }
 
-export const getCurrentUser = async (): Promise<CurrentUser> => {
-  const data = await apiRequest<MeResponse>('/api/v1/users/me')
-  return data.user
+export const getCurrentUser = async (token?: string | null): Promise<CurrentUser | null> => {
+  try {
+    const headers: Record<string, string> = {}
+    const tokenToUse = token || (typeof window !== 'undefined' ? localStorage.getItem('token') : null)
+    if (tokenToUse) {
+      headers.Authorization = `Bearer ${tokenToUse}`
+    }
+    const data = await apiRequest<any>('/api/v1/users/me', { headers })
+    const user = data?.user || data?.data?.user || data?.data
+    if (user && (user.id || user._id || user.email || user.role)) {
+      return {
+        id: user.id || user._id || '',
+        descopeId: user.descopeId || '',
+        email: user.email || '',
+        role: user.role || 'user',
+      }
+    }
+    return user || null
+  } catch (err) {
+    console.error('getCurrentUser error:', err)
+    return null
+  }
 }

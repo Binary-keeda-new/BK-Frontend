@@ -90,102 +90,122 @@ export default function TestCategoriesView() {
   }, [selectedCategory]);
 
   return (
-    <div className="p-4 sm:p-6 md:p-8 max-w-7xl mx-auto">
+    <div className="p-6">
       {/* Header */}
-      <div className="mb-8 md:mb-10">
+      <div className="mb-8">
         <h1
-          className="text-2xl sm:text-3xl font-extrabold text-[var(--text,#fff)] tracking-tight"
-          style={{ fontFamily: 'var(--font-syne, "Plus Jakarta Sans", sans-serif)' }}
+          style={{
+            fontFamily: "var(--font-syne, sans-serif)",
+            fontSize: "24px",
+            fontWeight: 800,
+            color: "var(--text)",
+          }}
         >
           Tests
         </h1>
-        <p className="mt-2 text-sm sm:text-base text-[var(--muted2,#8a8a9a)] max-w-2xl">
-          Choose a category and get ready to test your skills.
+        <p
+          style={{
+            color: "var(--muted2)",
+            fontSize: "14px",
+            marginTop: "4px",
+          }}
+        >
+          Select a category to start your test
         </p>
       </div>
 
-      {/* 4 Category Cards Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 md:gap-6">
+      {/* Category Cards Grid matching Quiz section cards */}
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
+          gap: "16px",
+        }}
+      >
         {TEST_CATEGORIES.map((cat) => {
           const IconComponent = cat.icon;
           return (
-            <button
+            <div
               key={cat.id}
-              type="button"
               onClick={() => setSelectedCategory(cat)}
-              className="group relative flex flex-col justify-between rounded-2xl border border-[var(--border,#262936)] bg-[var(--surface,#13141c)] p-6 text-left transition-all duration-300 hover:-translate-y-1.5 hover:shadow-2xl focus:outline-none focus:ring-2 focus:ring-[#f15a22]/60 cursor-pointer overflow-hidden"
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  setSelectedCategory(cat);
+                }
+              }}
               style={{
-                boxShadow: '0 4px 20px rgba(0, 0, 0, 0.25)',
+                background: "var(--surface)",
+                border: "1px solid var(--border)",
+                borderRadius: "16px",
+                padding: "24px",
+                cursor: "pointer",
+                transition: "all 0.2s ease",
+                minHeight: "170px",
+                position: "relative",
+                display: "flex",
+                flexDirection: "column",
+                width: "100%",
+                textAlign: "left",
               }}
               onMouseEnter={(e) => {
-                e.currentTarget.style.borderColor = `${cat.color}80`;
-                e.currentTarget.style.boxShadow = `0 12px 32px ${cat.color}25, 0 4px 12px rgba(0,0,0,0.3)`;
+                e.currentTarget.style.border = "1px solid var(--orange)";
+                e.currentTarget.style.transform = "translateY(-4px)";
+                e.currentTarget.style.boxShadow =
+                  "0 8px 24px rgba(241,90,34,0.2)";
               }}
               onMouseLeave={(e) => {
-                e.currentTarget.style.borderColor = 'var(--border, #262936)';
-                e.currentTarget.style.boxShadow = '0 4px 20px rgba(0, 0, 0, 0.25)';
+                e.currentTarget.style.border = "1px solid var(--border)";
+                e.currentTarget.style.transform = "translateY(0)";
+                e.currentTarget.style.boxShadow = "none";
               }}
             >
-              {/* Subtle accent glow behind icon */}
-              <div
-                className="absolute -top-12 -right-12 w-28 h-28 rounded-full pointer-events-none opacity-40 transition-opacity duration-300 group-hover:opacity-75"
+              <div style={{ fontSize: "32px", marginBottom: "12px" }}>
+                <IconComponent className="h-8 w-8" style={{ color: cat.color }} />
+              </div>
+
+              <h2
                 style={{
-                  background: `radial-gradient(circle, ${cat.color} 0%, transparent 70%)`,
+                  fontSize: "17px",
+                  fontWeight: 700,
+                  color: "var(--text)",
+                  marginBottom: "8px",
                 }}
-              />
-
-              <div>
-                {/* Top: Icon box & Coming Soon badge */}
-                <div className="flex items-center justify-between gap-3 mb-5">
-                  <div
-                    className="w-13 h-13 rounded-xl flex items-center justify-center transition-transform duration-300 group-hover:scale-105"
-                    style={{
-                      background: cat.bgGlow,
-                      border: `1px solid ${cat.color}40`,
-                      color: cat.color,
-                    }}
-                  >
-                    <IconComponent size={26} strokeWidth={2.2} />
-                  </div>
-
-                  <span
-                    className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full border transition-colors"
-                    style={{
-                      background: 'rgba(255, 255, 255, 0.04)',
-                      borderColor: 'rgba(255, 255, 255, 0.1)',
-                      color: 'var(--muted2, #8a8a9a)',
-                    }}
-                  >
-                    {cat.badge}
-                  </span>
-                </div>
-
-                {/* Category Title */}
-                <h2 className="text-xl font-bold text-[var(--text,#fff)] mb-2 group-hover:text-white transition-colors flex items-center gap-2">
-                  <span>{cat.title}</span>
-                </h2>
-
-                {/* Description */}
-                <p className="text-sm text-[var(--muted2,#8a8a9a)] leading-relaxed line-clamp-3 mb-6">
-                  {cat.description}
-                </p>
-              </div>
-
-              {/* Bottom action indicator */}
-              <div
-                className="pt-4 border-t border-[var(--border,#262936)]/70 flex items-center justify-between text-xs font-semibold"
-                style={{ color: cat.color }}
               >
-                <span className="flex items-center gap-1.5 opacity-90 group-hover:opacity-100">
-                  <Clock size={13} />
-                  <span>Stay tuned</span>
-                </span>
-                <span className="flex items-center gap-1 transition-transform group-hover:translate-x-1">
-                  <span>Explore</span>
-                  <ArrowRight size={13} />
-                </span>
+                {cat.title}
+              </h2>
+
+              <p
+                style={{
+                  fontSize: "13px",
+                  color: "var(--muted2)",
+                  lineHeight: 1.5,
+                  marginBottom: "14px",
+                }}
+              >
+                {cat.description}
+              </p>
+
+              <div
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "6px",
+                  fontSize: "12px",
+                  fontWeight: 700,
+                  padding: "6px 10px",
+                  borderRadius: "999px",
+                  background: "var(--surface2)",
+                  color: "var(--text)",
+                  border: "1px solid var(--border)",
+                  marginTop: "auto",
+                  alignSelf: "flex-start",
+                }}
+              >
+                {cat.badge}
               </div>
-            </button>
+            </div>
           );
         })}
       </div>

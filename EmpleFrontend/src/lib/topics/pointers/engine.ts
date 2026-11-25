@@ -59,26 +59,53 @@ export const declareOperation: OperationDef<PointerAnyInput, PointerState> = {
   complexity: { time: { single: "O(1)" }, space: "O(1)" },
   sourceByLanguage: {
     cpp: {
-      code: `int variable = 42;
-int* pointer = &variable;`,
-      lineMap: { start: 1, "declare-var": 1, "declare-pointer": 2, done: 2 },
+      code: `#include <iostream>
+using namespace std;
+
+int main() {
+    int variable = 42;
+    int* pointer = &variable;
+
+    cout << "variable = " << variable << endl;
+    cout << "pointer holds address: " << pointer << endl;
+    return 0;
+}`,
+      lineMap: { start: 5, "declare-var": 5, "declare-pointer": 6, done: 8 },
     },
     python: {
       code: `variable = 42
 # Python has no pointer syntax — id(variable) returns an implementation-specific
-# identity number, not a dereferenceable memory address.`,
-      lineMap: { start: 1, "declare-var": 1, "declare-pointer": 2, done: 3 },
+# identity number, not a dereferenceable memory address.
+
+print(f"variable = {variable}")
+print(f"id(variable) = {id(variable)}  (NOT a dereferenceable address)")`,
+      lineMap: { start: 1, "declare-var": 1, "declare-pointer": 2, done: 6 },
     },
     java: {
-      code: `int variable = 42;
-// Java has no pointer syntax — there is no equivalent of &variable.
-// System.identityHashCode(variable) is NOT a memory address and cannot be dereferenced.`,
-      lineMap: { start: 1, "declare-var": 1, "declare-pointer": 2, done: 3 },
+      code: `public class Main {
+    public static void main(String[] args) {
+        int variable = 42;
+        // Java has no pointer syntax — there is no equivalent of &variable.
+        // System.identityHashCode(variable) is NOT a memory address and cannot be dereferenced.
+
+        System.out.println("variable = " + variable);
+        System.out.println("identityHashCode = " + System.identityHashCode(variable) + "  (NOT a dereferenceable address)");
+    }
+}`,
+      lineMap: { start: 3, "declare-var": 3, "declare-pointer": 4, done: 8 },
     },
     c: {
-      code: `int variable = 42;
-int* pointer = &variable;`,
-      lineMap: { start: 1, "declare-var": 1, "declare-pointer": 2, done: 2 },
+      code: `#include <stdio.h>
+
+int main() {
+    int variable = 42;
+    int *pointer = &variable;
+
+    printf("variable = %d\\n", variable);
+    printf("pointer holds address: %p\\n", (void*)pointer);
+    return 0;
+}`,
+      lineMap: { start: 4, "declare-var": 4, "declare-pointer": 5, done: 7 },
     },
   },
 };
@@ -91,24 +118,49 @@ export const readOperation: OperationDef<PointerAnyInput, PointerState> = {
   complexity: { time: { single: "O(1)" }, space: "O(1)" },
   sourceByLanguage: {
     cpp: {
-      code: `int value = *pointer;
-cout << value << endl;`,
-      lineMap: { start: 1, "follow-pointer": 1, read: 1, done: 2 },
+      code: `#include <iostream>
+using namespace std;
+
+int main() {
+    int variable = 42;
+    int* pointer = &variable;
+
+    int value = *pointer;
+    cout << "value = " << value << endl;
+    return 0;
+}`,
+      lineMap: { start: 8, "follow-pointer": 8, read: 8, done: 9 },
     },
     python: {
-      code: `# Python cannot dereference an address — this operation has no real Python equivalent.
-value = variable  # simply reading the variable directly`,
-      lineMap: { start: 2, "follow-pointer": 1, read: 2, done: 2 },
+      code: `variable = 42
+# Python cannot dereference an address — this operation has no real Python equivalent.
+value = variable  # simply reading the variable directly
+print(f"value = {value}")`,
+      lineMap: { start: 2, "follow-pointer": 2, read: 3, done: 4 },
     },
     java: {
-      code: `// Java cannot dereference an address — this operation has no real Java equivalent.
-int value = variable; // simply reading the variable directly`,
-      lineMap: { start: 2, "follow-pointer": 1, read: 2, done: 2 },
+      code: `public class Main {
+    public static void main(String[] args) {
+        int variable = 42;
+        // Java cannot dereference an address — this operation has no real Java equivalent.
+        int value = variable; // simply reading the variable directly
+        System.out.println("value = " + value);
+    }
+}`,
+      lineMap: { start: 4, "follow-pointer": 4, read: 5, done: 6 },
     },
     c: {
-      code: `int value = *pointer;
-printf("%d\\n", value);`,
-      lineMap: { start: 1, "follow-pointer": 1, read: 1, done: 2 },
+      code: `#include <stdio.h>
+
+int main() {
+    int variable = 42;
+    int *pointer = &variable;
+
+    int value = *pointer;
+    printf("value = %d\\n", value);
+    return 0;
+}`,
+      lineMap: { start: 7, "follow-pointer": 7, read: 7, done: 8 },
     },
   },
 };
@@ -121,22 +173,49 @@ export const writeOperation: OperationDef<PointerAnyInput, PointerState> = {
   complexity: { time: { single: "O(1)" }, space: "O(1)" },
   sourceByLanguage: {
     cpp: {
-      code: `*pointer = 100;`,
-      lineMap: { start: 1, "follow-pointer": 1, write: 1, done: 1 },
+      code: `#include <iostream>
+using namespace std;
+
+int main() {
+    int variable = 42;
+    int* pointer = &variable;
+
+    *pointer = 100;
+    cout << "variable = " << variable << endl;
+    return 0;
+}`,
+      lineMap: { start: 8, "follow-pointer": 8, write: 8, done: 9 },
     },
     python: {
-      code: `# Python cannot write through an address — this operation has no real Python equivalent.
-variable = 100  # simply assigning the variable directly`,
-      lineMap: { start: 2, "follow-pointer": 1, write: 2, done: 2 },
+      code: `variable = 42
+# Python cannot write through an address — this operation has no real Python equivalent.
+variable = 100  # simply assigning the variable directly
+print(f"variable = {variable}")`,
+      lineMap: { start: 2, "follow-pointer": 2, write: 3, done: 4 },
     },
     java: {
-      code: `// Java cannot write through an address — this operation has no real Java equivalent.
-variable = 100; // simply assigning the variable directly`,
-      lineMap: { start: 2, "follow-pointer": 1, write: 2, done: 2 },
+      code: `public class Main {
+    public static void main(String[] args) {
+        int variable = 42;
+        // Java cannot write through an address — this operation has no real Java equivalent.
+        variable = 100; // simply assigning the variable directly
+        System.out.println("variable = " + variable);
+    }
+}`,
+      lineMap: { start: 4, "follow-pointer": 4, write: 5, done: 6 },
     },
     c: {
-      code: `*pointer = 100;`,
-      lineMap: { start: 1, "follow-pointer": 1, write: 1, done: 1 },
+      code: `#include <stdio.h>
+
+int main() {
+    int variable = 42;
+    int *pointer = &variable;
+
+    *pointer = 100;
+    printf("variable = %d\\n", variable);
+    return 0;
+}`,
+      lineMap: { start: 7, "follow-pointer": 7, write: 7, done: 8 },
     },
   },
 };

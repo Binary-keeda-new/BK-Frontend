@@ -47,7 +47,7 @@ export function HistogramVisualizer({ state }: { state: HistogramState | null })
           if (inBest) color = "bg-accent-green/40 border-accent-green";
 
           return (
-            <motion.div key={i} layout className="flex flex-1 flex-col items-center justify-end gap-1">
+            <motion.div key={i} layout className="flex h-full flex-1 flex-col items-center justify-end gap-1">
               <span className="text-[10px] font-bold text-text-primary">{h}</span>
               <motion.div
                 layout

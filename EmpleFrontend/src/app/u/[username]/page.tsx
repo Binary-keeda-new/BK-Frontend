@@ -1,42 +1,66 @@
 import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { UserProfile } from '@/features/user/profile/types';
+import { UserProfile, TemplateType } from '@/features/user/profile/types';
 import { ShareProfileButton } from '@/features/user/profile/components/ShareProfileButton';
 import dynamicImport from 'next/dynamic';
 
-// Lazy load all templates to optimize the bundle size
-const EngineeringBlueprint = dynamicImport(() => import('@/features/user/profile/components/PortfolioTemplates/EngineeringBlueprint').then(mod => mod.EngineeringBlueprint), { ssr: true });
-const GamifiedArcade = dynamicImport(() => import('@/features/user/profile/components/PortfolioTemplates/GamifiedArcade').then(mod => mod.GamifiedArcade), { ssr: true });
-const EditorialMinimalist = dynamicImport(() => import('@/features/user/profile/components/PortfolioTemplates/EditorialMinimalist').then(mod => mod.EditorialMinimalist), { ssr: true });
-const RpgCharacterSheet = dynamicImport(() => import('@/features/user/profile/components/PortfolioTemplates/RpgCharacterSheet').then(mod => mod.RpgCharacterSheet), { ssr: true });
-const CyberDeveloper = dynamicImport(() => import('@/features/user/profile/components/PortfolioTemplates/CyberDeveloper'), { ssr: true });
-const HackerTerminal = dynamicImport(() => import('@/features/user/profile/components/PortfolioTemplates/HackerTerminal'), { ssr: true });
-const PremiumCorporate = dynamicImport(() => import('@/features/user/profile/components/PortfolioTemplates/PremiumCorporate'), { ssr: true });
-const ModernPersonal = dynamicImport(() => import('@/features/user/profile/components/PortfolioTemplates/ModernPersonal'), { ssr: true });
+// Lazy load the 6 new template components
+const SpaceTemplate = dynamicImport(
+  () => import('@/features/user/profile/components/PortfolioTemplates/SpaceTemplate').then((mod) => mod.SpaceTemplate),
+  { ssr: true }
+);
+const GamingTemplate = dynamicImport(
+  () => import('@/features/user/profile/components/PortfolioTemplates/GamingTemplate').then((mod) => mod.GamingTemplate),
+  { ssr: true }
+);
+const GirliesTemplate = dynamicImport(
+  () => import('@/features/user/profile/components/PortfolioTemplates/GirliesTemplate').then((mod) => mod.GirliesTemplate),
+  { ssr: true }
+);
+const EmpleClassicTemplate = dynamicImport(
+  () => import('@/features/user/profile/components/PortfolioTemplates/EmpleClassicTemplate').then((mod) => mod.EmpleClassicTemplate),
+  { ssr: true }
+);
+const BusinessTemplate = dynamicImport(
+  () => import('@/features/user/profile/components/PortfolioTemplates/BusinessTemplate').then((mod) => mod.BusinessTemplate),
+  { ssr: true }
+);
+const TechnicalTemplate = dynamicImport(
+  () => import('@/features/user/profile/components/PortfolioTemplates/TechnicalTemplate').then((mod) => mod.TechnicalTemplate),
+  { ssr: true }
+);
 
-async function fetchProfile(username: string): Promise<UserProfile | null> {
+async function fetchProfile(username: string, hasPreview = false): Promise<UserProfile | null> {
   const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
-  const res = await fetch(`${baseUrl}/api/v1/profile/u/${username}`, { cache: 'no-store' });
-  
-  if (!res.ok) return null;
-  const data = await res.json();
-  return data.success ? data.data : null;
+  const url = `${baseUrl}/api/v1/profile/u/${encodeURIComponent(username)}${hasPreview ? '?preview=true' : ''}`;
+  try {
+    const res = await fetch(url, { cache: 'no-store' });
+    if (!res.ok) return null;
+    const data = await res.json();
+    return data.success ? data.data : null;
+  } catch (err) {
+    console.error('Error fetching profile:', err);
+    return null;
+  }
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ username: string }> }): Promise<Metadata> {
   const resolvedParams = await params;
-  const profile = await fetchProfile(resolvedParams.username);
-  
+  const profile = await fetchProfile(resolvedParams.username, true);
+
   if (!profile) {
     return { title: 'Profile Not Found' };
   }
 
   const title = `${profile.personalInfo?.fullName || resolvedParams.username}'s Portfolio | Emple`;
-  const description = profile.personalInfo?.headline || profile.about?.bio || `Check out ${resolvedParams.username}'s professional portfolio on Emple.`;
-  const imageUrl = profile.profilePhoto 
-    ? (profile.profilePhoto.startsWith('http') 
-        ? profile.profilePhoto 
-        : `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}${profile.profilePhoto}`) 
+  const description =
+    profile.personalInfo?.headline ||
+    profile.about?.bio ||
+    `Check out ${resolvedParams.username}'s professional portfolio on Emple.`;
+  const imageUrl = profile.profilePhoto
+    ? profile.profilePhoto.startsWith('http')
+      ? profile.profilePhoto
+      : `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}${profile.profilePhoto}`
     : undefined;
 
   const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://emple.com';
@@ -61,7 +85,7 @@ export async function generateMetadata({ params }: { params: Promise<{ username:
       title,
       description,
       images: imageUrl ? [imageUrl] : [],
-    }
+    },
   };
 }
 
@@ -76,36 +100,41 @@ export default async function PublicPortfolioPage({
 }) {
   const resolvedParams = await Promise.resolve(params);
   const resolvedSearchParams = await Promise.resolve(searchParams);
-  const profile = await fetchProfile(resolvedParams.username);
+  const previewParam = resolvedSearchParams?.preview;
+  const preview = Array.isArray(previewParam) ? previewParam[0] : previewParam;
+
+  const profile = await fetchProfile(resolvedParams.username, Boolean(preview));
 
   if (!profile) {
     notFound();
   }
 
-  const previewParam = resolvedSearchParams?.preview;
-  const preview = Array.isArray(previewParam) ? previewParam[0] : previewParam;
-
-  const Template = (preview || profile.template || 'editorial-minimalist').toLowerCase().trim();
+  // Resolve template with fallback to emple-classic
+  const activeTemplate = (preview || profile.template || 'emple-classic').toLowerCase().trim() as TemplateType;
 
   return (
     <>
       {(() => {
-        switch (Template) {
-          case 'engineering-blueprint': return <EngineeringBlueprint profile={profile} />;
-          case 'gamified-arcade': return <GamifiedArcade profile={profile} />;
-          case 'editorial-minimalist': return <EditorialMinimalist profile={profile} />;
-          case 'rpg-character-sheet': return <RpgCharacterSheet profile={profile} />;
-          case 'cyber-developer': return <CyberDeveloper profile={profile} />;
-          case 'hacker-terminal': return <HackerTerminal profile={profile} />;
-          case 'premium-corporate': return <PremiumCorporate profile={profile} />;
-          case 'modern-personal': return <ModernPersonal profile={profile} />;
-          default: return <EditorialMinimalist profile={profile} />;
+        switch (activeTemplate) {
+          case 'space':
+            return <SpaceTemplate profile={profile} />;
+          case 'gaming':
+            return <GamingTemplate profile={profile} />;
+          case 'girlies':
+            return <GirliesTemplate profile={profile} />;
+          case 'business':
+            return <BusinessTemplate profile={profile} />;
+          case 'technical':
+            return <TechnicalTemplate profile={profile} />;
+          case 'emple-classic':
+          default:
+            return <EmpleClassicTemplate profile={profile} />;
         }
       })()}
-      
+
       {!preview && (
         <div className="fixed bottom-6 right-6 z-[100]">
-          <ShareProfileButton 
+          <ShareProfileButton
             title={`${profile.personalInfo?.fullName || profile.username}'s Portfolio`}
             variant="floating"
           />

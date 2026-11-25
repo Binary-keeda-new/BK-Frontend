@@ -25,7 +25,7 @@ const TABS = [
 
 export default function ProfileBuilder() {
   const [profile, setProfile] = useState<Partial<UserProfile>>({
-    template: 'editorial-minimalist',
+    template: 'emple-classic',
     personalInfo: {},
     about: {},
     education: [],
@@ -36,12 +36,12 @@ export default function ProfileBuilder() {
     achievements: [],
     socialLinks: {},
   });
-  
+
   const [activeTab, setActiveTab] = useState('personal');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState({ text: '', type: '' });
-  
+
   // Validation state
   const [hasAttemptedPublish, setHasAttemptedPublish] = useState(false);
   const [autoFocusField, setAutoFocusField] = useState<string | undefined>(undefined);
@@ -99,7 +99,11 @@ export default function ProfileBuilder() {
     setSaving(true);
     setMessage({ text: '', type: '' });
     try {
-      const dataToSave = { ...profile, isPublished: publish || profile.isPublished };
+      let usernameToUse = profile.username?.trim();
+      if (!usernameToUse && profile.personalInfo?.fullName) {
+        usernameToUse = profile.personalInfo.fullName.toLowerCase().replace(/[^a-z0-9]/g, '') + Math.floor(100 + Math.random() * 900);
+      }
+      const dataToSave = { ...profile, username: usernameToUse || profile.username, isPublished: publish || profile.isPublished };
       const res = await upsertProfile(dataToSave);
       if (res.success) {
         setProfile(res.data);
@@ -132,14 +136,14 @@ export default function ProfileBuilder() {
       case 'certifications': return <CertificationsForm data={profile.certifications || []} onChange={(v) => handleChange('certifications', v)} errors={currentTabErrors} autoFocusField={autoFocusField} />;
       case 'social': return <SocialLinksForm data={profile.socialLinks || {}} onChange={(v) => handleChange('socialLinks', v)} errors={currentTabErrors} autoFocusField={autoFocusField} />;
       case 'resume': return <ResumeUploadForm profile={profile} onChange={(v) => setProfile(prev => ({ ...prev, ...v }))} errors={currentTabErrors} autoFocusField={autoFocusField} />;
-      case 'template': return <TemplateSelector selected={profile.template || 'editorial-minimalist'} onChange={(v) => handleChange('template', v)} username={profile.username} isPublished={profile.isPublished} />;
+      case 'template': return <TemplateSelector selected={profile.template || 'emple-classic'} onChange={(v) => handleChange('template', v)} username={profile.username} isPublished={profile.isPublished} />;
       default: return null;
     }
   };
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8" style={{ background: 'var(--bg)', minHeight: '100vh' }}>
-      
+
       {/* Live Completion Indicator (Sticky) */}
       <div className="sticky top-4 z-[30] mb-8 bg-surface/90 backdrop-blur-md p-4 md:p-6 rounded-2xl shadow-lg border border-border" style={{ background: 'var(--surface)', borderColor: 'var(--border)' }}>
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
@@ -150,13 +154,13 @@ export default function ProfileBuilder() {
                 {validationResult.completionPercentage}% Complete
               </span>
             </div>
-            
+
             <div className="w-full bg-gray-800 rounded-full h-2.5 overflow-hidden border border-gray-700">
-              <div 
-                className="h-2.5 rounded-full transition-all duration-500 ease-out" 
-                style={{ 
-                  width: `${validationResult.completionPercentage}%`, 
-                  background: validationResult.completionPercentage === 100 ? '#10b981' : 'var(--orange)' 
+              <div
+                className="h-2.5 rounded-full transition-all duration-500 ease-out"
+                style={{
+                  width: `${validationResult.completionPercentage}%`,
+                  background: validationResult.completionPercentage === 100 ? '#10b981' : 'var(--orange)'
                 }}
               />
             </div>
@@ -168,8 +172,8 @@ export default function ProfileBuilder() {
                   {validationResult.missingSections.map((sec, i) => {
                     const tabId = Object.keys(validationResult.missingFieldsMap).find(k => validationResult.missingFieldsMap[k]?.length > 0 && k === sec.toLowerCase().split(' ')[0]) || sec.toLowerCase().split(' ')[0];
                     return (
-                      <button 
-                        key={i} 
+                      <button
+                        key={i}
                         onClick={() => { setActiveTab(tabId); setAutoFocusField(validationResult.missingFieldsMap[tabId]?.[0]); setTimeout(() => setAutoFocusField(undefined), 1000); }}
                         className="hover:text-red-300 hover:underline transition-all"
                       >
@@ -181,14 +185,14 @@ export default function ProfileBuilder() {
               </div>
             )}
           </div>
-          
+
           <div className="flex flex-wrap gap-3 items-center w-full md:w-auto mt-4 md:mt-0 justify-end">
             {message.text && (
               <span className={`text-sm font-medium ${message.type === 'error' ? 'text-red-400' : 'text-emerald-400'}`}>
                 {message.text}
               </span>
             )}
-            
+
             {profile.isPublished && profile.username && (
               <div className="flex items-center gap-2">
                 <div className="flex items-center gap-2 px-4 py-2.5 rounded-xl border" style={{ background: 'var(--surface2)', borderColor: 'var(--border)' }}>
@@ -197,8 +201,8 @@ export default function ProfileBuilder() {
                     emple.com/u/{profile.username}
                   </a>
                 </div>
-                <ShareProfileButton 
-                  url={typeof window !== 'undefined' ? `${window.location.origin}/u/${profile.username}` : `https://emple.com/u/${profile.username}`} 
+                <ShareProfileButton
+                  url={typeof window !== 'undefined' ? `${window.location.origin}/u/${profile.username}` : `https://emple.com/u/${profile.username}`}
                   title={`${profile.personalInfo?.fullName || profile.username}'s Portfolio`}
                   variant="outline"
                   className="py-2.5"

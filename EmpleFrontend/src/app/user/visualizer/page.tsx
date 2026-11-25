@@ -12,7 +12,7 @@ export default function VisualizerHomePage() {
         <div className="relative mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 lg:grid-cols-2 lg:items-center lg:py-16">
           <div>
             <span className="mb-4 inline-flex items-center gap-1.5 rounded-full border border-border-subtle bg-bg-surface px-3 py-1 text-xs font-semibold text-brand">
-              <Sparkles size={14} /> 100% free · no login required
+              <Sparkles size={14} /> 100% free � no login required
             </span>
             <h1 className="text-3xl font-bold leading-tight text-text-primary sm:text-5xl">
               See Data Structures. Understand Algorithms. Master the Logic.
@@ -88,7 +88,7 @@ export default function VisualizerHomePage() {
             color="brand"
             step={1}
             title="Choose a topic"
-            description="Pick a data structure or algorithm from the overview — no account needed."
+            description="Pick a data structure or algorithm from the overview � no account needed."
           />
           <Step
             icon={Code2}
@@ -113,7 +113,7 @@ export default function VisualizerHomePage() {
           <Info size={18} className="mt-0.5 shrink-0 text-accent-yellow" />
           <p>
             Visualizer is an educational visualization tool. Animations are simplified teaching models of real
-            algorithms and data structures — useful for building intuition, not a substitute for a textbook,
+            algorithms and data structures � useful for building intuition, not a substitute for a textbook,
             formal course, or production-grade implementation.
           </p>
         </div>

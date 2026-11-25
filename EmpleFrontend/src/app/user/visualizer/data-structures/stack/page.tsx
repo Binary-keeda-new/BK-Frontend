@@ -71,7 +71,12 @@ export default function StackPage() {
     player.loadTrace(null);
   }
 
-  const displayState: StackState = player.currentStep?.state ?? { stack: baseStack, highlight: null, kind: "none" };
+  const displayState: StackState = player.currentStep?.state ?? {
+    stack: baseStack,
+    highlight: null,
+    kind: "none",
+    top: baseStack.length - 1,
+  };
 
   return (
     <VisualizerWorkspace

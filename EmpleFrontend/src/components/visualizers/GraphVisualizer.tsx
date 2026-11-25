@@ -70,10 +70,18 @@ export function GraphVisualizer({ state }: { state: GraphState | null }) {
           </defs>
 
           {state.edges.map(([u, v], i) => {
-            const pu = positions.get(u);
-            const pv = positions.get(v);
-            if (!pu || !pv) return null;
             const highlighted = edgeIsHighlighted(state, u, v);
+            // When this edge is the one just traversed, draw it in the actual
+            // direction of movement (which may be the reverse of how the edge
+            // was originally stored) so the arrow always shows where the
+            // traversal is heading, even on an undirected graph.
+            const he = state.highlightEdge;
+            const reversed = highlighted && !!he && he[0] === v && he[1] === u;
+            const fromV = reversed ? v : u;
+            const toV = reversed ? u : v;
+            const pu = positions.get(fromV);
+            const pv = positions.get(toV);
+            if (!pu || !pv) return null;
             const dx = pv.x - pu.x;
             const dy = pv.y - pu.y;
             const dist = Math.sqrt(dx * dx + dy * dy) || 1;
@@ -93,7 +101,9 @@ export function GraphVisualizer({ state }: { state: GraphState | null }) {
                 stroke={highlighted ? "var(--accent-orange)" : "var(--border-subtle)"}
                 strokeWidth={highlighted ? 3 : 1.5}
                 markerEnd={
-                  state.directed ? `url(#${highlighted ? "graph-arrow-active" : "graph-arrow-default"})` : undefined
+                  state.directed || highlighted
+                    ? `url(#${highlighted ? "graph-arrow-active" : "graph-arrow-default"})`
+                    : undefined
                 }
               />
             );

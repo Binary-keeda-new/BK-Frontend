@@ -8,18 +8,19 @@ type ApiResponse<T> = {
 };
 
 export async function getAllJobs(): Promise<Job[]> {
-  const result = await apiRequest<ApiResponse<Job[]>>(
+  const result = await apiRequest<ApiResponse<Job[]> | Job[]>(
     '/api/v1/admin/jobs',
     {
       method: 'GET',
     }
   );
 
-  return result.data;
+  if (Array.isArray(result)) return result;
+  return result?.data || [];
 }
 
 export async function createJob(data: JobFormData): Promise<Job> {
-  const result = await apiRequest<ApiResponse<Job>>(
+  const result = await apiRequest<ApiResponse<Job> | Job>(
     '/api/v1/admin/jobs',
     {
       method: 'POST',
@@ -27,14 +28,14 @@ export async function createJob(data: JobFormData): Promise<Job> {
     }
   );
 
-  return result.data;
+  return (result as ApiResponse<Job>)?.data || (result as Job);
 }
 
 export async function updateJob(
   id: string,
   data: JobFormData
 ): Promise<Job> {
-  const result = await apiRequest<ApiResponse<Job>>(
+  const result = await apiRequest<ApiResponse<Job> | Job>(
     `/api/v1/admin/jobs/${id}`,
     {
       method: 'PUT',
@@ -42,7 +43,7 @@ export async function updateJob(
     }
   );
 
-  return result.data;
+  return (result as ApiResponse<Job>)?.data || (result as Job);
 }
 
 export async function deleteJob(id: string): Promise<void> {

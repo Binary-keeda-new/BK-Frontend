@@ -6,13 +6,13 @@ import { UploadCloud, FileText, Image as ImageIcon, CheckCircle2, Trash2, Eye, R
 import { uploadUserImage, uploadUserDocument } from '@/shared/services/upload.service';
 import { UploadLoadingButton } from '@/shared/components/ui/UploadLoadingButton';
 
-export function ResumeUploadForm({ 
-  profile, 
+export function ResumeUploadForm({
+  profile,
   onChange,
   errors = [],
   autoFocusField
-}: { 
-  profile: Partial<UserProfile>, 
+}: {
+  profile: Partial<UserProfile>,
   onChange: (v: Partial<UserProfile>) => void,
   errors?: string[],
   autoFocusField?: string
@@ -23,7 +23,7 @@ export function ResumeUploadForm({
   const [localFile, setLocalFile] = useState<File | null>(null);
 
   const containerRef = useRef<HTMLDivElement>(null);
-  
+
   useEffect(() => {
     if (autoFocusField === 'resumeUrl' && containerRef.current) {
       containerRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -33,13 +33,13 @@ export function ResumeUploadForm({
   const handleResumeUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    
+
     setUploadingResume(true);
     setError('');
-    
+
     try {
       const url = await uploadUserDocument(file, 'resume');
-      
+
       setLocalFile(file);
       onChange({ resumeUrl: url });
     } catch (err: any) {
@@ -88,20 +88,15 @@ export function ResumeUploadForm({
     <div ref={containerRef} className="space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-500">
       <div className="border-b pb-4" style={{ borderColor: 'var(--border)' }}>
         <h2 className="text-2xl font-bold" style={{ color: 'var(--text)' }}>Resume & Media</h2>
-        {hasResumeError && (
-          <div className="flex items-center gap-1 mt-2 text-red-500 text-sm font-medium animate-in fade-in slide-in-from-top-1">
-            <AlertCircle className="w-4 h-4" />
-            <span>Resume upload is required for publishing.</span>
-          </div>
-        )}
+
       </div>
-      
+
       {error && (
         <div className="p-3 bg-red-500/10 border border-red-500/20 rounded-lg text-red-400 text-sm font-medium">
           {error}
         </div>
       )}
-      
+
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
         {/* Profile Photo */}
         <div className="p-6 border rounded-2xl flex flex-col items-center justify-center transition-all shadow-sm hover:shadow-md" style={{ borderColor: 'var(--border)', background: 'var(--surface2)' }}>
@@ -137,7 +132,7 @@ export function ResumeUploadForm({
                 </div>
                 <h3 className="text-lg font-bold text-emerald-500 mb-1">Resume Uploaded Successfully</h3>
               </div>
-              
+
               <div className="w-full p-4 rounded-xl border mb-6 space-y-3" style={{ background: 'var(--surface)', borderColor: 'var(--border)' }}>
                 <div className="flex justify-between items-center">
                   <span className="text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--muted)' }}>File Name</span>
@@ -184,7 +179,7 @@ export function ResumeUploadForm({
               </div>
               <h3 className="font-semibold text-lg mb-1" style={{ color: 'var(--text)' }}>Upload Resume <span style={{ color: 'var(--orange)' }}>*</span></h3>
               <p className="text-sm mb-6 text-center" style={{ color: 'var(--muted)' }}>PDF, DOCX (max 10MB)</p>
-              
+
               <UploadLoadingButton
                 isLoading={uploadingResume}
                 label="Browse File"

@@ -1,4 +1,4 @@
-export type JobType = 'private' | 'government';
+export type JobType = 'private' | 'government' | 'internship';
 
 export interface GovStage {
   name?: string;
@@ -21,6 +21,12 @@ export interface Job {
   description: string;
   postedAt: string;
   applyLink: string;
+  admitCardUrl?: string | null;
+  admitCardReleasedAt?: string | null;
+  resultUrl?: string | null;
+  resultReleasedAt?: string | null;
+  lastActivityAt?: string;
+  lastUpdated?: string;
   // Private job extras
   salary?: string;
   tags?: string[];
@@ -31,6 +37,7 @@ export interface Job {
   lastDate?: string;
   lastDateToApply?: string;
   _id?: string;
+  createdAt?: string;
 }
 
-export type FilterType = 'all' | 'private' | 'government';
+export type FilterType = 'all' | 'private' | 'government' | 'internship';

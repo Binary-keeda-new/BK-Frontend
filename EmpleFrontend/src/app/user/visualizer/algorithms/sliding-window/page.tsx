@@ -87,6 +87,8 @@ export default function SlidingWindowPage() {
     windowEnd: Math.min(k, parsed.length) - 1,
     windowSum: 0,
     sums: [],
+    removedIndex: null,
+    addedIndex: null,
   };
 
   return (

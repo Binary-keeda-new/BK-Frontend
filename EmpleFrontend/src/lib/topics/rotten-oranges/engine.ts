@@ -1,6 +1,13 @@
 import type { ExecutionStep, ExecutionTrace, OperationDef } from "@/lib/engine/types";
 import type { RottenOrangesState, RottenOrangesInput, Cell } from "./types";
 
+interface PushExtra {
+  currentCell?: [number, number] | null;
+  checkingCell?: [number, number] | null;
+  checkPass?: boolean | null;
+  result?: number | null;
+}
+
 function push(
   steps: ExecutionStep<RottenOrangesState>[],
   grid: Cell[][],
@@ -9,16 +16,33 @@ function push(
   justRotted: [number, number][],
   tag: string,
   explanation: string,
-  result: number | null = null,
+  extra: PushExtra = {},
   isFinal = false
 ) {
   steps.push({
-    state: { grid: grid.map((row) => [...row]), minute, freshRemaining, justRotted, result },
+    state: {
+      grid: grid.map((row) => [...row]),
+      minute,
+      freshRemaining,
+      justRotted: [...justRotted],
+      result: extra.result ?? null,
+      currentCell: extra.currentCell ?? null,
+      checkingCell: extra.checkingCell ?? null,
+      checkPass: extra.checkPass ?? null,
+    },
     tag,
     explanation,
     isFinal,
   });
 }
+
+const DIR_NAMES = ["up", "down", "left", "right"];
+const DELTAS: [number, number][] = [
+  [-1, 0],
+  [1, 0],
+  [0, -1],
+  [0, 1],
+];
 
 export function runRottenOranges(input: RottenOrangesInput): ExecutionTrace<RottenOrangesState> {
   const grid = input.grid.map((row) => [...row]);
@@ -35,47 +59,139 @@ export function runRottenOranges(input: RottenOrangesInput): ExecutionTrace<Rott
     }
   }
 
-  push(steps, grid, 0, freshRemaining, [...queue], "start", `Minute 0: ${queue.length} initially-rotten orange(s), ${freshRemaining} fresh orange(s) to go.`);
+  push(
+    steps,
+    grid,
+    0,
+    freshRemaining,
+    [],
+    "start",
+    `Nested for loop scans every cell: found ${queue.length} initially-rotten orange(s) and ${freshRemaining} fresh orange(s). Every rotten cell starts in the queue at once — this is multi-source BFS.`
+  );
 
   let minute = 0;
-  const deltas = [
-    [-1, 0],
-    [1, 0],
-    [0, -1],
-    [0, 1],
-  ];
+  let rottedThisMinute: [number, number][] = [];
 
-  while (queue.length > 0 && freshRemaining > 0) {
-    minute++;
-    const next: [number, number][] = [];
-    for (const [r, c] of queue) {
-      for (const [dr, dc] of deltas) {
-        const nr = r + dr;
-        const nc = c + dc;
-        if (nr >= 0 && nr < rows && nc >= 0 && nc < cols && grid[nr][nc] === "fresh") {
-          grid[nr][nc] = "rotten";
-          freshRemaining--;
-          next.push([nr, nc]);
-        }
-      }
-    }
-    if (next.length === 0) break;
+  while (true) {
+    const queueEmpty = queue.length === 0;
+    const noFreshLeft = freshRemaining === 0;
+    const willContinue = !queueEmpty && !noFreshLeft;
+
     push(
       steps,
       grid,
       minute,
       freshRemaining,
-      next,
-      "spread",
-      `Minute ${minute}: ${next.length} orange(s) rot. ${freshRemaining} fresh orange(s) remain.`
+      [],
+      "while-check",
+      `while (queue not empty && freshRemaining > 0): queue has ${queue.length} cell(s), freshRemaining = ${freshRemaining}. ${
+        willContinue ? "Condition is true — process this minute." : "Condition is false — stop the loop."
+      }`
     );
+
+    if (!willContinue) break;
+
+    const levelSize = queue.length;
+    const next: [number, number][] = [];
+    rottedThisMinute = [];
+
+    for (let i = 0; i < levelSize; i++) {
+      const [r, c] = queue[i];
+      push(
+        steps,
+        grid,
+        minute,
+        freshRemaining,
+        rottedThisMinute,
+        "dequeue",
+        `for i = ${i} of ${levelSize}: dequeue rotten cell (${r}, ${c}). Check its 4 neighbors one direction at a time.`,
+        { currentCell: [r, c] }
+      );
+
+      for (let d = 0; d < 4; d++) {
+        const [dr, dc] = DELTAS[d];
+        const nr = r + dr;
+        const nc = c + dc;
+        const inBounds = nr >= 0 && nr < rows && nc >= 0 && nc < cols;
+
+        if (!inBounds) {
+          push(
+            steps,
+            grid,
+            minute,
+            freshRemaining,
+            rottedThisMinute,
+            "skip-neighbor",
+            `Direction ${DIR_NAMES[d]}: (${nr}, ${nc}) is out of bounds. Skip.`,
+            { currentCell: [r, c], checkingCell: [nr, nc], checkPass: false }
+          );
+          continue;
+        }
+
+        const isFresh = grid[nr][nc] === "fresh";
+        push(
+          steps,
+          grid,
+          minute,
+          freshRemaining,
+          rottedThisMinute,
+          "check-neighbor",
+          `Direction ${DIR_NAMES[d]}: checking (${nr}, ${nc}) = ${grid[nr][nc]}. ${
+            isFresh ? "It's fresh — rot it." : grid[nr][nc] === "rotten" ? "Already rotten — skip." : "It's empty — skip."
+          }`,
+          { currentCell: [r, c], checkingCell: [nr, nc], checkPass: isFresh }
+        );
+
+        if (!isFresh) continue;
+
+        grid[nr][nc] = "rotten";
+        freshRemaining--;
+        next.push([nr, nc]);
+        rottedThisMinute.push([nr, nc]);
+
+        push(
+          steps,
+          grid,
+          minute,
+          freshRemaining,
+          rottedThisMinute,
+          "rot-neighbor",
+          `grid[${nr}][${nc}] = rotten. freshRemaining-- → ${freshRemaining}. Enqueue (${nr}, ${nc}) for the next minute.`,
+          { currentCell: [r, c], checkingCell: [nr, nc], checkPass: true }
+        );
+      }
+    }
+
+    if (next.length === 0) break;
+
+    minute++;
+    push(
+      steps,
+      grid,
+      minute,
+      freshRemaining,
+      rottedThisMinute,
+      "minute-increment",
+      `minute++ → minute is now ${minute}. ${next.length} orange(s) rotted this minute. ${freshRemaining} fresh orange(s) remain.`
+    );
+
     queue = next;
   }
 
   if (freshRemaining > 0) {
-    push(steps, grid, minute, freshRemaining, [], "unreachable", `${freshRemaining} fresh orange(s) can never be reached — result is -1.`, -1, true);
+    push(
+      steps,
+      grid,
+      minute,
+      freshRemaining,
+      [],
+      "unreachable",
+      `${freshRemaining} fresh orange(s) can never be reached — they're sealed off by empty cells. Result is -1.`,
+      { result: -1 },
+      true
+    );
   } else {
-    push(steps, grid, minute, freshRemaining, [], "done", `Every orange rotted. It took ${minute} minute(s).`, minute, true);
+    push(steps, grid, minute, freshRemaining, [], "done", `Every orange rotted. It took ${minute} minute(s).`, { result: minute }, true);
   }
 
   return { operationLabel: "Rotten Oranges", steps };
@@ -90,7 +206,10 @@ export const rottenOrangesOperation: OperationDef<RottenOrangesInput, RottenOran
   complexity: {
     time: { single: "O(rows × cols) — each cell is enqueued and processed at most once" },
     space: "O(rows × cols) for the BFS queue",
-    notes: ["This is multi-source BFS: every initially-rotten cell starts in the queue at once, so each BFS 'level' corresponds to exactly one minute."],
+    notes: [
+      "This is multi-source BFS: every initially-rotten cell starts in the queue at once, so each BFS 'level' corresponds to exactly one minute.",
+      "A fresh orange walled in by empty cells (no rotten orange can ever reach it) is never rotted — the answer is -1.",
+    ],
   },
   sourceByLanguage: {
     cpp: {
@@ -124,7 +243,17 @@ export const rottenOrangesOperation: OperationDef<RottenOrangesInput, RottenOran
     }
     return fresh == 0 ? minutes : -1;
 }`,
-      lineMap: { start: 9, spread: 21, unreachable: 27, done: 27 },
+      lineMap: {
+        start: 6,
+        "while-check": 12,
+        dequeue: 16,
+        "check-neighbor": 19,
+        "skip-neighbor": 19,
+        "rot-neighbor": 20,
+        "minute-increment": 27,
+        unreachable: 29,
+        done: 29,
+      },
     },
     python: {
       code: `def oranges_rotting(grid):
@@ -150,7 +279,17 @@ export const rottenOrangesOperation: OperationDef<RottenOrangesInput, RottenOran
                     queue.append((nr, nc))
         minutes += 1
     return minutes if fresh == 0 else -1`,
-      lineMap: { start: 10, spread: 21, unreachable: 23, done: 23 },
+      lineMap: {
+        start: 6,
+        "while-check": 13,
+        dequeue: 15,
+        "check-neighbor": 18,
+        "skip-neighbor": 18,
+        "rot-neighbor": 19,
+        "minute-increment": 22,
+        unreachable: 23,
+        done: 23,
+      },
     },
     java: {
       code: `int orangesRotting(int[][] grid) {
@@ -181,7 +320,17 @@ export const rottenOrangesOperation: OperationDef<RottenOrangesInput, RottenOran
     }
     return fresh == 0 ? minutes : -1;
 }`,
-      lineMap: { start: 9, spread: 23, unreachable: 25, done: 25 },
+      lineMap: {
+        start: 6,
+        "while-check": 12,
+        dequeue: 15,
+        "check-neighbor": 18,
+        "skip-neighbor": 18,
+        "rot-neighbor": 19,
+        "minute-increment": 25,
+        unreachable: 27,
+        done: 27,
+      },
     },
     c: {
       code: `int orangesRotting(int grid[][MAX_C], int rows, int cols) {
@@ -212,7 +361,17 @@ export const rottenOrangesOperation: OperationDef<RottenOrangesInput, RottenOran
     }
     return fresh == 0 ? minutes : -1;
 }`,
-      lineMap: { start: 9, spread: 23, unreachable: 25, done: 25 },
+      lineMap: {
+        start: 6,
+        "while-check": 12,
+        dequeue: 15,
+        "check-neighbor": 18,
+        "skip-neighbor": 18,
+        "rot-neighbor": 19,
+        "minute-increment": 25,
+        unreachable: 27,
+        done: 27,
+      },
     },
   },
 };

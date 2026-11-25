@@ -1,8 +1,17 @@
-const BASE = process.env.NEXT_PUBLIC_API_URL ?? '';
+import { apiRequest } from '@/shared/utils/api';
 
-export async function fetchLiveNotifications() {
-  const res = await fetch(`${BASE}/api/v1/notifications`, { cache: 'no-store' });
-  if (!res.ok) throw new Error('Failed to fetch notifications');
-  const json = await res.json();
-  return json.data ?? [];
-}
+export const getLiveNotifications = async () => {
+  return apiRequest('/api/v1/notifications');
+};
+
+export const markNotificationAsRead = async (id: string) => {
+  return apiRequest(`/api/v1/notifications/${id}/read`, {
+    method: 'POST',
+  });
+};
+
+export const markAllNotificationsAsRead = async () => {
+  return apiRequest('/api/v1/notifications/mark-all-read', {
+    method: 'POST',
+  });
+};

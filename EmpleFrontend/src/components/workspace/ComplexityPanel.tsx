@@ -28,21 +28,61 @@ export function ComplexityPanel({ learn, complexity }: ComplexityPanelProps) {
       </button>
       {open && (
         <div className="space-y-4 border-t border-border-subtle px-4 py-4 text-sm text-text-secondary">
+          {learn.problemStatement && (
+            <div>
+              <h4 className="mb-1 text-xs font-bold uppercase tracking-wide text-accent-red">Problem Statement</h4>
+              <p>{learn.problemStatement.description}</p>
+              {learn.problemStatement.constraints.length > 0 && (
+                <>
+                  <p className="mt-2 text-xs font-semibold text-text-primary">Constraints</p>
+                  <ul className="ml-4 list-disc space-y-1">
+                    {learn.problemStatement.constraints.map((c, i) => (
+                      <li key={i} className="font-mono text-xs">
+                        {c}
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+              {learn.problemStatement.example && (
+                <div className="mt-2 space-y-0.5 rounded-lg bg-bg-surface p-3 font-mono text-xs">
+                  <p>
+                    <span className="text-text-primary">Input:</span> {learn.problemStatement.example.input}
+                  </p>
+                  <p>
+                    <span className="text-text-primary">Output:</span> {learn.problemStatement.example.output}
+                  </p>
+                  {learn.problemStatement.example.explanation && (
+                    <p className="text-text-muted">{learn.problemStatement.example.explanation}</p>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
           <div>
             <h4 className="mb-1 text-xs font-bold uppercase tracking-wide text-accent-cyan">What it is</h4>
             <p>{learn.whatIsIt}</p>
           </div>
+          {learn.diagram && (
+            <div>
+              <h4 className="mb-1 text-xs font-bold uppercase tracking-wide text-accent-blue">Diagram</h4>
+              <div
+                className="overflow-x-auto rounded-lg border border-border-subtle bg-bg-surface p-2"
+                dangerouslySetInnerHTML={{ __html: learn.diagram }}
+              />
+            </div>
+          )}
           <div>
-            <h4 className="mb-1 text-xs font-bold uppercase tracking-wide text-accent-green">Why it&apos;s useful</h4>
-            <p>{learn.whyUseful}</p>
-          </div>
-          <div>
-            <h4 className="mb-1 text-xs font-bold uppercase tracking-wide text-accent-pink">How it works</h4>
+            <h4 className="mb-1 text-xs font-bold uppercase tracking-wide text-accent-pink">Approach</h4>
             <ol className="ml-4 list-decimal space-y-1">
               {learn.howItWorks.map((line, i) => (
                 <li key={i}>{line}</li>
               ))}
             </ol>
+          </div>
+          <div>
+            <h4 className="mb-1 text-xs font-bold uppercase tracking-wide text-accent-green">Why it&apos;s useful</h4>
+            <p>{learn.whyUseful}</p>
           </div>
           {learn.limitations && learn.limitations.length > 0 && (
             <div>

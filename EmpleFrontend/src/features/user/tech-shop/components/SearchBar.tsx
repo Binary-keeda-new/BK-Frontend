@@ -9,7 +9,7 @@ export default function SearchBar({
   setSearchTerm,
 }: SearchBarProps) {
   return (
-    <div className="relative">
+    <div className="relative w-full">
       <input
         type="text"
         placeholder="Search products..."
@@ -20,32 +20,28 @@ export default function SearchBar({
         bg-[#13141c]
         border
         border-[#1e293b]
-
-        rounded-3xl
-
-        px-2
-        py-1
-
-        pr-10
-
+        rounded-none
+        px-4
+        py-2.5
+        pr-11
+        text-sm
         text-white
         placeholder:text-gray-400
-
         outline-none
-
         focus:border-orange-500
+        transition-colors
         "
       />
 
       <HiOutlineMagnifyingGlass
         className="
         absolute
-        right-5
+        right-3.5
         top-1/2
         -translate-y-1/2
-
         text-gray-400
-        text-xl
+        text-lg
+        pointer-events-none
         "
       />
     </div>

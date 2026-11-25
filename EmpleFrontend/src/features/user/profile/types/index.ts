@@ -1,4 +1,4 @@
-export type TemplateType = 'engineering-blueprint' | 'gamified-arcade' | 'editorial-minimalist' | 'rpg-character-sheet' | 'cyber-developer' | 'hacker-terminal' | 'premium-corporate' | 'modern-personal';
+export type TemplateType = 'space' | 'gaming' | 'girlies' | 'emple-classic' | 'business' | 'technical';
 
 export interface Education {
   institution?: string;

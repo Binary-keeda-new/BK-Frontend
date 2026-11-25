@@ -8,9 +8,10 @@ function step(
   highlightIds: number[] = [],
   highlightKind: LinkedListState["highlightKind"] = "none",
   metrics?: Record<string, number>,
-  isFinal = false
+  isFinal = false,
+  pendingNode: LinkedListNode | null = null
 ): ExecutionStep<LinkedListState> {
-  return { state: { nodes: [...nodes], highlightIds, highlightKind }, tag, explanation, metrics, isFinal };
+  return { state: { nodes: [...nodes], highlightIds, highlightKind, pendingNode }, tag, explanation, metrics, isFinal };
 }
 
 export function runInsert(input: InsertInput): ExecutionTrace<LinkedListState> {
@@ -23,13 +24,36 @@ export function runInsert(input: InsertInput): ExecutionTrace<LinkedListState> {
     return { operationLabel: "Insert", steps };
   }
 
-  steps.push(step(nodes, "start", `Creating a new node with value ${value}.`));
+  const newNode: LinkedListNode = { id: newId, value };
+
+  steps.push(
+    step(
+      nodes,
+      "create",
+      `new Node(${value}): a fresh node is allocated in memory, holding value ${value} and a next pointer that isn't wired up yet.`,
+      [newId],
+      "new",
+      undefined,
+      false,
+      newNode
+    )
+  );
 
   for (let i = 0; i < index; i++) {
-    steps.push(step(nodes, "traverse", `Moving the pointer forward: now at node ${nodes[i].value} (position ${i}).`, [nodes[i].id], "active"));
+    steps.push(
+      step(
+        nodes,
+        "traverse",
+        `Moving the pointer forward: now at node ${nodes[i].value} (position ${i}).`,
+        [nodes[i].id],
+        "active",
+        undefined,
+        false,
+        newNode
+      )
+    );
   }
 
-  const newNode: LinkedListNode = { id: newId, value };
   nodes.splice(index, 0, newNode);
 
   if (index === 0) {

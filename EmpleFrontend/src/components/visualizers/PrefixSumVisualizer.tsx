@@ -14,6 +14,12 @@ export function PrefixSumVisualizer({ state }: { state: PrefixSumState | null })
   }
 
   const inRange = (i: number) => state.queryRange !== null && i >= state.queryRange[0] && i <= state.queryRange[1];
+  // While building (no query range active yet), activeIndex marks the
+  // element just folded into the running sum — everything up to it has
+  // already been included.
+  const isBuilding = state.queryRange === null && state.activeIndex !== null;
+  const isIncludedSoFar = (i: number) => isBuilding && i <= (state.activeIndex as number);
+  const isJustAdded = (i: number) => isBuilding && i === state.activeIndex;
 
   return (
     <div className="space-y-4">
@@ -24,15 +30,31 @@ export function PrefixSumVisualizer({ state }: { state: PrefixSumState | null })
             <motion.div
               key={i}
               layout
+              animate={isJustAdded(i) ? { scale: [0.75, 1.1, 1] } : { scale: 1 }}
+              transition={{ duration: 0.4, ease: "easeOut" }}
               className={clsx(
-                "flex h-11 w-11 items-center justify-center rounded-lg border-2 font-mono text-sm font-bold",
-                inRange(i) ? "border-accent-purple bg-accent-purple/20" : "border-border-subtle bg-bg-surface"
+                "flex h-11 w-11 items-center justify-center rounded-lg border-2 font-mono text-sm font-bold transition-colors duration-300",
+                isJustAdded(i)
+                  ? "border-accent-green bg-accent-green/25 shadow-[0_0_12px_rgba(34,197,94,0.5)]"
+                  : inRange(i)
+                  ? "border-accent-purple bg-accent-purple/20"
+                  : isIncludedSoFar(i)
+                  ? "border-accent-cyan/60 bg-accent-cyan/10"
+                  : "border-border-subtle bg-bg-surface"
               )}
             >
               {v}
             </motion.div>
           ))}
         </div>
+        {isBuilding && (
+          <div className="mt-1.5 text-[11px] text-text-muted">
+            Included in the running sum so far: indices [0, {state.activeIndex}]
+            {typeof state.activeIndex === "number" && (
+              <span className="text-accent-green"> — index {state.activeIndex} just added</span>
+            )}
+          </div>
+        )}
       </div>
 
       <div>

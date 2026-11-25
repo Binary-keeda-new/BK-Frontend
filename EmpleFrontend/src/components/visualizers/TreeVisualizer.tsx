@@ -12,9 +12,9 @@ export interface TreeVisNode {
 
 export type TreeHighlightKind = "none" | "active" | "compare" | "new" | "removed" | "found";
 
-const ROW_HEIGHT = 70;
-const NODE_SIZE = 44;
-const COL_WIDTH = 64;
+export const ROW_HEIGHT = 70;
+export const NODE_SIZE = 44;
+export const COL_WIDTH = 64;
 
 const KIND_FILL: Record<TreeHighlightKind, string> = {
   none: "border-border-subtle bg-bg-surface",
@@ -25,9 +25,61 @@ const KIND_FILL: Record<TreeHighlightKind, string> = {
   found: "border-accent-green bg-accent-green/30 shadow-[0_0_16px_rgba(34,197,94,0.7)]",
 };
 
+/** Arrow/edge stroke color used for the "movement" edge — the one leading
+ * into whichever node(s) the current step highlights. */
+const KIND_STROKE: Record<TreeHighlightKind, string> = {
+  none: "var(--border-subtle)",
+  active: "var(--accent-cyan)",
+  compare: "var(--accent-purple)",
+  new: "var(--brand)",
+  removed: "var(--accent-red)",
+  found: "var(--accent-green)",
+};
+
+/** Given the current step's highlighted node id(s), figures out which single
+ * parent→child edge represents "the move just made" (e.g. descending from a
+ * node to its left/right child, or attaching a new node), purely from the
+ * tree's own shape — no extra engine/page wiring needed. Returns null when
+ * the highlight doesn't resolve to exactly one edge (root-only, 0, or >2
+ * unrelated ids), in which case no edge gets arrow treatment. */
+export function resolveMovementEdge<T extends { id: number; left: number | null; right: number | null }>(
+  nodesById: Record<number, T>,
+  highlightIds: number[]
+): [number, number] | null {
+  const parentOf: Record<number, number> = {};
+  for (const node of Object.values(nodesById)) {
+    if (node.left !== null) parentOf[node.left] = node.id;
+    if (node.right !== null) parentOf[node.right] = node.id;
+  }
+
+  if (highlightIds.length === 1) {
+    const id = highlightIds[0];
+    const parent = parentOf[id];
+    return parent !== undefined ? [parent, id] : null;
+  }
+  if (highlightIds.length === 2) {
+    const [a, b] = highlightIds;
+    if (parentOf[b] === a) return [a, b];
+    if (parentOf[a] === b) return [b, a];
+  }
+  return null;
+}
+
 interface Pos {
   x: number;
   y: number;
+}
+
+/** Pulls both ends of a center-to-center line in by `r` so an arrowhead
+ * drawn at the end isn't hidden underneath the (opaque, higher z-order)
+ * node circle it's pointing at. */
+export function trimLineToNodeEdges(x1: number, y1: number, x2: number, y2: number, r: number) {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const dist = Math.sqrt(dx * dx + dy * dy) || 1;
+  const ux = dx / dist;
+  const uy = dy / dist;
+  return { x1: x1 + ux * r, y1: y1 + uy * r, x2: x2 - ux * r, y2: y2 - uy * r };
 }
 
 function computeLayout(nodesById: Record<number, TreeVisNode>, rootId: number | null) {
@@ -79,37 +131,64 @@ export function TreeVisualizer({
   const { positions, width } = computeLayout(nodesById, rootId);
   const maxDepth = Object.values(positions).reduce((m, p) => Math.max(m, p.y), 0);
   const height = maxDepth + ROW_HEIGHT;
+  const movementEdge = resolveMovementEdge(nodesById, highlightIds);
+  const movementStroke = KIND_STROKE[highlightKind];
 
   return (
     <div className="overflow-x-auto rounded-xl border border-border-subtle bg-bg-panel p-4">
       <div className="relative" style={{ width: width + NODE_SIZE, height: height + NODE_SIZE + 16 }}>
         <svg className="absolute inset-0" width={width + NODE_SIZE} height={height + NODE_SIZE}>
+          <defs>
+            <marker
+              id="tree-movement-arrow"
+              viewBox="0 0 10 10"
+              refX="8"
+              refY="5"
+              markerWidth="6"
+              markerHeight="6"
+              orient="auto-start-reverse"
+            >
+              <path d="M 0 0 L 10 5 L 0 10 z" fill={movementStroke} />
+            </marker>
+          </defs>
           {Object.entries(nodesById).map(([idStr, node]) => {
             const id = Number(idStr);
             const pos = positions[id];
             if (!pos) return null;
             return (
               <g key={id}>
-                {node.left !== null && positions[node.left] && (
-                  <line
-                    x1={pos.x + NODE_SIZE / 2}
-                    y1={pos.y + NODE_SIZE / 2}
-                    x2={positions[node.left].x + NODE_SIZE / 2}
-                    y2={positions[node.left].y + NODE_SIZE / 2}
-                    stroke="var(--border-subtle)"
-                    strokeWidth={2}
-                  />
-                )}
-                {node.right !== null && positions[node.right] && (
-                  <line
-                    x1={pos.x + NODE_SIZE / 2}
-                    y1={pos.y + NODE_SIZE / 2}
-                    x2={positions[node.right].x + NODE_SIZE / 2}
-                    y2={positions[node.right].y + NODE_SIZE / 2}
-                    stroke="var(--border-subtle)"
-                    strokeWidth={2}
-                  />
-                )}
+                {node.left !== null && positions[node.left] && (() => {
+                  const isMovement = movementEdge?.[0] === id && movementEdge[1] === node.left;
+                  const cx1 = pos.x + NODE_SIZE / 2;
+                  const cy1 = pos.y + NODE_SIZE / 2;
+                  const cx2 = positions[node.left].x + NODE_SIZE / 2;
+                  const cy2 = positions[node.left].y + NODE_SIZE / 2;
+                  const coords = isMovement ? trimLineToNodeEdges(cx1, cy1, cx2, cy2, NODE_SIZE / 2) : { x1: cx1, y1: cy1, x2: cx2, y2: cy2 };
+                  return (
+                    <line
+                      {...coords}
+                      stroke={isMovement ? movementStroke : "var(--border-subtle)"}
+                      strokeWidth={isMovement ? 3 : 2}
+                      markerEnd={isMovement ? "url(#tree-movement-arrow)" : undefined}
+                    />
+                  );
+                })()}
+                {node.right !== null && positions[node.right] && (() => {
+                  const isMovement = movementEdge?.[0] === id && movementEdge[1] === node.right;
+                  const cx1 = pos.x + NODE_SIZE / 2;
+                  const cy1 = pos.y + NODE_SIZE / 2;
+                  const cx2 = positions[node.right].x + NODE_SIZE / 2;
+                  const cy2 = positions[node.right].y + NODE_SIZE / 2;
+                  const coords = isMovement ? trimLineToNodeEdges(cx1, cy1, cx2, cy2, NODE_SIZE / 2) : { x1: cx1, y1: cy1, x2: cx2, y2: cy2 };
+                  return (
+                    <line
+                      {...coords}
+                      stroke={isMovement ? movementStroke : "var(--border-subtle)"}
+                      strokeWidth={isMovement ? 3 : 2}
+                      markerEnd={isMovement ? "url(#tree-movement-arrow)" : undefined}
+                    />
+                  );
+                })()}
               </g>
             );
           })}

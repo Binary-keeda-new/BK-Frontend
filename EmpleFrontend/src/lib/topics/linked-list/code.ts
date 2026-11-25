@@ -24,7 +24,7 @@ void insertAt(Node*& head, int index, int value) {
     newNode->next = prev->next;
     prev->next = newNode;
 }`,
-    lineMap: { start: 7, traverse: 15, error: 18, "link-head": 9, link: 21, done: 21 },
+    lineMap: { create: 7, traverse: 15, error: 18, "link-head": 9, link: 21, done: 21 },
   },
   python: {
     code: `class Node:
@@ -47,7 +47,7 @@ def insert_at(head, index, value):
     new_node.next = prev.next
     prev.next = new_node
     return head`,
-    lineMap: { start: 7, traverse: 14, error: 17, "link-head": 9, link: 19, done: 19 },
+    lineMap: { create: 7, traverse: 14, error: 17, "link-head": 9, link: 19, done: 19 },
   },
   java: {
     code: `class Node {
@@ -73,7 +73,7 @@ Node insertAt(Node head, int index, int value) {
     prev.next = newNode;
     return head;
 }`,
-    lineMap: { start: 8, traverse: 15, error: 18, "link-head": 10, link: 21, done: 21 },
+    lineMap: { create: 8, traverse: 15, error: 18, "link-head": 10, link: 21, done: 21 },
   },
   c: {
     code: `typedef struct Node {
@@ -100,7 +100,7 @@ Node* insertAt(Node* head, int index, int value) {
     prev->next = newNode;
     return head;
 }`,
-    lineMap: { start: 7, traverse: 15, error: 19, "link-head": 10, link: 22, done: 22 },
+    lineMap: { create: 7, traverse: 15, error: 19, "link-head": 10, link: 22, done: 22 },
   },
 };
 
@@ -322,7 +322,7 @@ void insertAt(Node*& head, int index, int value) {
     if (prevNode->next != nullptr) prevNode->next->prev = newNode;
     prevNode->next = newNode;
 }`,
-    lineMap: { start: 8, traverse: 17, error: 20, "link-head": 11, link: 25, done: 25 },
+    lineMap: { create: 8, traverse: 17, error: 20, "link-head": 11, link: 25, done: 25 },
   },
   python: {
     code: `class Node:
@@ -351,7 +351,7 @@ def insert_at(head, index, value):
         prev_node.next.prev = new_node
     prev_node.next = new_node
     return head`,
-    lineMap: { start: 8, traverse: 17, error: 20, "link-head": 12, link: 25, done: 25 },
+    lineMap: { create: 8, traverse: 17, error: 20, "link-head": 12, link: 25, done: 25 },
   },
   java: {
     code: `class Node {
@@ -381,7 +381,7 @@ Node insertAt(Node head, int index, int value) {
     prevNode.next = newNode;
     return head;
 }`,
-    lineMap: { start: 9, traverse: 17, error: 20, "link-head": 12, link: 25, done: 25 },
+    lineMap: { create: 9, traverse: 17, error: 20, "link-head": 12, link: 25, done: 25 },
   },
   c: {
     code: `typedef struct Node {
@@ -414,7 +414,7 @@ Node* insertAt(Node* head, int index, int value) {
     prevNode->next = newNode;
     return head;
 }`,
-    lineMap: { start: 8, traverse: 19, error: 23, "link-head": 14, link: 28, done: 28 },
+    lineMap: { create: 8, traverse: 19, error: 23, "link-head": 14, link: 28, done: 28 },
   },
 };
 
@@ -541,7 +541,7 @@ export const circularInsertCode: SourceByLanguage = {
     newNode->next = prev->next;
     prev->next = newNode;
 }`,
-    lineMap: { start: 5, error: 3, traverse: 21, "link-head": 16, link: 24, done: 24 },
+    lineMap: { create: 5, error: 3, traverse: 21, "link-head": 16, link: 24, done: 24 },
   },
   python: {
     code: `def insert_at(head, index, value):
@@ -566,7 +566,7 @@ export const circularInsertCode: SourceByLanguage = {
     new_node.next = prev.next
     prev.next = new_node
     return head`,
-    lineMap: { start: 4, error: 3, traverse: 18, "link-head": 13, link: 21, done: 21 },
+    lineMap: { create: 4, error: 3, traverse: 18, "link-head": 13, link: 21, done: 21 },
   },
   java: {
     code: `Node insertAt(Node head, int index, int value) {
@@ -595,7 +595,7 @@ export const circularInsertCode: SourceByLanguage = {
     prev.next = newNode;
     return head;
 }`,
-    lineMap: { start: 5, error: 3, traverse: 21, "link-head": 16, link: 24, done: 24 },
+    lineMap: { create: 5, error: 3, traverse: 21, "link-head": 16, link: 24, done: 24 },
   },
   c: {
     code: `Node* insertAt(Node* head, int index, int value) {
@@ -625,7 +625,7 @@ export const circularInsertCode: SourceByLanguage = {
     prev->next = newNode;
     return head;
 }`,
-    lineMap: { start: 5, error: 3, traverse: 22, "link-head": 17, link: 25, done: 25 },
+    lineMap: { create: 5, error: 3, traverse: 22, "link-head": 17, link: 25, done: 25 },
   },
 };
 

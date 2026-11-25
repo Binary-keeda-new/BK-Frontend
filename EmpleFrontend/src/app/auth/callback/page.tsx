@@ -78,40 +78,58 @@ export default function CallbackPage() {
           return
         }
 
-        const syncData = await syncRes.json()
-        if (syncData.isNewUser) {
+        const syncData = await syncRes.json().catch(() => ({}))
+        if (syncData?.isNewUser) {
           localStorage.setItem('show_signup_bonus', 'true')
         }
 
-        const meRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/me`, {
-          method: 'GET',
-          headers: { Authorization: `Bearer ${token}` },
-          credentials: 'include',
-        })
+        const syncUser = syncData?.data?.user || syncData?.user || syncData?.data
+        let detectedRole = syncUser?.role
 
-        if (!meRes.ok) {
-          window.location.replace('/auth/login?error=me_failed')
-          return
+        try {
+          const meRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/me`, {
+            method: 'GET',
+            headers: { Authorization: `Bearer ${token}` },
+            credentials: 'include',
+          })
+
+          if (meRes.ok) {
+            const meData = await meRes.json().catch(() => ({}))
+            const meUser = meData?.user || meData?.data?.user || meData?.data
+            detectedRole = meUser?.role || meData?.role || detectedRole
+          }
+        } catch (err) {
+          console.warn('Callback /me check failed:', err)
         }
 
-        const meData = await meRes.json()
-        const role = meData?.user?.role
+        const finalRole = detectedRole === 'admin' ? 'admin' : 'user'
 
         const expiry = Date.now() + 3 * 24 * 60 * 60 * 1000
         localStorage.setItem('token', token)
-        localStorage.setItem('role', role || 'user')
+        localStorage.setItem('role', finalRole)
         localStorage.setItem('sessionExpiry', expiry.toString())
+
+        // Set app_role cookie so Next.js middleware can enforce admin route protection server-side
+        document.cookie = `app_role=${finalRole}; path=/; max-age=${3 * 24 * 60 * 60}; SameSite=Lax${
+          window.location.protocol === 'https:' ? '; Secure' : ''
+        }`
 
         sessionStorage.removeItem('oauth_intent')
         const authRedirect = sessionStorage.getItem('auth_redirect')
         sessionStorage.removeItem('auth_redirect')
 
-        if (role === 'admin') {
-          window.location.replace('/dashboard')
-        } else if (authRedirect && authRedirect.startsWith('/') && !authRedirect.startsWith('//')) {
-          window.location.replace(authRedirect)
+        if (finalRole === 'admin') {
+          if (authRedirect && (authRedirect.startsWith('/dashboard') || authRedirect.startsWith('/admin'))) {
+            window.location.replace(authRedirect)
+          } else {
+            window.location.replace('/dashboard')
+          }
         } else {
-          window.location.replace('/user/dashboard')
+          if (authRedirect && authRedirect.startsWith('/') && !authRedirect.startsWith('//') && !authRedirect.startsWith('/dashboard') && !authRedirect.startsWith('/admin')) {
+            window.location.replace(authRedirect)
+          } else {
+            window.location.replace('/user/dashboard')
+          }
         }
       } catch (err) {
         console.error('Callback error:', err)

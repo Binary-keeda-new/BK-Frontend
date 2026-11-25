@@ -444,7 +444,7 @@ export default function QuizList() {
                       {quiz.title}
                     </p>
 
-                    {/* {quiz.description && ( 
+                    {/* {quiz.description && (
                       <p className="mb-0 mt-1.5 line-clamp-1 text-xs text-[var(--muted2)]">
                         {quiz.description}
                       </p>
@@ -522,34 +522,17 @@ export default function QuizList() {
             onClick={(event) =>
               event.stopPropagation()
             }
-            className="flex max-h-[90vh] w-full max-w-[480px] flex-col gap-5 overflow-y-auto rounded-[20px] border border-[var(--border)] bg-[var(--surface)] p-[clamp(20px,5vw,32px)]"
+            className="flex w-full max-w-[680px] flex-col gap-4 rounded-[20px] border border-[var(--border)] bg-[var(--surface)] p-6 shadow-2xl transition-all"
           >
-            <div className="flex items-start justify-between gap-4">
+            {/* Header */}
+            <div className="flex items-start justify-between gap-4 border-b border-[var(--border)] pb-3">
               <div>
-                <h2 className="m-0 text-[clamp(16px,4vw,20px)] font-bold text-[var(--text)]">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--orange)]">
+                  Quiz Instructions
+                </span>
+                <h2 className="mt-1 text-lg sm:text-xl font-bold text-[var(--text)]">
                   {selectedQuiz.title}
                 </h2>
-
-                <p className="mb-0 mt-1 text-[13px] text-[var(--muted2)]">
-                  Duration:{" "}
-                  {formatDuration(
-                    selectedQuiz.duration,
-                  )}
-                </p>
-
-                <p className="mb-0 mt-1 text-[13px] text-[var(--muted2)]">
-                  Total marks:{" "}
-                  {selectedQuiz.totalMarks}
-                </p>
-
-                {selectedQuiz.numberOfQuestions ? (
-                  <p className="mb-0 mt-1 text-[13px] text-[var(--muted2)]">
-                    Questions:{" "}
-                    {
-                      selectedQuiz.numberOfQuestions
-                    }
-                  </p>
-                ) : null}
               </div>
 
               <button
@@ -562,47 +545,70 @@ export default function QuizList() {
               </button>
             </div>
 
-            <div className="grid grid-cols-1 gap-3">
-              <div className="rounded-xl border border-orange-500/20 bg-orange-500/5 p-3">
-                <p className="mb-1 text-[11px] text-[var(--muted2)]">
-                  Entry fee
-                </p>
+            {/* Quiz Info Stats Row */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              <div className="rounded-xl border border-[var(--border)] bg-[var(--surface2,#1e2028)] p-2.5 text-center">
+                <span className="block text-[11px] font-medium text-[var(--muted2)]">Duration</span>
+                <span className="text-sm font-bold text-[var(--text)]">
+                  {formatDuration(selectedQuiz.duration)}
+                </span>
+              </div>
 
-                <div className="flex items-center gap-1.5 text-sm font-semibold text-orange-400">
-                  <Coins className="size-4" />
-                  {quizCost} Coins
+              <div className="rounded-xl border border-[var(--border)] bg-[var(--surface2,#1e2028)] p-2.5 text-center">
+                <span className="block text-[11px] font-medium text-[var(--muted2)]">Total Marks</span>
+                <span className="text-sm font-bold text-[var(--text)]">
+                  {selectedQuiz.totalMarks}
+                </span>
+              </div>
+
+              <div className="rounded-xl border border-[var(--border)] bg-[var(--surface2,#1e2028)] p-2.5 text-center">
+                <span className="block text-[11px] font-medium text-[var(--muted2)]">Questions</span>
+                <span className="text-sm font-bold text-[var(--text)]">
+                  {selectedQuiz.numberOfQuestions || "—"}
+                </span>
+              </div>
+
+              <div className="rounded-xl border border-orange-500/20 bg-orange-500/10 p-2.5 text-center">
+                <span className="block text-[11px] font-medium text-orange-400">Entry Fee</span>
+                <div className="flex items-center justify-center gap-1 text-sm font-bold text-orange-400">
+                  <Coins className="size-3.5" />
+                  <span>{quizCost} Coins</span>
                 </div>
               </div>
             </div>
 
+            {/* Optional Instructions */}
             {selectedQuiz.instructions && (
-              <div className="rounded-xl border border-[var(--border)] bg-[var(--surface2,#1e2028)] p-4 text-[13px] leading-[1.6] text-[var(--muted2)]">
+              <div className="rounded-xl border border-[var(--border)] bg-[var(--surface2,#1e2028)] p-3 text-xs leading-relaxed text-[var(--muted2)]">
                 {selectedQuiz.instructions}
               </div>
             )}
 
-            <div className="rounded-xl border border-[var(--border)] bg-[var(--surface2,#1e2028)] p-5">
-              <p className="mb-3 mt-0 text-xs font-semibold tracking-[0.06em] text-[var(--orange)]">
+            {/* Rules */}
+            <div className="rounded-xl border border-[var(--border)] bg-[var(--surface2,#1e2028)] p-4">
+              <p className="mb-2 mt-0 text-xs font-bold tracking-[0.06em] text-[var(--orange)]">
                 QUIZ RULES
               </p>
 
-              <ul className="m-0 flex list-disc flex-col gap-2 pl-[18px]">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5">
                 {RULES.map((rule) => (
-                  <li
+                  <div
                     key={rule}
-                    className="text-[13px] leading-[1.6] text-[var(--muted2)]"
+                    className="flex items-start gap-2 text-xs leading-relaxed text-[var(--muted2)]"
                   >
-                    {rule}
-                  </li>
+                    <span className="text-[var(--orange)] font-bold text-[12px] leading-tight">•</span>
+                    <span>{rule}</span>
+                  </div>
                 ))}
-              </ul>
+              </div>
             </div>
 
+            {/* Agreement Checkbox */}
             <label
-              className={`flex cursor-pointer items-start gap-2.5 rounded-[10px] border px-4 py-3.5 transition ${
+              className={`flex cursor-pointer items-center gap-2.5 rounded-xl border px-3.5 py-2.5 transition ${
                 agreed
                   ? "border-[var(--orange)] bg-[rgba(241,90,34,0.08)]"
-                  : "border-[var(--border)]"
+                  : "border-[var(--border)] bg-transparent"
               }`}
             >
               <input
@@ -613,20 +619,20 @@ export default function QuizList() {
                     event.target.checked,
                   )
                 }
-                className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-[var(--orange)]"
+                className="h-4 w-4 shrink-0 cursor-pointer accent-[var(--orange)]"
               />
 
-              <span className="text-[13px] leading-[1.5] text-[var(--text)]">
-                I have read and understood all the
-                rules. I am ready to start the quiz.
+              <span className="text-xs leading-normal text-[var(--text)]">
+                I have read and understood all the rules. I am ready to start the quiz.
               </span>
             </label>
 
+            {/* Action Buttons */}
             <div className="flex gap-3">
               <button
                 type="button"
                 onClick={closeModal}
-                className="flex-1 cursor-pointer rounded-[10px] border border-[var(--border)] bg-transparent p-3 text-sm font-medium text-[var(--muted2)] transition hover:bg-white/5"
+                className="flex-1 cursor-pointer rounded-xl border border-[var(--border)] bg-transparent py-2.5 text-xs sm:text-sm font-semibold text-[var(--muted2)] transition hover:bg-white/5"
               >
                 Cancel
               </button>
@@ -635,7 +641,7 @@ export default function QuizList() {
                 type="button"
                 disabled={!agreed}
                 onClick={handleStartQuiz}
-                className="flex-[2] rounded-[10px] border p-3 text-sm font-bold transition"
+                className="flex-[2] rounded-xl border py-2.5 text-xs sm:text-sm font-bold transition"
                 style={{
                   background: agreed
                     ? "var(--orange)"

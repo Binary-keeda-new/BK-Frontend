@@ -30,16 +30,19 @@ import AdminQuizReview from '../../quiz/pages/adminQuizReview';
 import AdminTechShopPage from "@/features/admin/tech-shop/pages/AdminTechShopPage";
 import EmpleRewardsPage from '@/features/admin/rewards/pages/EmpleRewardsPage';
 import TestReportPage from '@/features/admin/test/pages/TestReportPage';
+import AdminTeamPage from '@/features/admin/team/pages/AdminTeamPage';
 
 
 interface AppShellProps {
   initialSection?: AdminSection;
   quizId?: number;
+  children?: React.ReactNode;
 }
 
 export default function AppShell({
   initialSection = 'dashboard',
   quizId,
+  children,
 }: AppShellProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -83,14 +86,22 @@ const [previewProblemId, setPreviewProblemId] =
     codingProblemIdFromUrl
   );
   useEffect(() => {
+    // Wait until auth/role loading is completely finished before making any redirect decision
     if (loading) return;
+
+    // 1. Unauthenticated -> redirect to login
     if (!user) {
       router.replace('/auth/login');
       return;
     }
+
+    // 2. Authenticated non-admin -> redirect to user dashboard
     if (!isAdmin) {
       router.replace('/user/dashboard');
+      return;
     }
+
+    // 3. Admin user -> stay on admin dashboard
   }, [loading, user, isAdmin, router]);
 
   useEffect(() => {
@@ -217,7 +228,7 @@ const [previewProblemId, setPreviewProblemId] =
     });
   };
 
-  
+
   const openCodingProblemEdit = (id: string) => {
   setSelectedProblemId(id);
   setActiveSection('coding-problem-edit');
@@ -228,7 +239,7 @@ const [previewProblemId, setPreviewProblemId] =
     codingProblemId: id,
   });
 };
-   
+
    const openCodingProblemPreview = (
   id: string
 ) => {
@@ -406,7 +417,7 @@ const openAttemptReview = (attemptId: string) => {
         return <AdminBlogsPage />;
 
       case "tech-shop":
-        return <AdminTechShopPage />;  
+        return <AdminTechShopPage />;
 
       case 'sessions':
         return <AdminSessionsPage />;
@@ -415,7 +426,7 @@ const openAttemptReview = (attemptId: string) => {
         return <AdminNotificationsPage />;
 
       case 'requests':
-        return <AdminRequestsPage />;  
+        return <AdminRequestsPage />;
 
       case 'practice':
         return (
@@ -474,7 +485,7 @@ const openAttemptReview = (attemptId: string) => {
             onSelectSubPage={setEventsSubPage}
           />
         );
-          
+
         /*case 'coding-problems':
           return <CodingProblemsPage />;*/
 
@@ -497,7 +508,7 @@ const openAttemptReview = (attemptId: string) => {
                 onPreviewProblem={openCodingProblemPreview}
               />
             );
-          
+
         case 'coding-problem-preview':
             return previewProblemId ? (
               <CodingProblemPreviewPage
@@ -507,10 +518,13 @@ const openAttemptReview = (attemptId: string) => {
               <div className="p-8">
                 No problem selected.
               </div>
-            );    
+            );
 
       case 'rewards':
         return <EmpleRewardsPage />;
+
+      case 'team':
+        return <AdminTeamPage />;
 
       default:
         return (

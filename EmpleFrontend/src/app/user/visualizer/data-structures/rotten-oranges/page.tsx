@@ -18,10 +18,16 @@ import type { RottenOrangesState, Cell } from "@/lib/topics/rotten-oranges/types
 
 const topic = findTopic("rotten-oranges")!;
 
+// A 5x5 grid chosen to show off the full algorithm: a multi-minute spread
+// through a connected region, cells skipped for being out of bounds / empty /
+// already rotten, AND a fresh orange at (1, 4) that's walled off by "empty"
+// cells on every side — it can never rot, so the run ends in the -1 case.
 const SEED_GRID: Cell[][] = [
-  ["rotten", "fresh", "fresh"],
-  ["fresh", "fresh", "empty"],
-  ["empty", "fresh", "fresh"],
+  ["rotten", "fresh", "fresh", "empty", "empty"],
+  ["fresh", "fresh", "empty", "empty", "fresh"],
+  ["fresh", "empty", "empty", "empty", "empty"],
+  ["fresh", "fresh", "fresh", "empty", "empty"],
+  ["empty", "empty", "empty", "empty", "empty"],
 ];
 
 export default function RottenOrangesPage() {
@@ -57,6 +63,9 @@ export default function RottenOrangesPage() {
     freshRemaining: freshCount,
     justRotted: [],
     result: null,
+    currentCell: null,
+    checkingCell: null,
+    checkPass: null,
   };
 
   return (
@@ -66,7 +75,9 @@ export default function RottenOrangesPage() {
         <div className="space-y-4">
           <h2 className="text-lg font-bold text-text-primary">Rotten Oranges</h2>
           <p className="text-xs text-text-secondary">{rottenOrangesOperation.description}</p>
-          <p className="text-[11px] text-text-muted">Seed grid: 3×3, fixed for this demo. Expected answer: 4 minutes.</p>
+          <p className="text-[11px] text-text-muted">
+            Seed grid: 5×5, fixed for this demo. One fresh orange is sealed off by empty cells — expected answer: -1.
+          </p>
 
           <div className="flex flex-wrap gap-2">
             <PrimaryButton onClick={run}>

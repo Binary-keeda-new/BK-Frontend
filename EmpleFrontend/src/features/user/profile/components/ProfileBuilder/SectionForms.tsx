@@ -28,7 +28,7 @@ function ErrorMsg({ show, text = "This field is required for publishing." }: { s
 
 export function PersonalInfoForm({ data, onChange, username, onUsernameChange, errors = [], autoFocusField }: FormProps<PersonalInfo> & { username: string, onUsernameChange: (v: string) => void }) {
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => onChange({ ...data, [e.target.name]: e.target.value });
-  
+
   const refs: Record<string, any> = {
     fullName: useRef<HTMLInputElement>(null),
     username: useRef<HTMLInputElement>(null),
@@ -55,14 +55,14 @@ export function PersonalInfoForm({ data, onChange, username, onUsernameChange, e
           <ErrorMsg show={errors.includes('fullName')} />
         </div>
         <div className="space-y-2">
-          <label className="text-sm font-semibold" style={{ color: 'var(--muted)' }}>Username (Unique URL) <span style={{ color: 'var(--orange)' }}>*</span></label>
+          <label className="text-sm font-semibold" style={{ color: 'var(--muted)' }}>Username (Unique URL)</label>
           <input ref={refs.username} type="text" value={username} onChange={(e) => onUsernameChange(e.target.value)} className={inputClass} style={{ ...inputStyle, borderColor: getBorderColor(errors.includes('username')) }} placeholder="johndoe" />
-          <ErrorMsg show={errors.includes('username')} />
+
         </div>
         <div className="space-y-2">
-          <label className="text-sm font-semibold" style={{ color: 'var(--muted)' }}>Headline <span style={{ color: 'var(--orange)' }}>*</span></label>
+          <label className="text-sm font-semibold" style={{ color: 'var(--muted)' }}>Headline</label>
           <input ref={refs.headline} type="text" name="headline" value={data.headline || ''} onChange={handleChange} className={inputClass} style={{ ...inputStyle, borderColor: getBorderColor(errors.includes('headline')) }} placeholder="Full Stack Developer" />
-          <ErrorMsg show={errors.includes('headline')} />
+
         </div>
         <div className="space-y-2">
           <label className="text-sm font-semibold" style={{ color: 'var(--muted)' }}>Email <span style={{ color: 'var(--orange)' }}>*</span></label>
@@ -70,14 +70,14 @@ export function PersonalInfoForm({ data, onChange, username, onUsernameChange, e
           <ErrorMsg show={errors.includes('email')} />
         </div>
         <div className="space-y-2">
-          <label className="text-sm font-semibold" style={{ color: 'var(--muted)' }}>Phone <span style={{ color: 'var(--orange)' }}>*</span></label>
+          <label className="text-sm font-semibold" style={{ color: 'var(--muted)' }}>Phone</label>
           <input ref={refs.phone} type="text" name="phone" value={data.phone || ''} onChange={handleChange} className={inputClass} style={{ ...inputStyle, borderColor: getBorderColor(errors.includes('phone')) }} placeholder="+1 234 567 890" />
-          <ErrorMsg show={errors.includes('phone')} />
+
         </div>
         <div className="space-y-2">
-          <label className="text-sm font-semibold" style={{ color: 'var(--muted)' }}>Location <span style={{ color: 'var(--orange)' }}>*</span></label>
+          <label className="text-sm font-semibold" style={{ color: 'var(--muted)' }}>Location</label>
           <input ref={refs.location} type="text" name="location" value={data.location || ''} onChange={handleChange} className={inputClass} style={{ ...inputStyle, borderColor: getBorderColor(errors.includes('location')) }} placeholder="San Francisco, CA" />
-          <ErrorMsg show={errors.includes('location')} />
+
         </div>
       </div>
     </div>
@@ -86,7 +86,7 @@ export function PersonalInfoForm({ data, onChange, username, onUsernameChange, e
 
 export function AboutForm({ data, onChange, errors = [], autoFocusField }: FormProps<About>) {
   const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => onChange({ ...data, [e.target.name]: e.target.value });
-  
+
   const bioRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
@@ -101,9 +101,9 @@ export function AboutForm({ data, onChange, errors = [], autoFocusField }: FormP
       <h2 className="text-2xl font-bold pb-4 border-b" style={{ color: 'var(--text)', borderColor: 'var(--border)' }}>About You</h2>
       <div className="space-y-4">
         <div className="space-y-2">
-          <label className="text-sm font-semibold" style={{ color: 'var(--muted)' }}>Bio <span style={{ color: 'var(--orange)' }}>*</span> <span style={{ color: 'var(--muted2)', fontWeight: 400 }}>(min 50 characters)</span></label>
+          <label className="text-sm font-semibold" style={{ color: 'var(--muted)' }}>Bio <span style={{ color: 'var(--orange)' }}>*</span></label>
           <textarea ref={bioRef} name="bio" value={data.bio || ''} onChange={handleChange} rows={3} className={inputClass} style={{ ...inputStyle, borderColor: getBorderColor(errors.includes('bio')) }} placeholder="Short introduction..." />
-          <ErrorMsg show={errors.includes('bio')} text="Bio must be at least 50 characters." />
+          <ErrorMsg show={errors.includes('bio')} text="Bio is required." />
         </div>
         <div className="space-y-2">
           <label className="text-sm font-semibold" style={{ color: 'var(--muted)' }}>Professional Summary</label>
@@ -116,7 +116,7 @@ export function AboutForm({ data, onChange, errors = [], autoFocusField }: FormP
 
 export function SkillsForm({ data, onChange, errors = [], autoFocusField }: FormProps<Skills>) {
   const categories: (keyof Skills)[] = ['frontend', 'backend', 'ai_ml', 'cloud', 'devops', 'languages', 'tools'];
-  
+
   const handleUpdate = (cat: keyof Skills, val: string) => {
     const arr = val.split(',').map(s => s.trim()).filter(s => s);
     onChange({ ...data, [cat]: arr });
@@ -125,30 +125,41 @@ export function SkillsForm({ data, onChange, errors = [], autoFocusField }: Form
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (autoFocusField === 'skills_list' && containerRef.current) {
+    if (autoFocusField && categories.includes(autoFocusField as keyof Skills) && containerRef.current) {
       containerRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      // focus first input
-      const firstInput = containerRef.current.querySelector('input');
-      if (firstInput) firstInput.focus();
+      const targetInput = containerRef.current.querySelector(`input[name="${autoFocusField}"]`) as HTMLInputElement | null;
+      if (targetInput) targetInput.focus();
     }
   }, [autoFocusField]);
 
-  const hasError = errors.includes('skills_list');
-
   return (
     <div ref={containerRef} className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-500">
-      <h2 className="text-2xl font-bold pb-4 border-b" style={{ color: 'var(--text)', borderColor: 'var(--border)' }}>Skills <span style={{ color: 'var(--orange)' }}>*</span></h2>
-      <p className="text-sm" style={{ color: 'var(--muted2)' }}>Enter skills separated by commas (e.g., React, Next.js, Tailwind). At least one category is required.</p>
-      
-      <ErrorMsg show={hasError} text="Please add at least one skill to any category." />
+      <h2 className="text-2xl font-bold pb-4 border-b" style={{ color: 'var(--text)', borderColor: 'var(--border)' }}>
+        Skills <span className="text-xs font-normal text-gray-400">(Optional)</span>
+      </h2>
+      <p className="text-sm" style={{ color: 'var(--muted2)' }}>
+        Enter skills separated by commas (e.g., React, Next.js, Tailwind). You can leave this blank if not applicable.
+      </p>
 
-      <div className={`grid grid-cols-1 md:grid-cols-2 gap-6 p-4 rounded-xl ${hasError ? 'border-2 border-red-500 bg-red-500/5' : ''}`}>
-        {categories.map((cat) => (
-          <div key={cat} className="space-y-2">
-            <label className="text-sm font-semibold capitalize" style={{ color: 'var(--muted)' }}>{cat.replace('_', ' ')}</label>
-            <input type="text" value={(data[cat] || []).join(', ')} onChange={(e) => handleUpdate(cat, e.target.value)} className={inputClass} style={{ ...inputStyle, borderColor: 'var(--border)' }} placeholder={`Add ${cat} skills...`} />
-          </div>
-        ))}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 p-4 rounded-xl">
+        {categories.map((cat) => {
+          return (
+            <div key={cat} className="space-y-2">
+              <label className="text-sm font-semibold capitalize" style={{ color: 'var(--muted)' }}>
+                {cat.replace('_', ' ')}
+              </label>
+              <input
+                type="text"
+                name={cat}
+                value={(data[cat] || []).join(', ')}
+                onChange={(e) => handleUpdate(cat, e.target.value)}
+                className={inputClass}
+                style={{ ...inputStyle, borderColor: 'var(--border)' }}
+                placeholder={`Add ${cat.replace('_', ' ')} skills...`}
+              />
+            </div>
+          );
+        })}
       </div>
     </div>
   );
@@ -158,7 +169,7 @@ export function SocialLinksForm({ data, onChange, errors = [], autoFocusField }:
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => onChange({ ...data, [e.target.name]: e.target.value });
   const platforms = ['github', 'linkedin', 'twitter', 'youtube', 'leetcode', 'hackerrank', 'codeforces', 'kaggle'];
   const mandatoryPlatforms = ['github', 'linkedin'];
-  
+
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -169,14 +180,14 @@ export function SocialLinksForm({ data, onChange, errors = [], autoFocusField }:
     }
   }, [autoFocusField]);
 
-  const hasError = errors.includes('github_or_linkedin');
+  const hasError = (errors.includes('github') || errors.includes('linkedin'));
 
   return (
     <div ref={containerRef} className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-500">
       <h2 className="text-2xl font-bold pb-4 border-b" style={{ color: 'var(--text)', borderColor: 'var(--border)' }}>Social Links <span style={{ color: 'var(--orange)' }}>*</span></h2>
-      <p className="text-sm" style={{ color: 'var(--muted2)' }}>GitHub or LinkedIn is required.</p>
-      
-      <ErrorMsg show={hasError} text="Either GitHub or LinkedIn URL is required." />
+      <p className="text-sm" style={{ color: 'var(--muted2)' }}>GitHub and LinkedIn are required.</p>
+
+      <ErrorMsg show={hasError} text="GitHub and LinkedIn URLs are required." />
 
       <div className={`grid grid-cols-1 md:grid-cols-2 gap-6 p-4 rounded-xl ${hasError ? 'border-2 border-red-500 bg-red-500/5' : ''}`}>
         {platforms.map(platform => (

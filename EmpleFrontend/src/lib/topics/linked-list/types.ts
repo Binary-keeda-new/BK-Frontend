@@ -9,6 +9,11 @@ export interface LinkedListState {
   nodes: LinkedListNode[];
   highlightIds: number[];
   highlightKind: "none" | "active" | "new" | "removed" | "compare";
+  /** A node that has been allocated (e.g. `new Node(value)`) but not yet
+   * linked into the chain. Rendered in a separate staging area so node
+   * creation is visible as its own moment, distinct from the pointer
+   * rewiring that attaches it. */
+  pendingNode?: LinkedListNode | null;
 }
 
 export interface InsertInput {

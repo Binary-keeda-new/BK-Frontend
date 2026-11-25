@@ -10,106 +10,97 @@ export interface ValidationResult {
 export function validateProfile(profile: Partial<UserProfile>): ValidationResult {
   const missingSections: string[] = [];
   const missingFieldsMap: Record<string, string[]> = {};
-  
+
   let score = 0;
 
-  // 1. Personal Info
+  // 1. Personal Info: Full Name, Email are required. Username auto-fallback if needed.
   const personalMissing = [];
   if (!profile.personalInfo?.fullName?.trim()) personalMissing.push('fullName');
-  if (!profile.username?.trim()) personalMissing.push('username');
-  if (!profile.personalInfo?.headline?.trim()) personalMissing.push('headline');
   if (!profile.personalInfo?.email?.trim()) personalMissing.push('email');
-  if (!profile.personalInfo?.phone?.trim()) personalMissing.push('phone');
-  if (!profile.personalInfo?.location?.trim()) personalMissing.push('location');
-  
+
   if (personalMissing.length > 0) {
     missingSections.push('personal');
     missingFieldsMap['personal'] = personalMissing;
   } else {
-    score += 10;
+    score += 25;
   }
 
-  // 2. About
+  // 2. About: Bio is required (simple non-empty check)
   const aboutMissing = [];
-  if (!profile.about?.bio || profile.about.bio.trim().length < 50) {
+  if (!profile.about?.bio?.trim()) {
     aboutMissing.push('bio');
   }
   if (aboutMissing.length > 0) {
     missingSections.push('about');
     missingFieldsMap['about'] = aboutMissing;
   } else {
-    score += 10;
+    score += 20;
   }
 
-  // 3. Education
-  const hasValidEducation = profile.education?.some(
-    (e) => e.institution?.trim() && e.degree?.trim() && e.branch?.trim() && e.startYear?.trim() && e.endYear?.trim()
+  // 3. Education: Text / at least degree or institution or branch is present
+  const hasEducation = profile.education?.some(
+    (e) => (e.degree?.trim() || e.institution?.trim() || e.branch?.trim())
   );
-  if (!hasValidEducation) {
+  if (!hasEducation) {
     missingSections.push('education');
     missingFieldsMap['education'] = ['education_list'];
   } else {
-    score += 10;
+    score += 20;
   }
 
-  // 4. Experience (Optional for publish, but gives score)
+  // 4. Experience (Optional)
   if (profile.experience && profile.experience.length > 0) {
     score += 10;
   }
 
-  // 5. Projects
+  // 5. Projects (Optional)
   if (profile.projects && profile.projects.length > 0) {
     score += 10;
-  } else {
-    missingSections.push('projects');
-    missingFieldsMap['projects'] = ['projects_list'];
   }
 
-  // 6. Skills
-  const hasSkills = profile.skills && Object.values(profile.skills).some((arr: any) => arr?.length > 0);
-  if (!hasSkills) {
-    missingSections.push('skills');
-    missingFieldsMap['skills'] = ['skills_list'];
-  } else {
+  // 6. Skills: OPTIONAL - No required skills, 0 skills is fully valid
+  const hasAnySkill = profile.skills && Object.values(profile.skills).some(
+    (arr) => Array.isArray(arr) && arr.length > 0
+  );
+  if (hasAnySkill) {
     score += 10;
   }
 
   // 7. Certifications (Optional)
   if (profile.certifications && profile.certifications.length > 0) {
-    score += 10;
+    score += 5;
   }
 
-  // 8. Social Links
-  const hasSocial = profile.socialLinks?.github?.trim() || profile.socialLinks?.linkedin?.trim();
-  if (!hasSocial) {
+  // 8. Social Links: GitHub and LinkedIn required
+  const socialMissing: string[] = [];
+  if (!profile.socialLinks?.github?.trim()) socialMissing.push('github');
+  if (!profile.socialLinks?.linkedin?.trim()) socialMissing.push('linkedin');
+
+  if (socialMissing.length > 0) {
     missingSections.push('social');
-    missingFieldsMap['social'] = ['github_or_linkedin'];
+    missingFieldsMap['social'] = socialMissing;
   } else {
-    score += 10;
+    score += 20;
   }
 
-  // 9. Resume & Media
-  if (!profile.resumeUrl && !profile.profilePhoto) {
-    // Original calculation said profilePhoto or resumeUrl gives score
-    score += 0;
-  } else {
-    score += 10;
-  }
-  
-  if (!profile.resumeUrl) {
-    missingSections.push('resume');
-    missingFieldsMap['resume'] = ['resumeUrl'];
+  // 9. Resume & Media (Optional)
+  if (profile.resumeUrl || profile.profilePhoto) {
+    score += 5;
   }
 
   // 10. Template
   if (profile.template) {
-    score += 10;
+    score += 5;
   }
 
+  // If all required essential sections are filled, show 100% complete
+  const isAllEssentialComplete = missingSections.length === 0;
+  const completionPercentage = isAllEssentialComplete ? 100 : Math.min(95, score);
+
   return {
-    isValid: missingSections.length === 0,
+    isValid: isAllEssentialComplete,
     missingSections,
     missingFieldsMap,
-    completionPercentage: Math.min(100, score)
+    completionPercentage,
   };
 }

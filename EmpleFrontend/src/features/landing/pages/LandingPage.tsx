@@ -23,9 +23,16 @@ export default function LandingPage() {
 
   useEffect(() => {
     if (!isSessionLoading && isLoggedIn) {
-      router.replace('/user/dashboard')
+      const storedRole = typeof window !== 'undefined' ? localStorage.getItem('role') : null
+      const descopeRole = (session?.user as any)?.role || (session?.token as any)?.role
+      const role = storedRole || descopeRole
+      if (role === 'admin') {
+        router.replace('/dashboard')
+      } else {
+        router.replace('/user/dashboard')
+      }
     }
-  }, [isSessionLoading, isLoggedIn, router])
+  }, [isSessionLoading, isLoggedIn, session, router])
 
   if (isSessionLoading) return null
   if (isLoggedIn) return null

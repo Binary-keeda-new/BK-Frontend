@@ -22,8 +22,9 @@ describe("stack", () => {
 
   it("rejects popping an empty stack (underflow)", () => {
     const trace = runPop({ stack: [] });
-    expect(trace.steps[0].tag).toBe("error");
-    expect(trace.steps[0].isFinal).toBe(true);
+    const last = trace.steps[trace.steps.length - 1];
+    expect(last.tag).toBe("error");
+    expect(last.isFinal).toBe(true);
   });
 
   it("peek returns the top without modifying the stack", () => {
@@ -35,7 +36,8 @@ describe("stack", () => {
 
   it("rejects peeking an empty stack", () => {
     const trace = runPeek({ stack: [] });
-    expect(trace.steps[0].tag).toBe("error");
+    const last = trace.steps[trace.steps.length - 1];
+    expect(last.tag).toBe("error");
   });
 
   it("reports empty and non-empty correctly", () => {

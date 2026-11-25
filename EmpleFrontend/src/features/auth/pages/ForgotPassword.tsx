@@ -43,9 +43,17 @@ export default function ForgotPasswordPage() {
   }
 
   const sendResetEmail = async () => {
+    const origin =
+      typeof window !== 'undefined' &&
+      (window.location.hostname === 'localhost' ||
+        window.location.hostname === '127.0.0.1' ||
+        window.location.hostname === '0.0.0.0' ||
+        window.location.hostname === '::1')
+        ? 'http://localhost:3000'
+        : window.location.origin
     const resp = await sdk.password.sendReset(
       email,
-      `${window.location.origin}/auth/reset-password`
+      `${origin}/auth/reset-password`
     )
     if (!resp?.ok && resp?.error) {
       throw new Error(resp.error.errorMessage || 'Failed to send reset email.')

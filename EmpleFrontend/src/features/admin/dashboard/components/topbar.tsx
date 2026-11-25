@@ -40,8 +40,13 @@ export default function Topbar({ onMobileMenuOpen }: TopbarProps) {
 
   async function handleLogout() {
     setProfileOpen(false);
+    const savedReadIds = localStorage.getItem('readNotificationIds');
     await sdk.logout();
     localStorage.clear();
+    document.cookie = 'app_role=; path=/; max-age=0; SameSite=Lax';
+    if (savedReadIds) {
+      localStorage.setItem('readNotificationIds', savedReadIds);
+    }
     router.replace('/auth/login');
   }
 

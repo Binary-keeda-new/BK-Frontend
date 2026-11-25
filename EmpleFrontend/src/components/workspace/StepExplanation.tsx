@@ -44,7 +44,7 @@ export function StepExplanation({ explanation, isFinal, metrics }: StepExplanati
               {Object.entries(metrics).map(([k, v]) => (
                 <span
                   key={k}
-                  className="rounded-full bg-bg-surface px-2.5 py-1 text-xs font-semibold text-accent-cyan"
+                  className="rounded-full bg-bg-surface px-3 py-1.5 text-sm font-semibold text-accent-cyan"
                 >
                   {k}: {v}
                 </span>

@@ -95,14 +95,14 @@ export const WalletProvider = ({ children }: { children: ReactNode }) => {
 
   useEffect(() => {
     if (isSessionLoading) return;
-    
+
     if (isAuthenticated) {
       refreshWallet();
 
       if (typeof window !== "undefined" && localStorage.getItem("show_signup_bonus") === "true") {
         localStorage.removeItem("show_signup_bonus");
         setTimeout(() => {
-          notifyReward("Signup Bonus", "Welcome to Emple! Your signup bonus has been added.", 100);
+          notifyReward("Signup Bonus", "Welcome to Emple! Your signup bonus has been added.", 50);
         }, 500);
       }
     } else {

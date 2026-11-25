@@ -1,4 +1,5 @@
 import { Footer } from "@/components/layout/Footer";
+import { BackButton } from "@/components/layout/BackButton";
 import { TopicCard } from "@/components/landing/TopicCard";
 import { ALGORITHM_TOPICS } from "@/lib/topics/registry";
 
@@ -33,9 +34,12 @@ const GROUP_ORDER = [
 export default function AlgorithmsPage() {
   return (
     <div className="flex flex-1 flex-col">
-      <div className="mx-auto w-full max-w-7xl flex-1 px-4 py-10 sm:px-6">
-        <h1 className="text-3xl font-bold text-text-primary">Algorithm Visualizer</h1>
-        <p className="mt-2 max-w-2xl text-text-secondary">
+      <div className="w-full flex-1 px-4 py-10 sm:px-6">
+        <div className="flex items-start justify-between gap-4">
+          <h1 className="text-3xl font-bold text-text-primary">Algorithm Visualizer</h1>
+          <BackButton />
+        </div>
+        <p className="mt-2 text-text-secondary">
           Watch searching, sorting, and algorithmic techniques execute step by step, with synchronized code in four
           languages.
         </p>

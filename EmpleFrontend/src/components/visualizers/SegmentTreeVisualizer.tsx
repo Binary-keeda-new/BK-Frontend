@@ -2,6 +2,7 @@
 
 import clsx from "clsx";
 import type { SegmentTreeState, SegTreeNode } from "@/lib/topics/segment-tree/types";
+import { resolveMovementEdge, trimLineToNodeEdges } from "./TreeVisualizer";
 
 const SLOT_WIDTH = 86;
 const ROW_HEIGHT = 74;
@@ -49,6 +50,15 @@ const KIND_STYLES: Record<SegmentTreeState["highlightKind"], string> = {
   compare: "border-accent-pink bg-accent-pink/20 text-text-primary",
 };
 
+const KIND_STROKE: Record<SegmentTreeState["highlightKind"], string> = {
+  none: "var(--border-subtle)",
+  active: "var(--accent-cyan)",
+  visit: "var(--accent-purple)",
+  new: "var(--accent-green)",
+  updated: "var(--accent-orange)",
+  compare: "var(--accent-pink)",
+};
+
 export function SegmentTreeVisualizer({ state }: { state: SegmentTreeState | null }) {
   if (!state || state.rootId === null || !state.nodesById[state.rootId]) {
     return (
@@ -68,25 +78,35 @@ export function SegmentTreeVisualizer({ state }: { state: SegmentTreeState | nul
     return { cx: p.x * SLOT_WIDTH + SLOT_WIDTH / 2, cy: p.y * ROW_HEIGHT + ROW_HEIGHT / 2 };
   }
 
+  const movementEdge = resolveMovementEdge(state.nodesById, state.highlightIds);
+  const movementStroke = KIND_STROKE[state.highlightKind];
+
   return (
     <div className="space-y-4">
       <div className="overflow-x-auto rounded-xl border border-border-subtle bg-bg-panel p-4">
         <div className="relative" style={{ width: Math.max(width, 280), height }}>
           <svg className="absolute inset-0" width={Math.max(width, 280)} height={height}>
+            <defs>
+              <marker id="segtree-movement-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 0 L 10 5 L 0 10 z" fill={movementStroke} />
+              </marker>
+            </defs>
             {nodeIds.map((id) => {
               const node = state.nodesById[id];
               const { cx: x1, cy: y1 } = pixel(id);
               return [node.left, node.right].filter((c): c is number => c !== null).map((childId) => {
                 const { cx: x2, cy: y2 } = pixel(childId);
+                const isMovement = movementEdge?.[0] === id && movementEdge[1] === childId;
+                const coords = isMovement
+                  ? trimLineToNodeEdges(x1, y1, x2, y2, NODE_SIZE / 2)
+                  : { x1, y1, x2, y2 };
                 return (
                   <line
                     key={`${id}-${childId}`}
-                    x1={x1}
-                    y1={y1}
-                    x2={x2}
-                    y2={y2}
-                    stroke="var(--border-subtle)"
-                    strokeWidth={2}
+                    {...coords}
+                    stroke={isMovement ? movementStroke : "var(--border-subtle)"}
+                    strokeWidth={isMovement ? 3 : 2}
+                    markerEnd={isMovement ? "url(#segtree-movement-arrow)" : undefined}
                   />
                 );
               });

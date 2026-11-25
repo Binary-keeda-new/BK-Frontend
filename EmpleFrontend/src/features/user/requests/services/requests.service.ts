@@ -14,3 +14,7 @@ export const submitRequest = async (data: RequestPayload): Promise<{ success: bo
     body: JSON.stringify(data),
   });
 };
+
+export const getMyRequests = async (): Promise<{ success: boolean; data: any[] }> => {
+  return apiRequest('/api/v1/requests/my');
+};

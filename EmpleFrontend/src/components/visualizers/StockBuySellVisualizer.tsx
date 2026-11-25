@@ -17,7 +17,7 @@ export function StockBuySellVisualizer({ state }: { state: StockBuySellState | n
 
   return (
     <div className="space-y-4">
-      <div className="flex h-40 items-end gap-2 rounded-xl border border-border-subtle bg-bg-panel p-4">
+      <div className="flex h-72 items-end gap-2 rounded-xl border border-border-subtle bg-bg-panel p-4">
         {state.prices.map((p, i) => {
           const isCurrent = state.currentIndex === i;
           const isMin = state.minIndex === i;
@@ -29,7 +29,7 @@ export function StockBuySellVisualizer({ state }: { state: StockBuySellState | n
           if (isBuy) color = "bg-accent-green/50 border border-accent-green";
           if (isSell) color = "bg-accent-cyan/50 border border-accent-cyan";
           return (
-            <motion.div key={i} layout className="flex flex-1 flex-col items-center justify-end gap-1">
+            <motion.div key={i} layout className="flex h-full flex-1 flex-col items-center justify-end gap-1">
               <span className="text-[10px] font-bold text-text-primary">{p}</span>
               <motion.div layout className={clsx("w-full rounded-t-md", color)} style={{ height: `${(p / max) * 100}%`, minHeight: 6 }} />
               <span className="text-[9px] text-text-muted">{i}</span>

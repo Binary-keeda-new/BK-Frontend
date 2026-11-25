@@ -94,7 +94,7 @@
 //          </h2>
 //
 //          {/* Body paragraphs */}
-//          <div className={cls("d3")} 
+//          <div className={cls("d3")}
 //          style={{maxWidth: "780px"}}>
 //
 //            {body.map((p, i) => (
@@ -172,8 +172,8 @@ interface AboutUsProps {
 
 const defaultStats: Stat[] = [
   { value: "10+", label: "Career Roadmaps" },
-  { value: "10+", label: "Tech Blogs" },
-  { value: "24/7", label: "Assistance" },
+  { value: "10k+", label: "Users" },
+  { value: "100+", label: "Quizzes" },
 ];
 
 const defaultBody = [
@@ -409,7 +409,7 @@ export default function AboutUs({ body = defaultBody, stats = defaultStats }: Ab
               display: "grid",
               gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))",
               gap: "clamp(28px,4vw,56px)",
-              maxWidth: 680,        
+              maxWidth: 680,
               margin: "0 auto",
             }}
           >

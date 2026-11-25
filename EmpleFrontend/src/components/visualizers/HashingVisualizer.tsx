@@ -15,6 +15,17 @@ export function HashingVisualizer({ state }: { state: HashState | null }) {
 
   return (
     <div className="space-y-3">
+      <div
+        className="flex items-center gap-2 rounded-lg border border-border-subtle bg-bg-panel px-3 py-2 text-xs"
+        title="Fixed hash function — not editable"
+      >
+        <span className="shrink-0 rounded bg-bg-surface px-1.5 py-0.5 font-semibold uppercase tracking-wide text-text-muted">
+          Hash function
+        </span>
+        <code className="font-mono text-text-primary">
+          h(key) = ((key % {state.tableSize}) + {state.tableSize}) % {state.tableSize}
+        </code>
+      </div>
       {Array.from({ length: state.tableSize }, (_, bucketIndex) => {
         const chain = state.buckets[bucketIndex] ?? [];
         const isActiveBucket = state.activeBucket === bucketIndex;

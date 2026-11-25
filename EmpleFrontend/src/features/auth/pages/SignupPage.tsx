@@ -111,7 +111,15 @@ export default function SignupPage() {
         sessionStorage.setItem('auth_redirect', redirectParam)
       }
 
-      const redirectUrl = `${window.location.origin}/auth/callback`
+      const origin =
+        typeof window !== 'undefined' &&
+        (window.location.hostname === 'localhost' ||
+          window.location.hostname === '127.0.0.1' ||
+          window.location.hostname === '0.0.0.0' ||
+          window.location.hostname === '::1')
+          ? 'http://localhost:3000'
+          : window.location.origin
+      const redirectUrl = `${origin}/auth/callback`
       const result = await sdk.oauth.start(provider, redirectUrl)
 
       if (result.ok && result.data?.url) {
@@ -158,13 +166,22 @@ export default function SignupPage() {
 
       if (!resp?.ok) {
         console.error('Descope Error:', resp)
-        const errorCode = resp.error?.errorCode
-        if (errorCode === 'E062107') {
+        const errorCode = resp.error?.errorCode || (resp as any)?.errorCode
+        const errorMessage =
+          resp.error?.errorMessage ||
+          resp.error?.errorDescription ||
+          (resp as any)?.errorMessage ||
+          (resp as any)?.errorDescription ||
+          (resp.error as any)?.message
+
+        if (errorCode === 'E062107' || errorMessage?.toLowerCase().includes('already exists')) {
           const loginTarget = redirectParam ? `/auth/login?redirect=${encodeURIComponent(redirectParam)}` : '/auth/login'
           setError('You already have an account! Redirecting to login...')
           setTimeout(() => router.replace(loginTarget), 2000)
+        } else if (errorCode === 'E062904' || errorMessage?.toLowerCase().includes('policy') || errorMessage?.toLowerCase().includes('password')) {
+          setPasswordError(errorMessage || 'Password does not meet requirements.')
         } else {
-          setError(`Signup failed: ${resp.error?.errorMessage || 'Please try again.'}`)
+          setError(errorMessage || 'Signup failed. Please try again.')
         }
         return
       }

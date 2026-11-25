@@ -1,5 +1,3 @@
-import AppShell from '@/features/admin/dashboard/components/appShell';
-
-export default function AdminLayout() {
-  return <AppShell />;
+export default function AdminLayout({ children }: { children?: React.ReactNode }) {
+  return <>{children}</>;
 }

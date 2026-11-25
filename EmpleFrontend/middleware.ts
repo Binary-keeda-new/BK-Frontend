@@ -3,6 +3,7 @@ import type { NextRequest } from 'next/server'
 
 export function middleware(request: NextRequest) {
   const token = request.cookies.get('DS')
+  const roleCookie = request.cookies.get('app_role')?.value
 
   if (request.nextUrl.pathname === '/events' || request.nextUrl.pathname.startsWith('/events/')) {
     const targetPath = request.nextUrl.pathname.replace('/events', '/user/events')
@@ -14,12 +15,12 @@ export function middleware(request: NextRequest) {
       '/user/sessions',
       '/user/events',
       '/user/visualizer',
-    ];
-    
-    const isPublic = publicUserRoutes.some(route => 
+    ]
+
+    const isPublic = publicUserRoutes.some(route =>
       request.nextUrl.pathname.startsWith(route)
-    );
-    
+    )
+
     if (!isPublic) {
       return NextResponse.redirect(new URL('/auth/login', request.url))
     }
@@ -29,8 +30,21 @@ export function middleware(request: NextRequest) {
     return NextResponse.redirect(new URL('/auth/login', request.url))
   }
 
-  if (!token && request.nextUrl.pathname.startsWith('/dashboard')) {
-    return NextResponse.redirect(new URL('/auth/login', request.url))
+  // Guard /dashboard (admin shell) — exact path AND sub-paths
+  const isDashboardRoute =
+    request.nextUrl.pathname === '/dashboard' ||
+    request.nextUrl.pathname.startsWith('/dashboard/')
+
+  if (isDashboardRoute) {
+    // 1. Must be authenticated
+    if (!token) {
+      return NextResponse.redirect(new URL('/auth/login', request.url))
+    }
+    // 2. If the role cookie is present and is NOT "admin", bounce non-admins to user dashboard
+    if (roleCookie && roleCookie !== 'admin') {
+      return NextResponse.redirect(new URL('/user/dashboard', request.url))
+    }
+    // If roleCookie is absent (first load / cleared), let through — AppShell client-side guard handles final enforcement
   }
 
   if (!token && request.nextUrl.pathname.startsWith('/admin')) {
@@ -41,5 +55,14 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/user/:path*', '/events', '/events/:path*', '/resources', '/resources/:path*', '/dashboard/:path*', '/admin/:path*'],
+  matcher: [
+    '/user/:path*',
+    '/events',
+    '/events/:path*',
+    '/resources',
+    '/resources/:path*',
+    '/dashboard',
+    '/dashboard/:path*',
+    '/admin/:path*',
+  ],
 }

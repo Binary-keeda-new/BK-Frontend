@@ -71,32 +71,70 @@ export default function JobsTable() {
     setIsModalOpen(true)
   }
 
+  const [selectedType, setSelectedType] = useState<'all' | 'private' | 'government' | 'internship'>('all')
+
+  const displayedJobs = selectedType === 'all' ? jobs : jobs.filter((j) => j.type === selectedType)
+
   return (
     <main className="min-h-screen bg-[rgb(10,11,14)] px-6 py-10 text-white md:px-12 lg:px-20">
       <div className="mx-auto max-w-6xl">
-        <div className="mb-10 flex items-center justify-between">
+        <div className="mb-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h1 className="text-3xl font-bold">Jobs</h1>
+            <h1 className="text-3xl font-bold">Jobs &amp; Internships</h1>
+            <p className="mt-1 text-sm text-white/50">Manage private jobs, government openings, and internships.</p>
           </div>
           <button
             onClick={handleOpenCreate}
-            className="rounded-2xl bg-[rgb(241,90,34)] px-6 py-3 font-semibold transition-transform hover:scale-105 active:scale-95"
+            className="rounded-2xl bg-[rgb(241,90,34)] px-6 py-3 font-semibold transition-transform hover:scale-105 active:scale-95 self-start sm:self-auto"
           >
-            + Add Job
+            + Add Opportunity
           </button>
+        </div>
+
+        {/* Filter Tabs */}
+        <div className="mb-8 flex flex-wrap gap-2">
+          {(
+            [
+              { id: 'all', label: 'All', count: jobs.length },
+              { id: 'private', label: 'Private', count: jobs.filter((j) => j.type === 'private').length },
+              { id: 'government', label: 'Government', count: jobs.filter((j) => j.type === 'government').length },
+              { id: 'internship', label: 'Internships', count: jobs.filter((j) => j.type === 'internship').length },
+            ] as const
+          ).map((tab) => (
+            <button
+              key={tab.id}
+              onClick={() => setSelectedType(tab.id)}
+              className={`flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition-all ${
+                selectedType === tab.id
+                  ? 'bg-[rgb(241,90,34)] text-white shadow-lg shadow-[rgb(241,90,34)]/20'
+                  : 'bg-[rgb(19,20,27)] text-white/60 hover:text-white border border-white/5'
+              }`}
+            >
+              <span>{tab.label}</span>
+              <span
+                className={`rounded-full px-1.5 py-0.5 text-[10px] ${
+                  selectedType === tab.id ? 'bg-black/20 text-white' : 'bg-white/10 text-white/60'
+                }`}
+              >
+                {tab.count}
+              </span>
+            </button>
+          ))}
         </div>
 
         {loading ? (
           <div className="flex h-40 items-center justify-center">
             <div className="h-8 w-8 animate-spin rounded-full border-4 border-[rgb(241,90,34)] border-t-transparent"></div>
           </div>
-        ) : jobs.length === 0 ? (
+        ) : displayedJobs.length === 0 ? (
           <div className="rounded-3xl bg-[rgb(19,20,27)] p-12 text-center text-white/50">
-            No jobs available. Add one to get started.
+            {selectedType === 'all'
+              ? 'No opportunities available. Add one to get started.'
+              : `No ${selectedType} listings found.`}
           </div>
         ) : (
           <div className="grid gap-6 md:grid-cols-2">
-            {jobs.map((job) => (
+            {displayedJobs.map((job) => (
               <div
                 key={job._id}
                 className="group flex h-full flex-col rounded-3xl bg-[rgb(19,20,27)] p-6 transition-colors hover:bg-[rgb(25,26,35)]"
@@ -104,10 +142,12 @@ export default function JobsTable() {
                 <div className="flex items-start justify-between gap-2">
                   <h2 className="text-xl font-bold text-white">{job.title}</h2>
                   <span
-                    className={`shrink-0 rounded-full px-3 py-1 text-xs font-medium capitalize ${
+                    className={`shrink-0 rounded-full px-3 py-1 text-xs font-medium capitalize border ${
                       job.type === 'government'
-                        ? 'bg-blue-500/10 text-blue-400'
-                        : 'bg-[rgb(241,90,34)]/10 text-[rgb(241,90,34)]'
+                        ? 'bg-blue-500/10 text-blue-400 border-blue-500/20'
+                        : job.type === 'internship'
+                        ? 'bg-purple-500/10 text-purple-400 border-purple-500/20'
+                        : 'bg-[rgb(241,90,34)]/10 text-[rgb(241,90,34)] border-[rgb(241,90,34)]/20'
                     }`}
                   >
                     {job.type}
@@ -121,9 +161,11 @@ export default function JobsTable() {
                     <span className="flex items-center gap-1">📍 {job.location}</span>
                   )}
                   {job.salary && (
-                    <span className="flex items-center gap-1 text-emerald-400 font-medium">💰 {job.salary}</span>
+                    <span className="flex items-center gap-1 text-emerald-400 font-medium">
+                      {job.type === 'internship' ? '💵' : '💰'} {job.salary}
+                    </span>
                   )}
-                  {job.type === 'government' && (job.lastDateToApply || job.lastDate) && (
+                  {(job.lastDateToApply || job.lastDate) && (
                     <span className="flex items-center gap-1 text-amber-400 font-medium">
                       📅 Last Date: {formatDeadline(job.lastDateToApply || job.lastDate)}
                     </span>
@@ -133,6 +175,30 @@ export default function JobsTable() {
                 <p className="mt-3 flex-grow text-sm text-white/60 line-clamp-3 whitespace-pre-line">
                   {job.description}
                 </p>
+
+                {job.type === 'government' && (
+                  <div className="mt-4 flex flex-wrap gap-2 pt-2 border-t border-white/5 text-xs">
+                    {job.admitCardUrl ? (
+                      <span className="inline-flex items-center gap-1 rounded-lg bg-amber-500/10 border border-amber-500/20 px-2.5 py-1 text-amber-400 font-medium">
+                        🎟️ Admit Card Active
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 rounded-lg bg-white/5 border border-white/10 px-2.5 py-1 text-white/40">
+                        🎟️ No Admit Card
+                      </span>
+                    )}
+
+                    {job.resultUrl ? (
+                      <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 text-emerald-400 font-medium">
+                        🏆 Result Active
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 rounded-lg bg-white/5 border border-white/10 px-2.5 py-1 text-white/40">
+                        🏆 No Result
+                      </span>
+                    )}
+                  </div>
+                )}
 
                 <div className="mt-6 flex gap-3">
                   <button

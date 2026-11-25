@@ -5,6 +5,7 @@ import { ArrowLeft, Upload, RefreshCw, X, AlertCircle, CheckCircle2, Loader2 } f
 import { Event, EventFormData, EventType } from '../types'
 import { createEvent, updateEvent } from '../services/events.service'
 import { uploadAdminImage } from '@/shared/services/upload.service'
+import AdminDatePicker from './AdminDatePicker'
 
 const EMPTY_FORM: EventFormData = {
   title: '',
@@ -258,16 +259,13 @@ export default function AdminEventFormPage({ editTarget, defaultType, onCancel, 
 
         {/* Event Date + Registration Link */}
         <div className="grid grid-cols-2 gap-4">
-          <div>
-            <label className="mb-2 block text-sm font-medium text-white/75">Event Date</label>
-            <input
-              name="date"
-              type="date"
-              value={formData.date}
-              onChange={handleChange}
-              className="w-full rounded-2xl bg-[rgb(10,11,14)] p-3 text-white outline-none ring-1 ring-white/10"
-            />
-          </div>
+          <AdminDatePicker
+            label="Event Date"
+            name="date"
+            value={formData.date}
+            onChange={(name, val) => setFormData((prev) => ({ ...prev, [name]: val }))}
+            required
+          />
           <div>
             <label className="mb-2 block text-sm font-medium text-white/75">Registration Link</label>
             <input
@@ -282,26 +280,18 @@ export default function AdminEventFormPage({ editTarget, defaultType, onCancel, 
 
         {/* Start + End Date */}
         <div className="grid grid-cols-2 gap-4">
-          <div>
-            <label className="mb-2 block text-sm font-medium text-white/75">Start Date</label>
-            <input
-              name="startDate"
-              type="date"
-              value={formData.startDate}
-              onChange={handleChange}
-              className="w-full rounded-2xl bg-[rgb(10,11,14)] p-3 text-white outline-none ring-1 ring-white/10"
-            />
-          </div>
-          <div>
-            <label className="mb-2 block text-sm font-medium text-white/75">End Date</label>
-            <input
-              name="endDate"
-              type="date"
-              value={formData.endDate}
-              onChange={handleChange}
-              className="w-full rounded-2xl bg-[rgb(10,11,14)] p-3 text-white outline-none ring-1 ring-white/10"
-            />
-          </div>
+          <AdminDatePicker
+            label="Start Date"
+            name="startDate"
+            value={formData.startDate}
+            onChange={(name, val) => setFormData((prev) => ({ ...prev, [name]: val }))}
+          />
+          <AdminDatePicker
+            label="End Date"
+            name="endDate"
+            value={formData.endDate}
+            onChange={(name, val) => setFormData((prev) => ({ ...prev, [name]: val }))}
+          />
         </div>
 
         {/* Upload Banner Image Component */}

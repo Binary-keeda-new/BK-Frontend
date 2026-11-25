@@ -25,6 +25,16 @@ const nextConfig: NextConfig = {
         source: '/resources/tutorials/:slug',
         destination: '/tutorials/:slug',
         permanent: true,
+      },
+      {
+        source: '/admin/dashboard',
+        destination: '/dashboard',
+        permanent: false,
+      },
+      {
+        source: '/admin',
+        destination: '/dashboard',
+        permanent: false,
       }
     ];
   },

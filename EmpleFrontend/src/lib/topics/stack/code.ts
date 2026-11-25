@@ -13,14 +13,14 @@ void push(Stack& s, int value) {
     }
     s.data[++s.top] = value;
 }`,
-    lineMap: { start: 6, error: 8, done: 10 },
+    lineMap: { check: 7, error: 8, increment: 10, done: 10 },
   },
   python: {
     code: `def push(self, value):
     if len(self.data) >= self.max_size:
         return  # stack overflow
     self.data.append(value)`,
-    lineMap: { start: 1, error: 3, done: 4 },
+    lineMap: { check: 2, error: 3, increment: 4, done: 4 },
   },
   java: {
     code: `void push(int value) {
@@ -29,7 +29,7 @@ void push(Stack& s, int value) {
     }
     data[++top] = value;
 }`,
-    lineMap: { start: 1, error: 3, done: 5 },
+    lineMap: { check: 2, error: 3, increment: 5, done: 5 },
   },
   c: {
     code: `void push(Stack* s, int value) {
@@ -38,7 +38,7 @@ void push(Stack& s, int value) {
     }
     s->data[++(s->top)] = value;
 }`,
-    lineMap: { start: 1, error: 3, done: 5 },
+    lineMap: { check: 2, error: 3, increment: 5, done: 5 },
   },
 };
 
@@ -50,14 +50,14 @@ export const popCode: SourceByLanguage = {
     }
     return s.data[s.top--];
 }`,
-    lineMap: { start: 1, error: 3, done: 5 },
+    lineMap: { check: 2, error: 3, read: 5, done: 5 },
   },
   python: {
     code: `def pop(self):
     if not self.data:
         return None  # stack underflow
     return self.data.pop()`,
-    lineMap: { start: 1, error: 3, done: 4 },
+    lineMap: { check: 2, error: 3, read: 4, done: 4 },
   },
   java: {
     code: `int pop() {
@@ -66,7 +66,7 @@ export const popCode: SourceByLanguage = {
     }
     return data[top--];
 }`,
-    lineMap: { start: 1, error: 3, done: 5 },
+    lineMap: { check: 2, error: 3, read: 5, done: 5 },
   },
   c: {
     code: `int pop(Stack* s) {
@@ -75,7 +75,7 @@ export const popCode: SourceByLanguage = {
     }
     return s->data[(s->top)--];
 }`,
-    lineMap: { start: 1, error: 3, done: 5 },
+    lineMap: { check: 2, error: 3, read: 5, done: 5 },
   },
 };
 
@@ -87,14 +87,14 @@ export const peekCode: SourceByLanguage = {
     }
     return s.data[s.top];
 }`,
-    lineMap: { error: 3, done: 5 },
+    lineMap: { check: 2, error: 3, done: 5 },
   },
   python: {
     code: `def peek(self):
     if not self.data:
         return None  # empty
     return self.data[-1]`,
-    lineMap: { error: 3, done: 4 },
+    lineMap: { check: 2, error: 3, done: 4 },
   },
   java: {
     code: `int peek() {
@@ -103,7 +103,7 @@ export const peekCode: SourceByLanguage = {
     }
     return data[top];
 }`,
-    lineMap: { error: 3, done: 5 },
+    lineMap: { check: 2, error: 3, done: 5 },
   },
   c: {
     code: `int peek(Stack* s) {
@@ -112,7 +112,7 @@ export const peekCode: SourceByLanguage = {
     }
     return s->data[s->top];
 }`,
-    lineMap: { error: 3, done: 5 },
+    lineMap: { check: 2, error: 3, done: 5 },
   },
 };
 
