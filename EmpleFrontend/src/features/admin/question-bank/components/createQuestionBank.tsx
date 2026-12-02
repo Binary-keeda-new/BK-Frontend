@@ -89,7 +89,9 @@ export default function CreateQuestionBank({
 
       onClose()
 
-      router.push(`/practice/question-bank/${result.data._id}`)
+      router.push(
+        `/dashboard?section=question-bank-detail&questionBankId=${result.data._id}`
+      )
     } catch (err) {
       console.error('Create question bank failed:', err)
     } finally {

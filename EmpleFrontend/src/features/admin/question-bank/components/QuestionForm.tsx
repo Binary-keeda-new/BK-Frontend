@@ -1,5 +1,6 @@
 'use client'
 
+import { useState } from 'react'
 import OptionRow from './OptionRow'
 import { QUIZ_CATEGORIES } from '@/shared/constants/quizCategories'
 
@@ -11,7 +12,6 @@ export type NewQuestion = {
   negativeMarks: number
   questionType: 'MCQ' | 'MSQ' | 'NAT'
   imageUrl?: string | null
-  imageFile?: File | null
   solution?: string
   solutionMedia?: string | null
   category: string
@@ -90,6 +90,7 @@ export default function QuestionForm({
 }: Props) {
   const { updateOption, toggleCorrect, addOption, removeOption } =
     makeOptionHandlers(draft, setDraft)
+  const [imageUploading, setImageUploading] = useState(false)
 
   return (
     <div className="space-y-4">
@@ -143,7 +144,6 @@ export default function QuestionForm({
             setDraft((prev) => ({
               ...prev,
               imageUrl: e.target.value,
-              imageFile: null,
             }))
           }
           placeholder="Paste image URL"
@@ -155,20 +155,30 @@ export default function QuestionForm({
         <input
           type="file"
           accept="image/*"
-          onChange={(e) => {
-            const file = e.target.files?.[0]
+          disabled={imageUploading}
+          onChange={async (e) => {
+            const input = e.target
+            const file = input.files?.[0]
             if (!file) return
 
-            const previewUrl = URL.createObjectURL(file)
-
-            setDraft((prev) => ({
-              ...prev,
-              imageFile: file,
-              imageUrl: previewUrl,
-            }))
+            setImageUploading(true)
+            try {
+              const { uploadAdminImage } = await import('@/shared/services/upload.service')
+              const url = await uploadAdminImage(file, 'qbank')
+              setDraft((prev) => ({ ...prev, imageUrl: url }))
+            } catch (err) {
+              alert(err instanceof Error ? err.message : 'Failed to upload image')
+            } finally {
+              setImageUploading(false)
+              input.value = ''
+            }
           }}
           className="w-full text-xs text-white/60"
         />
+
+        {imageUploading && (
+          <p role="status" className="text-xs text-[rgb(241,90,34)]">Uploading image…</p>
+        )}
 
         {draft.imageUrl && (
           <div className="mt-2 overflow-hidden rounded-xl ring-1 ring-white/10">

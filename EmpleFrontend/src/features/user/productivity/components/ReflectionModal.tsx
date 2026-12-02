@@ -57,7 +57,7 @@ export default function ReflectionModal({
 
   const isGood = type === "good";
   const title = isGood ? "Good Things" : "Bad Things";
-  const actionLabel = isGood ? "Good Thing of the Day" : "Bad Thing of the Day";
+  const actionLabel = isGood ? "Things to Remember" : "Things to Forget";
   const placeholder = isGood
     ? "What went well today? What are you grateful for?"
     : "What went wrong or frustrated you today?";

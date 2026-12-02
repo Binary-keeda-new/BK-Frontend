@@ -12,7 +12,7 @@ import { NotificationProvider } from "@/providers/NotificationProvider";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Emple – Dashboard",
+  title: "Emple",
   description: "Emple learning dashboard",
 };
 

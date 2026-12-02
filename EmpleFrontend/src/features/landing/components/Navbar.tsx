@@ -10,7 +10,7 @@ export default function Navbar() {
   const navItems = [
     { id: 'about', label: 'About' },
     { id: 'features', label: 'Features' },
-    { id: 'how', label: 'How It Works' },
+    { id: 'how', label: 'Offerings' },
     { id: 'pricing', label: 'Pricing' },
     { id: 'faq', label: 'FAQ' },
   ]

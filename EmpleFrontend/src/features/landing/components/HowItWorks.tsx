@@ -51,7 +51,7 @@ export default function HowItWorks() {
       <div className="content-container">
         <div style={{ marginBottom: 'clamp(32px, 5vw, 56px)' }}>
           <div style={{ textAlign: 'center' }}>
-            <div className="section-tag">How It Works</div>
+            <div className="section-tag">Offerings</div>
           </div>
           <h2 className="section-h2" style={{ textAlign: 'center' }}>
             From zero to <em>offer letter</em>

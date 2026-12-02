@@ -16,6 +16,10 @@ interface GovernmentJobTableProps {
   showOnlyLiked?: boolean;
 }
 
+// Each column's card list scrolls on its own, so the column headers stay in place
+const CARD_LIST_CLASS =
+  'flex flex-col gap-3 overflow-y-auto pr-1.5 max-h-[70vh] lg:max-h-[max(360px,calc(100vh-260px))]';
+
 export default function GovernmentJobTable({
   jobs,
   onViewJob,
@@ -145,7 +149,7 @@ export default function GovernmentJobTable({
           </div>
 
           {/* Cards List */}
-          <div className="flex flex-col gap-3">
+          <div className={CARD_LIST_CLASS}>
             {resultJobs.length === 0 ? (
               <div className="flex flex-col items-center justify-center text-center p-6 rounded-2xl border border-white/5 bg-[var(--surface,#161820)]/50 backdrop-blur-sm text-gray-400">
                 <div className="w-9 h-9 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 mb-2.5">
@@ -248,7 +252,7 @@ export default function GovernmentJobTable({
           </div>
 
           {/* Cards List */}
-          <div className="flex flex-col gap-3">
+          <div className={CARD_LIST_CLASS}>
             {admitCardJobs.length === 0 ? (
               <div className="flex flex-col items-center justify-center text-center p-6 rounded-2xl border border-white/5 bg-[var(--surface,#161820)]/50 backdrop-blur-sm text-gray-400">
                 <div className="w-9 h-9 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400 mb-2.5">
@@ -351,7 +355,7 @@ export default function GovernmentJobTable({
           </div>
 
           {/* Cards List */}
-          <div className="flex flex-col gap-3">
+          <div className={CARD_LIST_CLASS}>
             {latestJobs.length === 0 ? (
               <div className="flex flex-col items-center justify-center text-center p-6 rounded-2xl border border-white/5 bg-[var(--surface,#161820)]/50 backdrop-blur-sm text-gray-400">
                 <div className="w-9 h-9 rounded-xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400 mb-2.5">

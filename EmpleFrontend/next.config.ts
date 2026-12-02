@@ -2,7 +2,9 @@ import type { NextConfig } from "next";
 import path from "path";
 
 const nextConfig: NextConfig = {
-  // output: "standalone", // Disabled for AWS Amplify Hosting compatibility
+  // The production Docker image (EC2 behind Nginx) runs the standalone server.
+  output: "standalone",
+  outputFileTracingRoot: path.resolve(__dirname),
 
   async redirects() {
     return [

@@ -1,7 +1,7 @@
 import ResourcesHome from "@/features/user/resources/pages/ResourcesHome";
 
 export const metadata = {
-  title: 'Resources Hub | Emple',
+  title: 'Resources | Emple',
   description: 'Explore our free roadmaps, blogs, interview questions, and more.',
 };
 
