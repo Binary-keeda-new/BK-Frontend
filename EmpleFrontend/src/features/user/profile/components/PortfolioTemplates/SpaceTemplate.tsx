@@ -1,13 +1,16 @@
 'use client';
 
 import React, { useEffect, useRef, useState, useMemo } from 'react';
+import { resolveImageUrl } from '@/shared/utils/imageUrl';
 import { UserProfile } from '../../types';
+import { getResumeDownloadHref } from '../../utils/resume';
 
 interface SpaceTemplateProps {
   profile: UserProfile;
 }
 
 export function SpaceTemplate({ profile }: SpaceTemplateProps) {
+  const resumeHref = getResumeDownloadHref(profile);
   const {
     personalInfo,
     about,
@@ -22,6 +25,11 @@ export function SpaceTemplate({ profile }: SpaceTemplateProps) {
   const [theme, setTheme] = useState<'dark' | 'light'>('dark');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [contactOpen, setContactOpen] = useState(false);
+  const [photoError, setPhotoError] = useState(false);
+  const resolvedPhotoUrl = resolveImageUrl(profile.profilePhoto);
+  useEffect(() => {
+    setPhotoError(false);
+  }, [profile.profilePhoto]);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   // Flattened skills
@@ -440,8 +448,9 @@ export function SpaceTemplate({ profile }: SpaceTemplateProps) {
         }
         #tpl-space .hero-stage {
           position: relative;
-          width: 320px;
-          height: 320px;
+          width: min(320px, 100%);
+          aspect-ratio: 1 / 1;
+          flex-shrink: 0;
           margin: 0 auto;
         }
         #tpl-space .orbit {
@@ -491,7 +500,10 @@ export function SpaceTemplate({ profile }: SpaceTemplateProps) {
         #tpl-space .hero-photo img {
           width: 100%;
           height: 100%;
+          aspect-ratio: 1 / 1;
           object-fit: cover;
+          object-position: center;
+          display: block;
         }
         #tpl-space .hero-avatar-fallback {
           font-family: var(--font-display);
@@ -959,8 +971,8 @@ export function SpaceTemplate({ profile }: SpaceTemplateProps) {
                 <span className="planet b" />
               </div>
               <div className="hero-photo">
-                {profile.profilePhoto ? (
-                  <img src={profile.profilePhoto} alt={fullName} />
+                {resolvedPhotoUrl && !photoError ? (
+                  <img src={resolvedPhotoUrl} alt={fullName} onError={() => setPhotoError(true)} />
                 ) : (
                   <span className="hero-avatar-fallback">{initials}</span>
                 )}
@@ -1213,8 +1225,8 @@ export function SpaceTemplate({ profile }: SpaceTemplateProps) {
                   <span>Website</span>
                 </a>
               )}
-              {profile.resumeUrl && (
-                <a href={profile.resumeUrl} target="_blank" rel="noopener noreferrer" className="modal-item">
+              {resumeHref && (
+                <a href={resumeHref} target="_blank" rel="noopener noreferrer" className="modal-item">
                   <span>📄</span>
                   <span>Download Resume</span>
                 </a>

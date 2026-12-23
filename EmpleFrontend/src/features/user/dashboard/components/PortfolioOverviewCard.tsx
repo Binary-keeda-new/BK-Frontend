@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import { UserProfile } from "@/features/user/profile/types";
 import { getMyProfile } from "@/features/user/profile/services/profile.service";
 import { validateProfile } from "@/features/user/profile/utils/validation";
+import { resolveImageUrl } from "@/shared/utils/imageUrl";
 import { Briefcase, ExternalLink, Edit2, PlusCircle, CheckCircle, Clock } from "lucide-react";
 import Link from "next/link";
 
@@ -69,6 +70,7 @@ export default function PortfolioOverviewCard() {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [avatarError, setAvatarError] = useState(false);
 
   useEffect(() => {
     let mounted = true;
@@ -77,6 +79,7 @@ export default function PortfolioOverviewCard() {
         const res = await getMyProfile();
         if (mounted && res.success) {
           setProfile(res.data);
+          setAvatarError(false);
         }
       } catch (err: any) {
         if (mounted && err.message !== 'Profile not found') {
@@ -87,7 +90,19 @@ export default function PortfolioOverviewCard() {
       }
     };
     fetchProfile();
-    return () => { mounted = false; };
+
+    const handleProfileUpdated = (event: Event) => {
+      const updated = (event as CustomEvent<UserProfile>).detail;
+      if (mounted && updated) {
+        setProfile(updated);
+        setAvatarError(false);
+      }
+    };
+    window.addEventListener("emple:profile-updated", handleProfileUpdated);
+    return () => {
+      mounted = false;
+      window.removeEventListener("emple:profile-updated", handleProfileUpdated);
+    };
   }, []);
 
   const getInitials = (name?: string) => {
@@ -95,10 +110,7 @@ export default function PortfolioOverviewCard() {
     return name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
   };
 
-  const getImageUrl = (path?: string) => {
-    if (!path) return '';
-    return path.startsWith('http') ? path : `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}${path}`;
-  };
+  const getImageUrl = (path?: string) => resolveImageUrl(path);
 
   const validation = profile ? validateProfile(profile) : { completionPercentage: 0, isValid: false };
   const isPublished = profile?.isPublished && profile?.username;
@@ -139,16 +151,22 @@ export default function PortfolioOverviewCard() {
             {/* Profile Section */}
             <div className="flex items-center gap-4">
               <div className="flex-shrink-0">
-                {profile?.profilePhoto ? (
-                  <img 
-                    src={getImageUrl(profile.profilePhoto)} 
-                    alt={fullName}
-                    className="w-14 h-14 rounded-full object-cover border-2"
+                {profile?.profilePhoto && !avatarError ? (
+                  <div
+                    className="w-14 h-14 aspect-square shrink-0 rounded-full overflow-hidden border-2"
                     style={{ borderColor: "var(--border)" }}
-                  />
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={getImageUrl(profile.profilePhoto)}
+                      alt={fullName}
+                      onError={() => setAvatarError(true)}
+                      className="w-full h-full aspect-square object-cover object-center"
+                    />
+                  </div>
                 ) : (
-                  <div 
-                    className="w-14 h-14 rounded-full flex items-center justify-center font-bold text-xl border-2"
+                  <div
+                    className="w-14 h-14 aspect-square shrink-0 rounded-full flex items-center justify-center font-bold text-xl border-2"
                     style={{ background: "var(--surface2)", color: "var(--text)", borderColor: "var(--border)" }}
                   >
                     {getInitials(fullName === "Your Name" ? undefined : fullName)}

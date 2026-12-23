@@ -5,12 +5,14 @@ import { useRouter } from "next/navigation";
 import { Briefcase, User, ExternalLink, PenSquare } from "lucide-react";
 import { getMyProfile } from "@/features/user/profile/services/profile.service";
 import type { UserProfile } from "@/features/user/profile/types";
+import { resolveImageUrl } from "@/shared/utils/imageUrl";
 
 export default function PortfolioCard() {
   const router = useRouter();
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [avatarError, setAvatarError] = useState(false);
 
   useEffect(() => {
     async function fetchProfileData() {
@@ -20,6 +22,7 @@ export default function PortfolioCard() {
         const res = await getMyProfile();
         if (res.success && res.data) {
           setProfile(res.data);
+          setAvatarError(false);
         }
       } catch (err: any) {
         if (err.message === "Profile not found" || err.status === 404) {
@@ -32,6 +35,16 @@ export default function PortfolioCard() {
       }
     }
     fetchProfileData();
+
+    const handleProfileUpdated = (event: Event) => {
+      const updated = (event as CustomEvent<UserProfile>).detail;
+      if (updated) {
+        setProfile(updated);
+        setAvatarError(false);
+      }
+    };
+    window.addEventListener("emple:profile-updated", handleProfileUpdated);
+    return () => window.removeEventListener("emple:profile-updated", handleProfileUpdated);
   }, []);
 
   // Compute profile fields gracefully
@@ -65,11 +78,7 @@ export default function PortfolioCard() {
   const displayedSkills = allSkills.slice(0, 4);
   const remainingSkillsCount = allSkills.length - 4;
 
-  const avatarUrl = profile?.profilePhoto
-    ? (profile.profilePhoto.startsWith('http')
-        ? profile.profilePhoto
-        : `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}${profile.profilePhoto}`)
-    : null;
+  const avatarUrl = resolveImageUrl(profile?.profilePhoto) || null;
 
   return (
     <div className="animated-border h-full">
@@ -154,15 +163,18 @@ export default function PortfolioCard() {
               {/* Header: Avatar + Name & Education */}
               <div className="flex items-center gap-1.5">
                 <div className="relative flex-shrink-0">
-                  {avatarUrl ? (
-                    /* eslint-disable-next-line @next/next/no-img-element */
-                    <img
-                      src={avatarUrl}
-                      alt={name}
-                      className="h-10 w-10 rounded-full object-cover border border-[var(--surface2)] shadow-sm"
-                    />
+                  {avatarUrl && !avatarError ? (
+                    <div className="h-10 w-10 aspect-square shrink-0 rounded-full overflow-hidden border border-[var(--surface2)] shadow-sm">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={avatarUrl}
+                        alt={name}
+                        onError={() => setAvatarError(true)}
+                        className="h-full w-full aspect-square object-cover object-center"
+                      />
+                    </div>
                   ) : (
-                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-[#f15a22] to-[#ff9a5c] text-[14px] font-bold text-white shadow-sm ring-1 ring-[var(--surface2)]">
+                    <div className="flex h-10 w-10 aspect-square shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#f15a22] to-[#ff9a5c] text-[14px] font-bold text-white shadow-sm ring-1 ring-[var(--surface2)]">
                       {initials}
                     </div>
                   )}

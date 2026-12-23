@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { UserProfile } from '../../types';
 import { getMyProfile, upsertProfile } from '../../services/profile.service';
 import { PersonalInfoForm, AboutForm, SkillsForm, SocialLinksForm } from './SectionForms';
@@ -8,6 +8,7 @@ import { EducationForm, ExperienceForm, ProjectsForm, CertificationsForm } from 
 import { ResumeUploadForm } from './ResumeUploadForm';
 import { TemplateSelector } from './TemplateSelector';
 import { validateProfile } from '../../utils/validation';
+import { getSaveBlockReason } from '../../utils/saveGuard';
 import { User, FileText, GraduationCap, Briefcase, Code, Award, Share2, Image, LayoutTemplate, CheckCircle } from 'lucide-react';
 import { ShareProfileButton } from '../ShareProfileButton';
 const TABS = [
@@ -88,14 +89,70 @@ export default function ProfileBuilder() {
     }
   }, [hasAttemptedPublish, validationResult.isValid, validationResult.missingFieldsMap, activeTab]);
 
-  const handleSave = async (publish = false) => {
-    if (publish) {
-      if (!validationResult.isValid) {
-        setHasAttemptedPublish(true);
-        return;
+  const savingRef = useRef(false);
+  const uploadsInFlightRef = useRef(0);
+  const [uploadsInFlight, setUploadsInFlight] = useState(0);
+  const handleUploadingChange = (busy: boolean) => {
+    uploadsInFlightRef.current = Math.max(0, uploadsInFlightRef.current + (busy ? 1 : -1));
+    setUploadsInFlight(uploadsInFlightRef.current);
+  };
+
+  const SECTION_BY_ROOT: Record<string, { tab: string; label: string }> = {
+    personalInfo: { tab: 'personal', label: 'Personal Info' },
+    username: { tab: 'personal', label: 'Personal Info' },
+    about: { tab: 'about', label: 'About' },
+    education: { tab: 'education', label: 'Education' },
+    experience: { tab: 'experience', label: 'Experience' },
+    projects: { tab: 'projects', label: 'Projects' },
+    skills: { tab: 'skills', label: 'Skills' },
+    certifications: { tab: 'certifications', label: 'Certifications' },
+    achievements: { tab: 'certifications', label: 'Certifications' },
+    socialLinks: { tab: 'social', label: 'Social Links' },
+    resumeUrl: { tab: 'resume', label: 'Resume & Media' },
+    profilePhoto: { tab: 'resume', label: 'Resume & Media' },
+    template: { tab: 'template', label: 'Template Selection' },
+  };
+
+  // Turns backend validation errors into "Section › field: reason" text.
+  const describeFieldErrors = (errs: { path: string; msg: string }[]) => {
+    let firstTab: string | undefined;
+    const lines = errs.map((e) => {
+      const root = e.path.split(/[.[]/)[0];
+      const sec = SECTION_BY_ROOT[root];
+      if (sec && !firstTab) firstTab = sec.tab;
+      return `${sec ? sec.label + ' › ' : ''}${e.path || 'field'}: ${e.msg}`;
+    });
+    return { text: lines.join('; '), firstTab };
+  };
+
+  const stripEmpty = (v: any): any => {
+    if (Array.isArray(v)) return v.map(stripEmpty);
+    if (v && typeof v === 'object') {
+      const out: Record<string, any> = {};
+      for (const [k, val] of Object.entries(v)) {
+        if (val === null || val === undefined) continue;
+        out[k] = stripEmpty(typeof val === 'string' ? val.trim() : val);
       }
+      return out;
+    }
+    return v;
+  };
+
+  const handleSave = async (publish = false) => {
+    if (savingRef.current) return; // prevent duplicate submissions
+    const blockReason = getSaveBlockReason({ uploadsInFlight: uploadsInFlightRef.current, profilePhoto: profile.profilePhoto });
+    if (blockReason) {
+      setMessage({ text: blockReason, type: 'error' });
+      return;
+    }
+    if (publish && !validationResult.isValid) {
+      setHasAttemptedPublish(true);
+      const names = validationResult.missingSections.join(', ');
+      setMessage({ text: `Cannot publish yet. Fix: ${names}.`, type: 'error' });
+      return;
     }
 
+    savingRef.current = true;
     setSaving(true);
     setMessage({ text: '', type: '' });
     try {
@@ -103,17 +160,35 @@ export default function ProfileBuilder() {
       if (!usernameToUse && profile.personalInfo?.fullName) {
         usernameToUse = profile.personalInfo.fullName.toLowerCase().replace(/[^a-z0-9]/g, '') + Math.floor(100 + Math.random() * 900);
       }
-      const dataToSave = { ...profile, username: usernameToUse || profile.username, isPublished: publish || profile.isPublished };
+      const { _id, userId, createdAt, updatedAt, ...rest } = profile as any;
+      const dataToSave = stripEmpty({
+        ...rest,
+        username: usernameToUse || profile.username,
+        isPublished: publish || !!profile.isPublished,
+      });
       const res = await upsertProfile(dataToSave);
       if (res.success) {
-        setProfile(res.data);
-        setMessage({ text: publish ? 'Profile published successfully!' : 'Profile saved successfully!', type: 'success' });
+        setProfile((prev) => ({ ...prev, ...res.data }));
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new CustomEvent('emple:profile-updated', { detail: res.data }));
+        }
+        setMessage({ text: publish ? 'Portfolio published successfully!' : 'Draft saved successfully!', type: 'success' });
+        setTimeout(() => setMessage({ text: '', type: '' }), 4000);
+      } else {
+        setMessage({ text: 'Save failed: the server did not confirm the save.', type: 'error' });
       }
     } catch (error: any) {
-      setMessage({ text: error.message || 'Failed to save profile', type: 'error' });
+      const fe = error?.fieldErrors as { path: string; msg: string }[] | undefined;
+      if (fe && fe.length > 0) {
+        const { text, firstTab } = describeFieldErrors(fe);
+        if (firstTab) setActiveTab(firstTab);
+        setMessage({ text: `${publish ? 'Publish' : 'Save'} failed — ${text}`, type: 'error' });
+      } else {
+        setMessage({ text: error.message || 'Failed to save profile', type: 'error' });
+      }
     } finally {
+      savingRef.current = false;
       setSaving(false);
-      setTimeout(() => setMessage({ text: '', type: '' }), 3000);
     }
   };
 
@@ -135,7 +210,7 @@ export default function ProfileBuilder() {
       case 'skills': return <SkillsForm data={profile.skills || {}} onChange={(v) => handleChange('skills', v)} errors={currentTabErrors} autoFocusField={autoFocusField} />;
       case 'certifications': return <CertificationsForm data={profile.certifications || []} onChange={(v) => handleChange('certifications', v)} errors={currentTabErrors} autoFocusField={autoFocusField} />;
       case 'social': return <SocialLinksForm data={profile.socialLinks || {}} onChange={(v) => handleChange('socialLinks', v)} errors={currentTabErrors} autoFocusField={autoFocusField} />;
-      case 'resume': return <ResumeUploadForm profile={profile} onChange={(v) => setProfile(prev => ({ ...prev, ...v }))} errors={currentTabErrors} autoFocusField={autoFocusField} />;
+      case 'resume': return <ResumeUploadForm profile={profile} onUploadingChange={handleUploadingChange} onChange={(v) => setProfile(prev => ({ ...prev, ...v }))} errors={currentTabErrors} autoFocusField={autoFocusField} />;
       case 'template': return <TemplateSelector selected={profile.template || 'emple-classic'} onChange={(v) => handleChange('template', v)} username={profile.username} isPublished={profile.isPublished} />;
       default: return null;
     }
@@ -188,7 +263,7 @@ export default function ProfileBuilder() {
 
           <div className="flex flex-wrap gap-3 items-center w-full md:w-auto mt-4 md:mt-0 justify-end">
             {message.text && (
-              <span className={`text-sm font-medium ${message.type === 'error' ? 'text-red-400' : 'text-emerald-400'}`}>
+              <span role="alert" className={`text-sm font-medium max-w-md ${message.type === 'error' ? 'text-red-400' : 'text-emerald-400'}`}>
                 {message.text}
               </span>
             )}
@@ -210,11 +285,11 @@ export default function ProfileBuilder() {
               </div>
             )}
 
-            <button onClick={() => handleSave(false)} disabled={saving} className="px-6 py-2.5 font-medium rounded-xl transition-all shadow-sm flex items-center gap-2 disabled:opacity-50" style={{ background: 'var(--surface2)', color: 'var(--text)', border: '1px solid var(--border)' }}>
-              Save Draft
+            <button onClick={() => handleSave(false)} disabled={saving || uploadsInFlight > 0} title={uploadsInFlight > 0 ? 'Waiting for upload to finish' : undefined} className="px-6 py-2.5 font-medium rounded-xl transition-all shadow-sm flex items-center gap-2 disabled:opacity-50" style={{ background: 'var(--surface2)', color: 'var(--text)', border: '1px solid var(--border)' }}>
+              {saving ? 'Saving…' : 'Save Draft'}
             </button>
-            <button onClick={() => handleSave(true)} disabled={saving || (!profile.isPublished && !validationResult.isValid)} className="px-6 py-2.5 font-semibold rounded-xl transition-all shadow-lg flex items-center gap-2 disabled:opacity-50" style={{ background: 'var(--orange)', color: '#fff', border: 'none' }}>
-              Publish Portfolio
+            <button onClick={() => handleSave(true)} disabled={saving || uploadsInFlight > 0 || (!profile.isPublished && !validationResult.isValid)} title={uploadsInFlight > 0 ? 'Waiting for upload to finish' : undefined} className="px-6 py-2.5 font-semibold rounded-xl transition-all shadow-lg flex items-center gap-2 disabled:opacity-50" style={{ background: 'var(--orange)', color: '#fff', border: 'none' }}>
+              {saving ? 'Working…' : 'Publish Portfolio'}
             </button>
           </div>
         </div>

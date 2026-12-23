@@ -1,13 +1,16 @@
 'use client';
 
 import React, { useEffect, useState, useMemo } from 'react';
+import { resolveImageUrl } from '@/shared/utils/imageUrl';
 import { UserProfile } from '../../types';
+import { getResumeDownloadHref } from '../../utils/resume';
 
 interface BusinessTemplateProps {
   profile: UserProfile;
 }
 
 export function BusinessTemplate({ profile }: BusinessTemplateProps) {
+  const resumeHref = getResumeDownloadHref(profile);
   const {
     personalInfo,
     about,
@@ -22,6 +25,11 @@ export function BusinessTemplate({ profile }: BusinessTemplateProps) {
   const [theme, setTheme] = useState<'dark' | 'light'>('light');
   const [navOpen, setNavOpen] = useState(false);
   const [contactOpen, setContactOpen] = useState(false);
+  const [photoError, setPhotoError] = useState(false);
+  const resolvedPhotoUrl = resolveImageUrl(profile.profilePhoto);
+  useEffect(() => {
+    setPhotoError(false);
+  }, [profile.profilePhoto]);
 
   useEffect(() => {
     let t: string | null = null;
@@ -417,9 +425,9 @@ export function BusinessTemplate({ profile }: BusinessTemplateProps) {
             >
               Get in Touch
             </button>
-            {profile.resumeUrl && (
+            {resumeHref && (
               <a
-                href={profile.resumeUrl}
+                href={resumeHref}
                 target="_blank"
                 rel="noreferrer"
                 style={{
@@ -442,16 +450,20 @@ export function BusinessTemplate({ profile }: BusinessTemplateProps) {
         </div>
 
         {/* HERO PHOTO / EMBLEM */}
-        <div style={{ display: 'flex', justifyContent: 'center' }}>
-          {profile.profilePhoto ? (
+        <div style={{ display: 'flex', justifyContent: 'center', width: '100%' }}>
+          {resolvedPhotoUrl && !photoError ? (
             <img
-              src={profile.profilePhoto}
+              src={resolvedPhotoUrl}
               alt={fullName}
+              onError={() => setPhotoError(true)}
               style={{
-                width: 280,
-                height: 280,
+                width: 'min(280px, 100%)',
+                height: 'auto',
+                aspectRatio: '1 / 1',
+                flexShrink: 0,
                 borderRadius: '50%',
                 objectFit: 'cover',
+                objectPosition: 'center',
                 border: '4px solid #b4832f',
                 boxShadow: '0 20px 40px rgba(0,0,0,0.15)',
               }}
@@ -459,8 +471,10 @@ export function BusinessTemplate({ profile }: BusinessTemplateProps) {
           ) : (
             <div
               style={{
-                width: 260,
-                height: 260,
+                width: 'min(260px, 100%)',
+                height: 'auto',
+                aspectRatio: '1 / 1',
+                flexShrink: 0,
                 borderRadius: '50%',
                 background: 'var(--card)',
                 border: '3px solid #b4832f',

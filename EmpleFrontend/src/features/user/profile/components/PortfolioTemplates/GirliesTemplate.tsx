@@ -1,13 +1,16 @@
 'use client';
 
 import React, { useEffect, useState, useMemo } from 'react';
+import { resolveImageUrl } from '@/shared/utils/imageUrl';
 import { UserProfile } from '../../types';
+import { getResumeDownloadHref } from '../../utils/resume';
 
 interface GirliesTemplateProps {
   profile: UserProfile;
 }
 
 export function GirliesTemplate({ profile }: GirliesTemplateProps) {
+  const resumeHref = getResumeDownloadHref(profile);
   const {
     personalInfo,
     about,
@@ -22,6 +25,11 @@ export function GirliesTemplate({ profile }: GirliesTemplateProps) {
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
   const [contactOpen, setContactOpen] = useState(false);
   const [toastMsg, setToastMsg] = useState('');
+  const [photoError, setPhotoError] = useState(false);
+  const resolvedPhotoUrl = resolveImageUrl(profile.profilePhoto);
+  useEffect(() => {
+    setPhotoError(false);
+  }, [profile.profilePhoto]);
 
   useEffect(() => {
     let t: string | null = null;
@@ -350,7 +358,9 @@ export function GirliesTemplate({ profile }: GirliesTemplateProps) {
           width: 100%;
           height: 280px;
           object-fit: cover;
+          object-position: center;
           border-radius: 4px;
+          display: block;
         }
         #tpl-girlies .polaroid-caption {
           position: absolute;
@@ -461,8 +471,8 @@ export function GirliesTemplate({ profile }: GirliesTemplateProps) {
       <div className="g-hero" id="home">
         <div>
           <div className="polaroid">
-            {profile.profilePhoto ? (
-              <img src={profile.profilePhoto} alt={fullName} />
+            {resolvedPhotoUrl && !photoError ? (
+              <img src={resolvedPhotoUrl} alt={fullName} onError={() => setPhotoError(true)} />
             ) : (
               <div
                 style={{
@@ -500,9 +510,9 @@ export function GirliesTemplate({ profile }: GirliesTemplateProps) {
             <button onClick={() => setContactOpen(true)} className="g-btn">
               let&apos;s talk 💌
             </button>
-            {profile.resumeUrl && (
+            {resumeHref && (
               <a
-                href={profile.resumeUrl}
+                href={resumeHref}
                 target="_blank"
                 rel="noreferrer"
                 style={{

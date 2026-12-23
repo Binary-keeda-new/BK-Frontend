@@ -19,6 +19,8 @@ import { useWallet } from "@/providers/WalletProvider";
 import { useNotification } from "@/providers/NotificationProvider";
 import { MessageCircleQuestion } from "lucide-react";
 import RequestFormDrawer from "@/features/user/requests/components/RequestFormDrawer";
+import { getMyProfile } from "@/features/user/profile/services/profile.service";
+import { resolveImageUrl } from "@/shared/utils/imageUrl";
 // import WalletBadge from "@/features/wallet/components/WalletBadge";
 
 function NotificationsPanel({
@@ -173,6 +175,8 @@ export default function Topbar() {
 
   const dropdownRef = useRef<HTMLDivElement>(null);
   const [requestOpen, setRequestOpen] = useState(false);
+  const [profilePhoto, setProfilePhoto] = useState<string>("");
+  const [avatarError, setAvatarError] = useState(false);
   const sdk = useDescope();
   const router = useRouter();
   const pathname = usePathname();
@@ -212,6 +216,42 @@ export default function Topbar() {
       .then(json => setAllNotifications(json.data ?? []))
       .catch(() => setAllNotifications([]))
   }, [])
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      setProfilePhoto("");
+      setAvatarError(false);
+      return;
+    }
+
+    let active = true;
+    getMyProfile()
+      .then((res) => {
+        if (active && res.success && res.data?.profilePhoto) {
+          setProfilePhoto(res.data.profilePhoto);
+          setAvatarError(false);
+        }
+      })
+      .catch(() => {
+        // User may not have created a profile yet; fall back to initials
+      });
+
+    const handleProfileUpdated = (event: Event) => {
+      const updated = (event as CustomEvent<{ profilePhoto?: string }>).detail;
+      if (updated && "profilePhoto" in updated) {
+        setProfilePhoto(updated.profilePhoto || "");
+        setAvatarError(false);
+      }
+    };
+
+    window.addEventListener("emple:profile-updated", handleProfileUpdated);
+    return () => {
+      active = false;
+      window.removeEventListener("emple:profile-updated", handleProfileUpdated);
+    };
+  }, [isAuthenticated]);
+
+  const resolvedProfilePhoto = resolveImageUrl(profilePhoto);
 
   const handleLogout = async () => {
     await sdk.logout();
@@ -350,10 +390,10 @@ export default function Topbar() {
 
           {/* Avatar Dropdown */}
           {isAuthenticated ? (
-            <div className="relative" ref={dropdownRef}>
+            <div className="relative shrink-0" ref={dropdownRef}>
               <div
                 onClick={() => setDropdownOpen((prev) => !prev)}
-                className="w-10 h-10 flex items-center justify-center rounded-full font-bold text-sm text-white cursor-pointer
+                className="w-10 h-10 aspect-square shrink-0 flex items-center justify-center rounded-full overflow-hidden font-bold text-sm text-white cursor-pointer
                 border border-[var(--border)]
                 shadow-[0_2px_8px_rgba(241,90,34,0.3)]
                 hover:scale-110 hover:shadow-[0_4px_14px_rgba(241,90,34,0.45)]
@@ -362,7 +402,17 @@ export default function Topbar() {
                   background: "linear-gradient(135deg, #f15a22, #6c63ff)",
                 }}
               >
-                {!isUserLoading && initials}
+                {resolvedProfilePhoto && !avatarError ? (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img
+                    src={resolvedProfilePhoto}
+                    alt={displayName}
+                    onError={() => setAvatarError(true)}
+                    className="w-full h-full aspect-square rounded-full object-cover object-center"
+                  />
+                ) : (
+                  !isUserLoading && initials
+                )}
               </div>
 
               {dropdownOpen && (

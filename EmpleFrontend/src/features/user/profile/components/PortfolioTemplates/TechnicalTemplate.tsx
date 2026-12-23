@@ -2,12 +2,14 @@
 
 import React, { useEffect, useState, useMemo } from 'react';
 import { UserProfile } from '../../types';
+import { getResumeDownloadHref } from '../../utils/resume';
 
 interface TechnicalTemplateProps {
   profile: UserProfile;
 }
 
 export function TechnicalTemplate({ profile }: TechnicalTemplateProps) {
+  const resumeHref = getResumeDownloadHref(profile);
   const {
     personalInfo,
     about,
@@ -603,8 +605,8 @@ export function TechnicalTemplate({ profile }: TechnicalTemplateProps) {
                   &gt; github: @{socialLinks.github.split('/').pop() || 'profile'}
                 </a>
               )}
-              {profile.resumeUrl && (
-                <a href={profile.resumeUrl} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent)' }}>
+              {resumeHref && (
+                <a href={resumeHref} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent)' }}>
                   &gt; resume: download_pdf
                 </a>
               )}

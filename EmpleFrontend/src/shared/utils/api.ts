@@ -30,11 +30,23 @@ export const parseJsonResponse = async <T>(res: Response): Promise<T> => {
 
     // Extract exact message from backend validation or general error
     let errorMsg = data?.message || data?.error
-    if (!errorMsg && Array.isArray(data?.errors) && data.errors.length > 0) {
-      errorMsg = data.errors.map((e: { msg?: string; message?: string }) => e.msg || e.message).filter(Boolean).join(', ')
+    const fieldErrors: { path: string; msg: string }[] = Array.isArray(data?.errors)
+      ? data.errors.map((e: { path?: string; param?: string; msg?: string; message?: string }) => ({
+          path: e.path || e.param || '',
+          msg: e.msg || e.message || 'Invalid value',
+        }))
+      : []
+    if (!errorMsg && fieldErrors.length > 0) {
+      errorMsg = fieldErrors.map((e) => (e.path ? `${e.path}: ${e.msg}` : e.msg)).join('; ')
     }
 
-    throw new Error(errorMsg || `Request failed with status ${res.status}`)
+    const apiError = new Error(errorMsg || `Request failed with status ${res.status}`) as Error & {
+      status?: number
+      fieldErrors?: { path: string; msg: string }[]
+    }
+    apiError.status = res.status
+    apiError.fieldErrors = fieldErrors
+    throw apiError
   }
 
   return data

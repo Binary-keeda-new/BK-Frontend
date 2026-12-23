@@ -1,13 +1,16 @@
 'use client';
 
 import React, { useEffect, useState, useMemo } from 'react';
+import { resolveImageUrl } from '@/shared/utils/imageUrl';
 import { UserProfile } from '../../types';
+import { getResumeDownloadHref } from '../../utils/resume';
 
 interface GamingTemplateProps {
   profile: UserProfile;
 }
 
 export function GamingTemplate({ profile }: GamingTemplateProps) {
+  const resumeHref = getResumeDownloadHref(profile);
   const {
     personalInfo,
     about,
@@ -22,6 +25,11 @@ export function GamingTemplate({ profile }: GamingTemplateProps) {
   const [theme, setTheme] = useState<'dark' | 'light'>('dark');
   const [gems, setGems] = useState(0);
   const [score, setScore] = useState(0);
+  const [photoError, setPhotoError] = useState(false);
+  const resolvedPhotoUrl = resolveImageUrl(profile.profilePhoto);
+  useEffect(() => {
+    setPhotoError(false);
+  }, [profile.profilePhoto]);
   const [trophyOpen, setTrophyOpen] = useState(false);
   const [contactOpen, setContactOpen] = useState(false);
   const [isJumping, setIsJumping] = useState(false);
@@ -575,6 +583,8 @@ export function GamingTemplate({ profile }: GamingTemplateProps) {
           width: 100%;
           height: 100%;
           object-fit: cover;
+          object-position: center;
+          display: block;
         }
         #tpl-gaming .game-title {
           font-family: var(--px, monospace);
@@ -715,8 +725,8 @@ export function GamingTemplate({ profile }: GamingTemplateProps) {
           <div className="p1-card">
             <div className="p1-tag">PLAYER 1: ACTIVE</div>
             <div className="p1-img">
-              {profile.profilePhoto ? (
-                <img src={profile.profilePhoto} alt={fullName} />
+              {resolvedPhotoUrl && !photoError ? (
+                <img src={resolvedPhotoUrl} alt={fullName} onError={() => setPhotoError(true)} />
               ) : (
                 <div
                   style={{
@@ -753,9 +763,9 @@ export function GamingTemplate({ profile }: GamingTemplateProps) {
             <button onClick={() => setContactOpen(true)} className="pixel-btn">
               START QUEST
             </button>
-            {profile.resumeUrl && (
+            {resumeHref && (
               <a
-                href={profile.resumeUrl}
+                href={resumeHref}
                 target="_blank"
                 rel="noreferrer"
                 className="pixel-btn"

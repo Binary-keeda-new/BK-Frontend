@@ -97,6 +97,10 @@ export interface UserProfile {
   achievements?: Achievement[];
   socialLinks?: SocialLinks;
   resumeUrl?: string;
+  /** Owner's consent for visitors to download the resume (private by default). */
+  resumePublic?: boolean;
+  /** Set by the public API: true only when published, opted in and a resume exists. resumeUrl is not sent publicly. */
+  resumeAvailable?: boolean;
   profilePhoto?: string;
   isPublished?: boolean;
   createdAt?: string;

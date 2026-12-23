@@ -7,6 +7,15 @@ export interface ValidationResult {
   completionPercentage: number;
 }
 
+// Mirrors the backend's express-validator isURL / isEmail checks so the UI
+// never reports a profile as ready when the API would reject it.
+const URL_RE = /^(https?:\/\/)?([a-z0-9-]+\.)+[a-z]{2,}(:\d+)?([/?#]\S*)?$/i;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+export const isValidUrl = (v?: string | null) => !v || !v.trim() || URL_RE.test(v.trim());
+export const isValidEmail = (v?: string | null) => !v || !v.trim() || EMAIL_RE.test(v.trim());
+
+export const SOCIAL_KEYS = ['github', 'linkedin', 'leetcode', 'codeforces', 'hackerrank', 'kaggle', 'twitter', 'youtube'] as const;
+
 export function validateProfile(profile: Partial<UserProfile>): ValidationResult {
   const missingSections: string[] = [];
   const missingFieldsMap: Record<string, string[]> = {};
@@ -16,7 +25,8 @@ export function validateProfile(profile: Partial<UserProfile>): ValidationResult
   // 1. Personal Info: Full Name, Email are required. Username auto-fallback if needed.
   const personalMissing = [];
   if (!profile.personalInfo?.fullName?.trim()) personalMissing.push('fullName');
-  if (!profile.personalInfo?.email?.trim()) personalMissing.push('email');
+  if (!profile.personalInfo?.email?.trim() || !isValidEmail(profile.personalInfo.email)) personalMissing.push('email');
+  if (!isValidUrl(profile.personalInfo?.website)) personalMissing.push('website');
 
   if (personalMissing.length > 0) {
     missingSections.push('personal');
@@ -73,8 +83,11 @@ export function validateProfile(profile: Partial<UserProfile>): ValidationResult
 
   // 8. Social Links: GitHub and LinkedIn required
   const socialMissing: string[] = [];
-  if (!profile.socialLinks?.github?.trim()) socialMissing.push('github');
-  if (!profile.socialLinks?.linkedin?.trim()) socialMissing.push('linkedin');
+  for (const key of SOCIAL_KEYS) {
+    const v = (profile.socialLinks as Record<string, string | undefined> | undefined)?.[key];
+    const required = key === 'github' || key === 'linkedin';
+    if ((required && !v?.trim()) || !isValidUrl(v)) socialMissing.push(key);
+  }
 
   if (socialMissing.length > 0) {
     missingSections.push('social');

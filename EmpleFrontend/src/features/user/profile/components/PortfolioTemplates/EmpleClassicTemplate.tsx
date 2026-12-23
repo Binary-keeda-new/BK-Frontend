@@ -1,13 +1,16 @@
 'use client';
 
 import React, { useEffect, useState, useMemo } from 'react';
+import { resolveImageUrl } from '@/shared/utils/imageUrl';
 import { UserProfile } from '../../types';
+import { getResumeDownloadHref } from '../../utils/resume';
 
 interface EmpleClassicTemplateProps {
   profile: UserProfile;
 }
 
 export function EmpleClassicTemplate({ profile }: EmpleClassicTemplateProps) {
+  const resumeHref = getResumeDownloadHref(profile);
   const {
     personalInfo,
     about,
@@ -22,6 +25,11 @@ export function EmpleClassicTemplate({ profile }: EmpleClassicTemplateProps) {
   const [theme, setTheme] = useState<'dark' | 'light'>('dark');
   const [navOpen, setNavOpen] = useState(false);
   const [contactOpen, setContactOpen] = useState(false);
+  const [photoError, setPhotoError] = useState(false);
+  const resolvedPhotoUrl = resolveImageUrl(profile.profilePhoto);
+  useEffect(() => {
+    setPhotoError(false);
+  }, [profile.profilePhoto]);
 
   useEffect(() => {
     let t: string | null = null;
@@ -321,8 +329,10 @@ export function EmpleClassicTemplate({ profile }: EmpleClassicTemplateProps) {
         }
         #tpl-emple-classic .hero-avatar {
           position: relative;
-          width: 260px;
-          height: 260px;
+          width: min(260px, 100%);
+          aspect-ratio: 1 / 1;
+          flex-shrink: 0;
+          overflow: hidden;
           margin: 0 auto;
           border-radius: 50%;
           border: 3px solid var(--orange, #f15a22);
@@ -333,8 +343,11 @@ export function EmpleClassicTemplate({ profile }: EmpleClassicTemplateProps) {
         #tpl-emple-classic .hero-avatar img {
           width: 100%;
           height: 100%;
+          aspect-ratio: 1 / 1;
           object-fit: cover;
+          object-position: center;
           border-radius: 50%;
+          display: block;
         }
         #tpl-emple-classic .section {
           padding: 70px 24px;
@@ -460,9 +473,9 @@ export function EmpleClassicTemplate({ profile }: EmpleClassicTemplateProps) {
             >
               Get In Touch
             </button>
-            {profile.resumeUrl && (
+            {resumeHref && (
               <a
-                href={profile.resumeUrl}
+                href={resumeHref}
                 target="_blank"
                 rel="noreferrer"
                 style={{
@@ -484,8 +497,8 @@ export function EmpleClassicTemplate({ profile }: EmpleClassicTemplateProps) {
 
         <div>
           <div className="hero-avatar">
-            {profile.profilePhoto ? (
-              <img src={profile.profilePhoto} alt={fullName} />
+            {resolvedPhotoUrl && !photoError ? (
+              <img src={resolvedPhotoUrl} alt={fullName} onError={() => setPhotoError(true)} />
             ) : (
               <div
                 style={{

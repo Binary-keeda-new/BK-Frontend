@@ -180,14 +180,14 @@ export function SocialLinksForm({ data, onChange, errors = [], autoFocusField }:
     }
   }, [autoFocusField]);
 
-  const hasError = (errors.includes('github') || errors.includes('linkedin'));
+  const hasError = platforms.some(pl => errors.includes(pl));
 
   return (
     <div ref={containerRef} className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-500">
       <h2 className="text-2xl font-bold pb-4 border-b" style={{ color: 'var(--text)', borderColor: 'var(--border)' }}>Social Links <span style={{ color: 'var(--orange)' }}>*</span></h2>
       <p className="text-sm" style={{ color: 'var(--muted2)' }}>GitHub and LinkedIn are required.</p>
 
-      <ErrorMsg show={hasError} text="GitHub and LinkedIn URLs are required." />
+      <ErrorMsg show={hasError} text="GitHub and LinkedIn are required; every filled link must be a valid URL (e.g. https://github.com/you)." />
 
       <div className={`grid grid-cols-1 md:grid-cols-2 gap-6 p-4 rounded-xl ${hasError ? 'border-2 border-red-500 bg-red-500/5' : ''}`}>
         {platforms.map(platform => (
@@ -196,7 +196,7 @@ export function SocialLinksForm({ data, onChange, errors = [], autoFocusField }:
               {platform}
               {mandatoryPlatforms.includes(platform) && <span style={{ color: 'var(--orange)' }}> *</span>}
             </label>
-            <input type="url" name={platform} value={(data as any)[platform] || ''} onChange={handleChange} className={inputClass} style={{ ...inputStyle, borderColor: (hasError && mandatoryPlatforms.includes(platform)) ? 'red' : 'var(--border)' }} placeholder={`https://${platform}.com/...`} />
+            <input type="url" name={platform} value={(data as any)[platform] || ''} onChange={handleChange} className={inputClass} style={{ ...inputStyle, borderColor: errors.includes(platform) ? 'red' : 'var(--border)' }} placeholder={`https://${platform}.com/...`} />
           </div>
         ))}
       </div>
