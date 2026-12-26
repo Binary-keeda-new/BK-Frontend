@@ -23,6 +23,36 @@ function getPasswordStrength(pwd: string): { level: number; label: string; color
   return { level: 4, label: 'Strong 💪', color: 'strong' }
 }
 
+function validateDescopePasswordPolicy(pwd: string): string | null {
+  if (pwd.length < 8) return 'Password must be at least 8 characters.'
+  if (!/[a-z]/.test(pwd)) return 'Password must contain at least one lowercase letter.'
+  if (!/[A-Z]/.test(pwd)) return 'Password must contain at least one uppercase letter.'
+  if (!/[0-9]/.test(pwd)) return 'Password must contain at least one number.'
+  if (!/[^A-Za-z0-9]/.test(pwd)) return 'Password must contain at least one special character.'
+  return null
+}
+
+function extractSafeDescopeError(resp: any) {
+  const err = resp?.error
+  const status =
+    typeof resp?.code === 'number'
+      ? resp.code
+      : typeof resp?.response?.status === 'number'
+      ? resp.response.status
+      : null
+  const errorCode = err?.errorCode || resp?.errorCode || null
+  const errorDescription = err?.errorDescription || resp?.errorDescription || null
+  const errorMessage =
+    err?.errorMessage ||
+    resp?.errorMessage ||
+    err?.message ||
+    errorDescription ||
+    null
+  const retryAfter = typeof err?.retryAfter === 'number' ? err.retryAfter : null
+
+  return { status, errorCode, errorDescription, errorMessage, retryAfter }
+}
+
 export default function SignupPage() {
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirm, setShowConfirm] = useState(false)
@@ -111,14 +141,7 @@ export default function SignupPage() {
         sessionStorage.setItem('auth_redirect', redirectParam)
       }
 
-      const origin =
-        typeof window !== 'undefined' &&
-        (window.location.hostname === 'localhost' ||
-          window.location.hostname === '127.0.0.1' ||
-          window.location.hostname === '0.0.0.0' ||
-          window.location.hostname === '::1')
-          ? 'http://localhost:3000'
-          : window.location.origin
+      const origin = typeof window !== 'undefined' ? window.location.origin : ''
       const redirectUrl = `${origin}/auth/callback`
       const result = await sdk.oauth.start(provider, redirectUrl)
 
@@ -139,7 +162,9 @@ export default function SignupPage() {
     setError('')
     setPasswordError('')
 
-    if (!form.name || !form.email || !form.password || !form.confirm) {
+    const normalizedEmail = form.email.trim().toLowerCase()
+
+    if (!form.name || !normalizedEmail || !form.password || !form.confirm) {
       setError('Please fill in all required fields.')
       return
     }
@@ -151,37 +176,89 @@ export default function SignupPage() {
       setError('Please accept the Terms of Service to continue.')
       return
     }
-    if (strength.level < 2) {
-      setError('Please choose a stronger password.')
+    const policyError = validateDescopePasswordPolicy(form.password)
+    if (policyError) {
+      setPasswordError(policyError)
       return
     }
 
     setLoading(true)
 
     try {
-      const resp = await sdk.password.signUp(form.email, form.password, {
-        name: form.name,
-        email: form.email,
+      // Pre-check existing account by email to avoid orphaned Descope identities
+      // for cross-provider signups.
+      try {
+        const checkRes = await fetch(
+          `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/check-auth-provider?email=${encodeURIComponent(normalizedEmail)}`
+        )
+        if (checkRes.ok) {
+          const checkData = await checkRes.json().catch(() => ({}))
+          if (checkData?.exists) {
+            if (checkData.authProvider && checkData.authProvider !== 'password') {
+              const providerLabel =
+                checkData.authProvider === 'github'
+                  ? 'GitHub'
+                  : checkData.authProvider.charAt(0).toUpperCase() + checkData.authProvider.slice(1)
+              setError(`An account with this email already exists. Please sign in with ${providerLabel}.`)
+              return
+            }
+            const loginTarget = redirectParam ? `/auth/login?redirect=${encodeURIComponent(redirectParam)}` : '/auth/login'
+            setError('You already have an account! Redirecting to login...')
+            setTimeout(() => router.replace(loginTarget), 2000)
+            return
+          }
+        }
+      } catch {
+        // Proceed and let backend /sync enforce uniqueness authoritatively
+      }
+
+      const resp = await sdk.password.signUp(normalizedEmail, form.password, {
+        name: form.name.trim(),
+        email: normalizedEmail,
       })
 
       if (!resp?.ok) {
-        console.error('Descope Error:', resp)
-        const errorCode = resp.error?.errorCode || (resp as any)?.errorCode
-        const errorMessage =
-          resp.error?.errorMessage ||
-          resp.error?.errorDescription ||
-          (resp as any)?.errorMessage ||
-          (resp as any)?.errorDescription ||
-          (resp.error as any)?.message
+        const { status, errorCode, errorDescription, errorMessage, retryAfter } = extractSafeDescopeError(resp)
+        console.warn('Descope signup failed:', {
+          status,
+          errorCode,
+          errorDescription,
+          errorMessage,
+          ...(retryAfter ? { retryAfter } : {}),
+        })
 
-        if (errorCode === 'E062107' || errorMessage?.toLowerCase().includes('already exists')) {
-          const loginTarget = redirectParam ? `/auth/login?redirect=${encodeURIComponent(redirectParam)}` : '/auth/login'
-          setError('You already have an account! Redirecting to login...')
-          setTimeout(() => router.replace(loginTarget), 2000)
-        } else if (errorCode === 'E062904' || errorMessage?.toLowerCase().includes('policy') || errorMessage?.toLowerCase().includes('password')) {
-          setPasswordError(errorMessage || 'Password does not meet requirements.')
+        const lowerMessage = (errorMessage || '').toLowerCase()
+        const lowerDesc = (errorDescription || '').toLowerCase()
+
+        if (
+          errorCode === 'E062107' ||
+          lowerMessage.includes('already exists') ||
+          lowerDesc.includes('already exists')
+        ) {
+          // Do NOT blindly bounce to /auth/login (avoids signup <-> login loop when an email
+          // exists in Descope without a corresponding MongoDB record).
+          setError(
+            'An account with this email already exists in our authentication provider. Please sign in with your existing method or use Forgot Password.'
+          )
+        } else if (
+          errorCode === 'E062904' ||
+          lowerMessage.includes('policy') ||
+          lowerMessage.includes('password')
+        ) {
+          setPasswordError(errorMessage || 'Password does not meet requirements (8+ chars, upper, lower, number, special char).')
+        } else if (status === 429) {
+          setError(
+            retryAfter
+              ? `Too many signup attempts. Please wait ${retryAfter} seconds and try again.`
+              : 'Too many signup attempts. Please wait a moment and try again.'
+          )
         } else {
-          setError(errorMessage || 'Signup failed. Please try again.')
+          const detail = errorCode || (status ? `HTTP ${status}` : '')
+          setError(
+            errorMessage
+              ? `${errorMessage}${detail ? ` (${detail})` : ''}`
+              : `Signup failed${detail ? ` (${detail})` : ''}. Please try again.`
+          )
         }
         return
       }
@@ -192,7 +269,7 @@ export default function SignupPage() {
         return
       }
 
-      // Step 2: Sync user to MongoDB as an unverified manual signup
+      // Step 2: Sync user to MongoDB (canonical creation: user + wallet + 50-coin bonus)
       const syncRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/sync`, {
         method: 'POST',
         headers: {
@@ -208,46 +285,78 @@ export default function SignupPage() {
         }),
       })
 
-      if (!syncRes.ok) {
-        const syncText = await syncRes.text()
-        console.error('Sync failed:', syncRes.status, syncText)
-      } else {
-        const syncData = await syncRes.json()
-        if (syncData.isNewUser) {
-          localStorage.setItem('show_signup_bonus', 'true')
-        }
+      if (syncRes.status === 409) {
+        const body = await syncRes.json().catch(() => ({}))
+        await sdk.logout().catch(() => {})
+        const rawProvider = body?.authProvider || ''
+        const providerLabel =
+          rawProvider === 'github'
+            ? 'GitHub'
+            : rawProvider === 'password'
+            ? 'email and password'
+            : rawProvider
+            ? rawProvider.charAt(0).toUpperCase() + rawProvider.slice(1)
+            : 'your original sign-in method'
+        setError(`An account with this email already exists. Please sign in with ${providerLabel}.`)
+        return
       }
 
-      // Step 3: Send verification email
+      if (!syncRes.ok) {
+        const syncText = await syncRes.text().catch(() => '')
+        console.error('Sync failed:', syncRes.status, syncText)
+        await sdk.logout().catch(() => {})
+        setError('Account creation could not be completed. Please try again.')
+        return
+      }
+
+      const syncData = await syncRes.json()
+      if (syncData.isNewUser) {
+        localStorage.setItem('show_signup_bonus', 'true')
+      }
+
+      // Step 3: Send verification email (normalized email)
       const verifyRes = await fetch(
         `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/send-verification`,
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email: form.email }),
+          body: JSON.stringify({ email: normalizedEmail }),
         }
       )
 
       if (!verifyRes.ok) {
-        const verifyData = await verifyRes.json()
+        const verifyData = await verifyRes.json().catch(() => ({}))
         console.error('Verification email error:', verifyData)
       }
 
-      router.replace(`/auth/check-email?email=${encodeURIComponent(form.email)}`)
-    } catch (err: unknown) {
-      console.error('Signup error:', err)
-      const typedErr = err as { error?: { errorCode?: string; errorMessage?: string }; message?: string }
+      // Clear Descope session so unverified Form users cannot access protected routes
+      localStorage.removeItem('token')
+      localStorage.removeItem('role')
+      localStorage.removeItem('sessionExpiry')
+      document.cookie = 'app_role=; path=/; max-age=0; SameSite=Lax'
+      await sdk.logout().catch(() => {})
 
-      if (typedErr?.error?.errorCode === 'E062107') {
-        const loginTarget = redirectParam ? `/auth/login?redirect=${encodeURIComponent(redirectParam)}` : '/auth/login'
-        setError('You already have an account! Redirecting to login...')
-        setTimeout(() => router.replace(loginTarget), 2000)
-      } else if (typedErr?.error?.errorCode === 'E062904') {
-        setPasswordError(typedErr.error.errorMessage || 'Invalid password.')
-      } else if (typedErr?.error?.errorMessage) {
-        setError(typedErr.error.errorMessage)
-      } else if (typedErr?.message) {
-        setError(typedErr.message)
+      router.replace(`/auth/check-email?email=${encodeURIComponent(normalizedEmail)}`)
+    } catch (err: unknown) {
+      const typedErr = err as { error?: { errorCode?: string; errorMessage?: string; errorDescription?: string }; message?: string; name?: string }
+      const errCode = typedErr?.error?.errorCode || null
+      const errDesc = typedErr?.error?.errorDescription || null
+      const errMsg = typedErr?.error?.errorMessage || typedErr?.message || null
+      console.warn('Signup error:', {
+        name: typedErr?.name || 'Error',
+        errorCode: errCode,
+        errorDescription: errDesc,
+        message: errMsg,
+      })
+
+      if (errCode === 'E062107') {
+        setError(
+          'An account with this email already exists in our authentication provider. Please sign in with your existing method or use Forgot Password.'
+        )
+      } else if (errCode === 'E062904') {
+        setPasswordError(errMsg || 'Invalid password.')
+      } else if (errMsg) {
+        setError(errCode ? `${errMsg} (${errCode})` : errMsg)
       } else {
         setError('Something went wrong. Please try again.')
       }

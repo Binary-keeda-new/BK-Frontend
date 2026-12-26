@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useDescope } from '@descope/nextjs-sdk/client'
@@ -9,6 +9,21 @@ import '@/features/auth/auth.css'
 import { Eye, EyeOff } from 'lucide-react'
 import { getDeviceId, getDeviceLabel } from '@/shared/utils/deviceId'
 
+const formatProviderName = (provider?: string | null) => {
+  switch ((provider || '').toLowerCase()) {
+    case 'google':
+      return 'Google'
+    case 'microsoft':
+      return 'Microsoft'
+    case 'github':
+      return 'GitHub'
+    case 'password':
+      return 'email and password'
+    default:
+      return provider || 'your original sign-in method'
+  }
+}
+
 export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false)
   const [email, setEmail] = useState('')
@@ -16,11 +31,39 @@ export default function LoginPage() {
   const [remember, setRemember] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
   const [acceptCookies, setAcceptCookies] = useState(false)
 
   const router = useRouter()
   const searchParams = useSearchParams()
   const sdk = useDescope()
+
+  useEffect(() => {
+    const errParam = searchParams.get('error')
+    const providerParam = searchParams.get('provider')
+    const verifiedParam = searchParams.get('verified')
+
+    if (verifiedParam === '1') {
+      setNotice('Email verified! You can now sign in to your account.')
+      return
+    }
+
+    if (!errParam) return
+
+    if (errParam === 'email_in_use') {
+      setError(
+        `An account with this email already exists. Please sign in with ${formatProviderName(providerParam)}.`
+      )
+    } else if (errParam === 'email_not_verified') {
+      setError('Please verify your email address before accessing your account.')
+    } else if (errParam === 'exchange_failed' || errParam === 'missing_code' || errParam === 'no_token') {
+      setError('Social sign-in could not be completed. Please try again.')
+    } else if (errParam === 'sync_failed') {
+      setError('Sign-in succeeded, but we could not sync your account. Please try again.')
+    } else if (errParam === 'failed') {
+      setError('Authentication failed. Please try again.')
+    }
+  }, [searchParams])
 
   const handleSocialLogin = async (provider: 'google' | 'github' | 'microsoft') => {
     try {
@@ -31,14 +74,7 @@ export default function LoginPage() {
         sessionStorage.setItem('auth_redirect', redirectParam)
       }
 
-      const origin =
-        typeof window !== 'undefined' &&
-        (window.location.hostname === 'localhost' ||
-          window.location.hostname === '127.0.0.1' ||
-          window.location.hostname === '0.0.0.0' ||
-          window.location.hostname === '::1')
-          ? 'http://localhost:3000'
-          : window.location.origin
+      const origin = typeof window !== 'undefined' ? window.location.origin : ''
       const redirectUrl = `${origin}/auth/callback`
       const result = await sdk.oauth.start(provider, redirectUrl)
 
@@ -60,7 +96,9 @@ export default function LoginPage() {
     e.preventDefault()
     setError('')
 
-    if (!email || !password) {
+    const normalizedEmail = email.trim().toLowerCase()
+
+    if (!normalizedEmail || !password) {
       setError('Please fill in all fields.')
       return
     }
@@ -68,21 +106,30 @@ export default function LoginPage() {
     setLoading(true)
 
     try {
-      const resp = await sdk.password.signIn(email, password)
+      const resp = await sdk.password.signIn(normalizedEmail, password)
 
       if (!resp?.ok) {
+        const signInErr = resp?.error as { errorCode?: string; errorDescription?: string; errorMessage?: string; message?: string } | undefined
+        console.warn('Descope sign-in failed:', {
+          status: (resp as { code?: number })?.code ?? null,
+          errorCode: signInErr?.errorCode ?? null,
+          errorDescription: signInErr?.errorDescription ?? null,
+          errorMessage: signInErr?.errorMessage ?? signInErr?.message ?? null,
+        })
+
         try {
           const checkRes = await fetch(
-            `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/check-auth-provider?email=${encodeURIComponent(email)}`
+            `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/check-auth-provider?email=${encodeURIComponent(normalizedEmail)}`
           )
           const checkData = await checkRes.json()
 
           if (!checkData.exists) {
-            setError("You don't have an account. Redirecting to signup...")
-            setTimeout(() => router.replace('/auth/signup'), 2000)
+            setError(
+              "No Emple account was found for this email (or the password is incorrect). If you're new here, please use the Sign Up page. If you previously started signup, try Reset Password."
+            )
           } else if (checkData.authProvider && checkData.authProvider !== 'password') {
             setError(
-              `This account uses ${checkData.authProvider} sign-in. Please continue with ${checkData.authProvider} instead.`
+              `This account uses ${formatProviderName(checkData.authProvider)} sign-in. Please continue with ${formatProviderName(checkData.authProvider)} instead.`
             )
           } else {
             setError('Invalid email or password.')
@@ -132,6 +179,15 @@ export default function LoginPage() {
         }
       }
 
+      if (syncRes.status === 409) {
+        const conflictData = await syncRes.json().catch(() => ({}))
+        await sdk.logout().catch(() => {})
+        setError(
+          `An account with this email already exists. Please sign in with ${formatProviderName(conflictData?.authProvider)}.`
+        )
+        return
+      }
+
       const syncText = await syncRes.text()
       console.log('login sync ->', syncRes.status, syncText)
 
@@ -142,10 +198,21 @@ export default function LoginPage() {
 
       const syncData = JSON.parse(syncText)
       if (syncData.isNewUser) {
-        sessionStorage.setItem('show_signup_bonus', 'true')
+        localStorage.setItem('show_signup_bonus', 'true')
       }
 
       const syncUser = syncData.data?.user || syncData.user || syncData.data
+
+      // Block unverified Form/Password accounts from normal app access
+      if (syncUser?.authProvider === 'password' && syncUser?.isEmailVerified === false) {
+        localStorage.removeItem('token')
+        localStorage.removeItem('role')
+        localStorage.removeItem('sessionExpiry')
+        document.cookie = 'app_role=; path=/; max-age=0; SameSite=Lax'
+        await sdk.logout().catch(() => {})
+        router.replace(`/auth/check-email?email=${encodeURIComponent(normalizedEmail)}`)
+        return
+      }
       let detectedRole = syncUser?.role
 
       if (!detectedRole) {
@@ -210,6 +277,12 @@ export default function LoginPage() {
             </h1>
             <p className="auth-subtitle">Sign in to continue your placement journey</p>
           </div>
+
+          {notice && (
+            <div className="auth-alert" style={{ marginBottom: 20 }}>
+              <span>{notice}</span>
+            </div>
+          )}
 
           {error && (
             <div className="auth-alert error" style={{ marginBottom: 20 }}>

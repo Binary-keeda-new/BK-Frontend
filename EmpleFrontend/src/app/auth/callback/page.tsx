@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useDescope } from '@descope/nextjs-sdk/client';
 import { getSessionToken } from '@descope/web-js-sdk'
 import { getDeviceId, getDeviceLabel } from '@/shared/utils/deviceId'
@@ -8,8 +8,13 @@ import { getDeviceId, getDeviceLabel } from '@/shared/utils/deviceId'
 export default function CallbackPage() {
   const sdk = useDescope()
   const [statusMessage, setStatusMessage] = useState('Signing you in...')
+  const handledRef = useRef(false)
 
   useEffect(() => {
+    // Prevent double execution under React StrictMode or duplicate effect triggers
+    if (handledRef.current) return
+    handledRef.current = true
+
     const handleCallback = async () => {
       try {
         const params = new URLSearchParams(window.location.search)
@@ -32,8 +37,13 @@ export default function CallbackPage() {
           return
         }
 
-        const intent = sessionStorage.getItem('oauth_intent') || 'login'
+        const storedIntent = sessionStorage.getItem('oauth_intent')
+        const intent = storedIntent || 'login'
         const provider = sessionStorage.getItem('oauth_provider') || undefined
+
+        if (!storedIntent) {
+          console.warn('OAuth callback missing oauth_intent in sessionStorage; defaulting to login.')
+        }
 
         const syncRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/sync`, {
           method: 'POST',
@@ -52,6 +62,7 @@ export default function CallbackPage() {
 
         if (syncRes.status === 404) {
           const body = await syncRes.json().catch(() => ({}))
+          console.warn('OAuth /users/sync returned 404:', { code: body?.code || null, intent, provider: provider || null })
           if (body?.code === 'NO_ACCOUNT_FOUND') {
             // Requirement: tell the user, then send them to the signup page
             // to complete signup themselves — no auto-completion.
@@ -66,7 +77,9 @@ export default function CallbackPage() {
 
         if (syncRes.status === 409) {
           const body = await syncRes.json().catch(() => ({}))
+          console.warn('OAuth /users/sync returned 409:', { code: body?.code || null, existingProvider: body?.authProvider || null })
           if (body?.code === 'EMAIL_ALREADY_IN_USE') {
+            await sdk.logout().catch(() => {})
             sessionStorage.removeItem('oauth_intent')
             sessionStorage.removeItem('oauth_provider')
             window.location.replace(`/auth/login?error=email_in_use&provider=${encodeURIComponent(body.authProvider || '')}`)
@@ -74,16 +87,27 @@ export default function CallbackPage() {
           }
         }
         if (!syncRes.ok) {
+          const errBody = await syncRes.json().catch(() => ({}))
+          console.warn('OAuth /users/sync failed:', { status: syncRes.status, code: errBody?.code || null, message: errBody?.message || null })
           window.location.replace('/auth/login?error=sync_failed')
           return
         }
 
         const syncData = await syncRes.json().catch(() => ({}))
+        const syncUser = syncData?.data?.user || syncData?.user || syncData?.data
+
+        if (syncUser?.authProvider === 'password' && syncUser?.isEmailVerified === false) {
+          await sdk.logout().catch(() => {})
+          sessionStorage.removeItem('oauth_intent')
+          sessionStorage.removeItem('oauth_provider')
+          window.location.replace(`/auth/check-email?email=${encodeURIComponent(syncUser?.email || '')}`)
+          return
+        }
+
         if (syncData?.isNewUser) {
           localStorage.setItem('show_signup_bonus', 'true')
         }
 
-        const syncUser = syncData?.data?.user || syncData?.user || syncData?.data
         let detectedRole = syncUser?.role
 
         try {
@@ -115,6 +139,7 @@ export default function CallbackPage() {
         }`
 
         sessionStorage.removeItem('oauth_intent')
+        sessionStorage.removeItem('oauth_provider')
         const authRedirect = sessionStorage.getItem('auth_redirect')
         sessionStorage.removeItem('auth_redirect')
 

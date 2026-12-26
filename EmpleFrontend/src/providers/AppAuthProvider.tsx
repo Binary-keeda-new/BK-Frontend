@@ -10,6 +10,7 @@ import {
 import { getCurrentUser } from '@/shared/services/auth.service'
 import { CurrentUser } from '@/shared/types/auth.types'
 import { useSession } from "@descope/nextjs-sdk/client";
+import { usePathname } from 'next/navigation'
 
 type AuthContextType = {
   user: CurrentUser | null
@@ -27,6 +28,8 @@ const AuthContext = createContext<AuthContextType>({
 
 export function AppAuthProvider({ children }: { children: React.ReactNode }) {
   const { sessionToken, isSessionLoading } = useSession();
+  const pathname = usePathname()
+  const isAuthRoute = pathname?.startsWith('/auth') ?? false
   const [user, setUser] = useState<CurrentUser | null>(null)
   const [loading, setLoading] = useState(true)
 
@@ -64,6 +67,14 @@ export function AppAuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (isSessionLoading) return;
 
+    // Defer /api/v1/users/me while on /auth/* routes (especially /auth/callback)
+    // so OAuth /users/sync always creates the MongoDB user, wallet, and +50 bonus
+    // BEFORE any protected user/profile request runs.
+    if (isAuthRoute) {
+      setLoading(false);
+      return;
+    }
+
     const token =
       sessionToken ||
       (typeof window !== 'undefined' ? localStorage.getItem('token') : null);
@@ -84,7 +95,7 @@ export function AppAuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     refreshUser(token).finally(() => setLoading(false));
-  }, [sessionToken, isSessionLoading]);
+  }, [sessionToken, isSessionLoading, isAuthRoute]);
 
   return (
     <AuthContext.Provider

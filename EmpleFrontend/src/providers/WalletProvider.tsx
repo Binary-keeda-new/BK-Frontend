@@ -3,6 +3,7 @@
 import React, { createContext, useContext, useEffect, useState, useCallback, ReactNode } from "react";
 import { fetchWalletBalance, fetchWalletConfig, WalletStats, fetchUnseenRewards, acknowledgeTransaction } from "@/features/wallet/api/wallet.api";
 import { useSession } from "@descope/nextjs-sdk/client";
+import { usePathname } from "next/navigation";
 import PurchaseDialog from "@/features/wallet/components/PurchaseDialog";
 import { useNotification } from "@/providers/NotificationProvider";
 
@@ -27,6 +28,8 @@ const WalletContext = createContext<WalletContextType | undefined>(undefined);
 
 export const WalletProvider = ({ children }: { children: ReactNode }) => {
   const { isAuthenticated, isSessionLoading } = useSession();
+  const pathname = usePathname();
+  const isAuthRoute = pathname?.startsWith("/auth") ?? false;
   const [stats, setStats] = useState<WalletStats>(defaultStats);
   const [config, setConfig] = useState<any>(null);
   const [loading, setLoading] = useState<boolean>(true);
@@ -96,7 +99,7 @@ export const WalletProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     if (isSessionLoading) return;
 
-    if (isAuthenticated) {
+    if (isAuthenticated && !isAuthRoute) {
       refreshWallet();
 
       if (typeof window !== "undefined" && localStorage.getItem("show_signup_bonus") === "true") {
@@ -105,12 +108,14 @@ export const WalletProvider = ({ children }: { children: ReactNode }) => {
           notifyReward("Signup Bonus", "Welcome to Emple! Your signup bonus has been added.", 50);
         }, 500);
       }
-    } else {
+    } else if (!isAuthenticated) {
       setStats(defaultStats);
       setConfig(null);
       setLoading(false);
+    } else {
+      setLoading(false);
     }
-  }, [isAuthenticated, isSessionLoading, refreshWallet, notifyReward]);
+  }, [isAuthenticated, isSessionLoading, isAuthRoute, refreshWallet, notifyReward]);
 
   return (
     <WalletContext.Provider value={{ ...stats, config, loading, error, refreshWallet, isPurchaseModalOpen, openPurchaseModal, closePurchaseModal }}>

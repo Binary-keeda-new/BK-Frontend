@@ -31,19 +31,10 @@ export default function VerifyEmailPage() {
         const data = await res.json()
 
         if (res.ok && data.success) {
-          // Set 3 day session after email verification
-          const expiry = Date.now() + 3 * 24 * 60 * 60 * 1000
-          localStorage.setItem('sessionExpiry', expiry.toString())
-
           setStatus('success')
-          const authRedirect = sessionStorage.getItem('auth_redirect')
           sessionStorage.removeItem('auth_redirect')
           setTimeout(() => {
-            if (authRedirect && authRedirect.startsWith('/') && !authRedirect.startsWith('//')) {
-              router.replace(authRedirect)
-            } else {
-              router.replace('/user/dashboard')
-            }
+            router.replace('/auth/login?verified=1')
           }, 2000)
         } else {
           setError(data.message || 'Verification failed. The link may have expired.')
@@ -92,7 +83,7 @@ export default function VerifyEmailPage() {
                 </svg>
               </div>
               <h1 className="auth-title">Email <em>verified!</em></h1>
-              <p className="auth-subtitle">Your account is verified. Redirecting to dashboard...</p>
+              <p className="auth-subtitle">Your account is verified. Redirecting to sign in...</p>
             </>
           )}
 

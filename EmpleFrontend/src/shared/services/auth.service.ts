@@ -27,7 +27,8 @@ export const getCurrentUser = async (token?: string | null): Promise<CurrentUser
     }
     return user || null
   } catch (err) {
-    console.error('getCurrentUser error:', err)
+    const message = err instanceof Error ? err.message : String(err)
+    console.warn('getCurrentUser skipped/failed:', message)
     return null
   }
 }

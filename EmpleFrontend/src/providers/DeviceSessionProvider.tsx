@@ -42,7 +42,6 @@ export function DeviceSessionProvider({
 
     console.log("========== Socket Init ==========");
     console.log("Token exists:", !!token);
-    console.log("Token:", token); // Temporary, remove after debugging
     console.log("Device ID:", getDeviceId());
     console.log("================================");
     
