@@ -4,12 +4,14 @@ import React, { useEffect, useState } from 'react';
 import { getAdminProfiles, updateAdminProfileStatus, PaginatedProfiles } from '../services/profile.admin.service';
 import { UserProfile } from '../../../user/profile/types';
 import { Search, Eye, Power, PowerOff } from 'lucide-react';
+import { resolveImageUrl } from '@/shared/utils/imageUrl';
 
 export function ProfileManagementTable() {
   const [data, setData] = useState<PaginatedProfiles | null>(null);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
+  const [brokenAvatarIds, setBrokenAvatarIds] = useState<Record<string, boolean>>({});
 
   const fetchProfiles = async () => {
     setLoading(true);
@@ -86,10 +88,22 @@ export function ProfileManagementTable() {
                 <tr key={profile._id} className="border-b border-gray-50 hover:bg-gray-50/50">
                   <td className="p-4">
                     <div className="flex items-center gap-3">
-                      {profile.profilePhoto ? (
-                        <img src={`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}${profile.profilePhoto}`} className="w-10 h-10 rounded-full object-cover" alt="" />
+                      {profile.profilePhoto && !brokenAvatarIds[profile._id || ''] ? (
+                        <div className="w-10 h-10 aspect-square shrink-0 rounded-full overflow-hidden">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={resolveImageUrl(profile.profilePhoto)}
+                            onError={() => {
+                              if (profile._id) {
+                                setBrokenAvatarIds((prev) => ({ ...prev, [profile._id!]: true }));
+                              }
+                            }}
+                            className="w-full h-full aspect-square object-cover object-center"
+                            alt={profile.personalInfo?.fullName || 'User'}
+                          />
+                        </div>
                       ) : (
-                        <div className="w-10 h-10 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-700 font-bold">
+                        <div className="w-10 h-10 aspect-square shrink-0 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-700 font-bold">
                           {profile.personalInfo?.fullName?.charAt(0) || 'U'}
                         </div>
                       )}
