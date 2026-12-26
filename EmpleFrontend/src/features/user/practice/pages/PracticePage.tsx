@@ -65,6 +65,7 @@ export default function PracticeHome() {
                 transition: "all 0.2s ease",
                 position: "relative",
                 overflow: "hidden",
+                height: "100%",
               }}
               onMouseEnter={e => {
                 (e.currentTarget as HTMLElement).style.border = `1px solid ${card.color}`;
