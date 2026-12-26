@@ -6,12 +6,11 @@ import RichQuestionRenderer from '@/shared/components/qbank/RichQuestionRenderer
 import { resolveAssetUrl } from '@/shared/utils/qbank'
 import type { ContentBlock, Problem, Solution } from '@/shared/types/qbank'
 import QuestionCard from '../components/QuestionCard'
-import { changeFilter, droppedFilters, filterHref, isFilterDisabled, readFilters } from './filters'
-import { hierarchyHref } from './hierarchy'
+import { changeFilter, droppedFilters, filterHref, isFilterDisabled, isLanding, legacyHref, readFilters } from './filters'
 import { toSubmission } from './submission'
 import { cardKey, isStale, mergeProblems } from './list'
 import { buildEdit, blockPayload, checkReplacement, initialState } from '@/features/admin/question-bank/library/utils/editPayload'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { AdminProblem } from '@/shared/types/qbank'
 
@@ -185,7 +184,7 @@ describe('filters', () => {
   it('round-trips through the address', () => {
     const href = filterHref({ exam: 'U.P.P.C.S (Pre)', year: '2011' })
     expect(readFilters(new URLSearchParams(href.split('?')[1]))).toEqual({ exam: 'U.P.P.C.S (Pre)', year: '2011' })
-    expect(filterHref({})).toBe('/user/practice/question-bank')
+    expect(filterHref({})).toBe('/user/practice/question-bank?browse=all')
   })
 })
 
@@ -201,8 +200,54 @@ describe('rendering safety and links', () => {
       expect(resolveAssetUrl(url, 'http://api')).toBeNull()
     }
   })
-  it('builds hierarchy routes', () => {
-    expect(hierarchyHref([{ _id: 'c' }, { _id: 's' }])).toBe('/user/practice/question-bank/c/s')
+  it('sends old hierarchy links to the single list with the levels selected', () => {
+    expect(legacyHref({ categoryId: 'c', subcategoryId: 's' })).toBe('/user/practice/question-bank?categoryId=c&subcategoryId=s')
+    expect(legacyHref({ categoryId: 'c', subcategoryId: 's', topicId: 't', subtopicId: 'u' })).toBe(
+      '/user/practice/question-bank?categoryId=c&subcategoryId=s&topicId=t&subtopicId=u'
+    )
+    // Filters already in the query are kept; the path wins for the levels it names.
+    expect(legacyHref({ categoryId: 'c' }, { exam: 'E', year: ['2011'], categoryId: 'x' })).toBe(
+      '/user/practice/question-bank?categoryId=c&exam=E&year=2011'
+    )
+    expect(legacyHref({})).toBe('/user/practice/question-bank?browse=all')
+  })
+  it('redirects every old hierarchy page and keeps no second browsing screen', () => {
+    for (const dir of ['[categoryId]', '[categoryId]/[subcategoryId]', '[categoryId]/[subcategoryId]/[topicId]', '[categoryId]/[subcategoryId]/[topicId]/[subtopicId]']) {
+      expect(source(`app/user/practice/question-bank/${dir}/page.tsx`)).toContain('redirect(legacyHref(')
+    }
+    expect(existsSync(join(process.cwd(), 'src/features/user/practice/question-bank/pages/BrowsePage.tsx'))).toBe(false)
+  })
+  it('shows the landing page only for the bare address', () => {
+    const q = (text: string) => new URLSearchParams(text)
+    expect(isLanding({}, q(''))).toBe(true)
+    expect(isLanding({}, q('browse=all'))).toBe(false)
+    expect(isLanding({ categoryId: 'c' }, q('categoryId=c'))).toBe(false)
+    expect(isLanding(readFilters(q('exam=SSC&year=2011')), q('exam=SSC&year=2011'))).toBe(false)
+    // Reset and the All Questions card stay in the list.
+    expect(filterHref({})).toBe('/user/practice/question-bank?browse=all')
+    expect(filterHref({ categoryId: 'c' })).toBe('/user/practice/question-bank?categoryId=c')
+  })
+  it('has one Practice Questions card with a category dropdown, and a way back, without breadcrumbs', () => {
+    const home = source('features/user/practice/question-bank/pages/QuestionBankHome.tsx')
+    expect(home).toContain('Explore questions, practice concepts and improve your preparation.')
+    expect(home).toContain('<QuestionList')
+    expect(home).toContain('<PracticeCard')
+    expect(home).toContain('Back to Question Bank')
+    expect(home).not.toMatch(/Breadcrumbs/)
+    const cards = source('features/user/practice/question-bank/components/QuizStyle.tsx')
+    expect(cards).toContain('Practice Questions')
+    expect(cards).toContain('Select Category')
+    expect(cards).toContain('All Categories')
+    expect(cards).toContain('Start Practice')
+    expect(cards).toContain('filterHref(chosen ? { categoryId: chosen._id } : {})')
+    expect(cards).not.toContain('CategoryCards')
+    const bar = source('features/user/practice/question-bank/components/FilterBar.tsx')
+    for (const text of ['All Categories', 'All Subcategories', 'All Topics', 'All Subtopics', 'All Exams', 'All Years', 'Reset Filters']) {
+      expect(bar).toContain(text)
+    }
+    expect(bar).toContain('lg:grid-cols-3')
+    expect(bar).toContain('sm:grid-cols-2')
+    expect(bar).not.toMatch(/Apply|Search/)
   })
 })
 
@@ -227,7 +272,7 @@ describe('scrollable question list', () => {
     expect(list).toContain('QuestionCard')
     expect(list).toContain('IntersectionObserver')
     expect(list).not.toMatch(/Previous|Next question|localStorage|sessionStorage|coin|leaderboard|setInterval/i)
-    for (const page of ['QuestionBankHome', 'BrowsePage']) {
+    for (const page of ['QuestionBankHome']) {
       const text = source(`features/user/practice/question-bank/pages/${page}.tsx`)
       expect(text).toContain('QuestionList')
       expect(text).not.toContain('QuestionViewer')
@@ -371,6 +416,6 @@ describe('Replace Image in the question editor', () => {
     expect(view).toContain("p-2 sm:p-4")
     expect(view).toContain("p-1.5 sm:p-4")
     expect(source("app/user/practice/question-bank/layout.tsx")).toContain("-mx-4 sm:mx-0")
-    expect(source('features/user/practice/question-bank/pages/BrowsePage.tsx')).toContain('px-[clamp(8px,3vw,28px)]')
+    expect(source('features/user/practice/question-bank/pages/QuestionBankHome.tsx')).toContain('px-[clamp(8px,3vw,28px)]')
   })
 })

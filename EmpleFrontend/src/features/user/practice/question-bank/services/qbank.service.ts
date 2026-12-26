@@ -6,6 +6,7 @@ import type {
 
 const BASE = '/api/v1/qbank'
 
+/** The non-empty categories (no nodeId) with their published question counts. */
 export const browse = async (nodeId?: string) =>
   (await qbankRequest<ApiEnvelope<BrowseData>>(`${BASE}/browse${queryString({ nodeId })}`)).data
 

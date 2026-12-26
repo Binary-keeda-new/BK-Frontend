@@ -48,7 +48,29 @@ export const isFilterDisabled = (filters: Filters, field: FilterField) => {
   return index > 0 && index < HIERARCHY_DEPTH && !filters[FILTER_FIELDS[index - 1].field]
 }
 
+/** Query parameter that opens the list with no restriction (the bare address is the landing page). */
+export const BROWSE_ALL = 'browse'
+
+/** The question list for these filters. With none, `?browse=all` keeps it from returning to the landing page. */
 export const filterHref = (filters: Filters) => {
   const query = new URLSearchParams(filters as Record<string, string>).toString()
-  return query ? `${QBANK_ROOT}?${query}` : QBANK_ROOT
+  return `${QBANK_ROOT}?${query || `${BROWSE_ALL}=all`}`
+}
+
+/** The landing page shows only for the bare address; any filter, or an explicit browse, opens the list. */
+export const isLanding = (filters: Filters, params: { get: (name: string) => string | null | undefined }) =>
+  Object.keys(filters).length === 0 && params.get(BROWSE_ALL) !== 'all'
+
+/**
+ * Old hierarchy addresses (/question-bank/<category>/<subcategory>/…) now lead to the single
+ * list: the levels in the path, and any filters in the query, become the selected filters.
+ */
+export const legacyHref = (
+  params: Record<string, string | undefined>,
+  query: Record<string, string | string[] | undefined> = {}
+) => {
+  const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v)
+  const fromQuery = readFilters({ get: (name) => first(query[name]) })
+  const fromPath = readFilters({ get: (name) => params[name] })
+  return filterHref({ ...fromQuery, ...fromPath })
 }
