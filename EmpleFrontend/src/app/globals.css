@@ -283,3 +283,24 @@ body {
 .toast-in {
   animation: toast-in 0.18s ease-out;
 }
+
+/* ── Quiz performance report: status colours with readable contrast in both themes ── */
+.qr-scope {
+  --qr-ok: #34d399; --qr-ok-bg: rgba(52, 211, 153, 0.12); --qr-ok-line: rgba(52, 211, 153, 0.45);
+  --qr-bad: #f87171; --qr-bad-bg: rgba(248, 113, 113, 0.12); --qr-bad-line: rgba(248, 113, 113, 0.45);
+  --qr-warn: #fbbf24; --qr-warn-bg: rgba(251, 191, 36, 0.12); --qr-warn-line: rgba(251, 191, 36, 0.45);
+  --qr-neutral: #b4b4c0; --qr-neutral-bg: rgba(161, 161, 170, 0.14); --qr-neutral-line: rgba(161, 161, 170, 0.4);
+  --qr-accent: #ff7a45; --qr-muted: #a4a4b4;
+}
+.light .qr-scope {
+  --qr-ok: #047857; --qr-ok-bg: rgba(4, 120, 87, 0.1); --qr-ok-line: rgba(4, 120, 87, 0.45);
+  --qr-bad: #b91c1c; --qr-bad-bg: rgba(185, 28, 28, 0.08); --qr-bad-line: rgba(185, 28, 28, 0.4);
+  --qr-warn: #b45309; --qr-warn-bg: rgba(180, 83, 9, 0.09); --qr-warn-line: rgba(180, 83, 9, 0.4);
+  --qr-neutral: #4b5563; --qr-neutral-bg: rgba(75, 85, 99, 0.09); --qr-neutral-line: rgba(75, 85, 99, 0.35);
+  --qr-accent: #c2410c; --qr-muted: #5b6070;
+}
+@keyframes qr-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.qr-scope .qr-fade { animation: qr-in 0.25s ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  .qr-scope .qr-fade { animation: none; }
+}
