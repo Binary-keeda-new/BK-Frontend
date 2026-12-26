@@ -3,6 +3,7 @@ import type {
   AIATSResult,
   ATSApiResponse,
 } from '../types/ats.types';
+import { ATSRequestError } from '../utils/atsErrors';
 
 const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
@@ -11,14 +12,28 @@ const API_BASE_URL =
    //HELPERS
 
 async function handleResponse<T>(response: Response): Promise<T> {
-  const data: ATSApiResponse<T> = await response.json();
+  let data: ATSApiResponse<T> & {
+    code?: string;
+    coinsCharged?: boolean;
+    coinsRefunded?: boolean;
+  };
+  try {
+    data = await response.json();
+  } catch {
+    throw new ATSRequestError(`Request failed with status ${response.status}`, { status: response.status });
+  }
 
   if (!response.ok || !data.success) {
-    throw new Error(data.message || `Request failed with status ${response.status}`);
+    throw new ATSRequestError(data.message || `Request failed with status ${response.status}`, {
+      status: response.status,
+      code: data.code,
+      coinsCharged: data.coinsCharged,
+      coinsRefunded: data.coinsRefunded,
+    });
   }
 
   if (!data.data) {
-    throw new Error('No data returned from the server');
+    throw new ATSRequestError('No data returned from the server', { status: response.status });
   }
 
   return data.data;

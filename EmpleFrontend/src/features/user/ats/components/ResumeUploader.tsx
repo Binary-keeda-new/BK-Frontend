@@ -15,6 +15,7 @@ const ALLOWED_TYPES = [
   'text/plain',
 ];
 
+const ALLOWED_EXTENSIONS = ['.pdf', '.docx', '.txt'];
 const MAX_SIZE = 5 * 1024 * 1024;
 
 function getFileExtension(name: string): string {
@@ -35,12 +36,16 @@ export default function ResumeUploader({ file, onFileSelect, error }: ResumeUplo
   const validateAndSelect = useCallback(
     (selectedFile: File) => {
       setLocalError('');
-      if (!ALLOWED_TYPES.includes(selectedFile.type)) {
+      if (!ALLOWED_TYPES.includes(selectedFile.type) || !ALLOWED_EXTENSIONS.includes(getFileExtension(selectedFile.name))) {
         setLocalError('Invalid file type. Allowed: PDF, DOCX, TXT');
         return;
       }
       if (selectedFile.size > MAX_SIZE) {
         setLocalError(`File too large (${formatFileSize(selectedFile.size)}). Max 5 MB.`);
+        return;
+      }
+      if (selectedFile.size === 0) {
+        setLocalError('This file is empty.');
         return;
       }
       onFileSelect(selectedFile);

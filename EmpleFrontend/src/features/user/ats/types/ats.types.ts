@@ -12,6 +12,8 @@ export interface StandardATSResult {
   score: number;
   skill_match_score: number;
   experience_match_score: number;
+  /** false when the job description states no years of experience (the experience score then carries no weight) */
+  experience_required?: boolean;
   matched_skills: string[];
   missing_skills: string[];
   extra_skills: string[];

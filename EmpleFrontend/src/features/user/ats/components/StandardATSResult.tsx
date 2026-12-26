@@ -16,6 +16,7 @@ export default function StandardATSResultView({ data, onBack }: StandardATSResul
   const score = Math.round(data.score ?? 0);
   const skillScore = Math.round(data.skill_match_score ?? 0);
   const expScore = Math.round(data.experience_match_score ?? 0);
+  const expRequired = data.experience_required !== false;
 
   return (
     <div className="ats-page">
@@ -38,7 +39,7 @@ export default function StandardATSResultView({ data, onBack }: StandardATSResul
       <div className="ats-grid-3" style={{ marginBottom: '32px' }}>
         <ScoreCard title="ATS Score" score={score} subtitle="Weighted overall" icon={<Target size={18} style={{ color: 'var(--orange)' }} />} ringSize={100} />
         <ScoreCard title="Skill Match" score={skillScore} subtitle="Keyword coverage" icon={<BarChart3 size={18} style={{ color: 'var(--orange)' }} />} color="#7c6fcd" ringSize={100} />
-        <ScoreCard title="Experience Match" score={expScore} subtitle="Years alignment" icon={<TrendingUp size={18} style={{ color: 'var(--orange)' }} />} color="#f59e0b" ringSize={100} />
+        <ScoreCard title="Experience Match" score={expScore} subtitle={expRequired ? "Years alignment" : "Not requested in job description"} icon={<TrendingUp size={18} style={{ color: 'var(--orange)' }} />} color="#f59e0b" ringSize={100} />
       </div>
 
       <div className="ats-result-section" style={{ marginBottom: '40px' }}>
@@ -53,7 +54,7 @@ export default function StandardATSResultView({ data, onBack }: StandardATSResul
         <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
           {[
             { label: 'Skill Match', value: skillScore, variant: '' },
-            { label: 'Experience Match', value: expScore, variant: '--green' },
+            { label: expRequired ? 'Experience Match' : 'Experience Match (not requested)', value: expScore, variant: '--green' },
             { label: 'Overall Score', value: score, variant: '--purple' },
           ].map(({ label, value, variant }) => (
             <div key={label}>

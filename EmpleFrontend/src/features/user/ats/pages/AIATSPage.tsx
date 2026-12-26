@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { Sparkles, BrainCircuit, Lightbulb, Target } from 'lucide-react';
 import { useSession } from '@descope/nextjs-sdk/client';
@@ -13,6 +13,7 @@ import { useWallet } from "@/providers/WalletProvider";
 import InsufficientCoinsDialog from "@/features/wallet/components/InsufficientCoinsDialog";
 import { useNotification } from "@/providers/NotificationProvider";
 import AnalysisProgressModal from '../components/AnalysisProgressModal';
+import { classifyATSFailure } from '../utils/atsErrors';
 import '../styles/ats.css';
 
 function dataURLtoFile(dataUrl: string, name: string, type: string): File {
@@ -33,31 +34,42 @@ export default function AIATSPage() {
   const [error, setError] = useState('');
 
   const { balance, config, refreshWallet } = useWallet();
-  const { notifyDeduction, notifyRefund } = useNotification();
+  const { notifyDeduction, notifyRefund, notifyError } = useNotification();
+  const inFlight = useRef(false); // blocks a second submit before React re-renders the loading state
   const [showInsufficientDialog, setShowInsufficientDialog] = useState(false);
   const cost = config?.ATS?.AI_COST || 10;
 
   const runAnalysis = useCallback(async (resumeFile: File, jd: string, token?: string, providedKey?: string) => {
+    if (inFlight.current) return;
+    inFlight.current = true;
     setState('loading');
     setError('');
     setResult(null);
 
     const idempotencyKey = providedKey || crypto.randomUUID();
 
-    notifyDeduction("AI ATS Scanner", "Analyzing resume...", cost);
-
     try {
       const data = await analyzeAI(resumeFile, jd, token, idempotencyKey);
+      notifyDeduction("AI ATS Scanner", "Analysis complete", cost);
       refreshWallet();
       setResult(data);
       setState('success');
     } catch (err) {
-      notifyRefund("AI Service Unavailable", "Your coins have been restored.", cost);
+      const outcome = classifyATSFailure(err, 'AI analysis failed. Please try again.');
       refreshWallet();
-      setError(err instanceof Error ? err.message : 'AI analysis failed. Please try again.');
+      if (outcome.kind === 'insufficient-coins') {
+        setShowInsufficientDialog(true);
+      } else if (outcome.kind === 'refunded') {
+        notifyRefund("AI Service Unavailable", "Your coins have been restored.", cost);
+      } else if (outcome.kind === 'charged-not-refunded') {
+        notifyError("Coins not restored", "The analysis failed and your coins could not be returned automatically.");
+      }
+      setError(outcome.message);
       setState('error');
+    } finally {
+      inFlight.current = false;
     }
-  }, []);
+  }, [cost]);
 
   useEffect(() => {
     try {
