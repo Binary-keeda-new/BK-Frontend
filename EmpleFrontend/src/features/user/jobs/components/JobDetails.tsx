@@ -3,14 +3,18 @@
 import React from 'react';
 import { Job } from '../types/jobs.types';
 import { formatDeadline, getDeadlineStatus } from '@/shared/utils/jobDate';
+import { Bookmark } from 'lucide-react';
 
 interface JobDetailsProps {
   job: Job;
   onApply: (link: string) => void;
   onBack: () => void;
+  isSaved?: boolean;
+  savePending?: boolean;
+  onToggleSave?: () => void;
 }
 
-export default function JobDetails({ job, onApply, onBack }: JobDetailsProps) {
+export default function JobDetails({ job, onApply, onBack, isSaved = false, savePending = false, onToggleSave }: JobDetailsProps) {
   const isGov = job.type === 'government';
   const isInternship = job.type === 'internship';
   const releasedCount = job.stages?.filter(s => s.status === 'released').length ?? 0;
@@ -571,8 +575,39 @@ export default function JobDetails({ job, onApply, onBack }: JobDetailsProps) {
           >
             Back
           </button>
+          {onToggleSave && (
+            <button
+              type="button"
+              onClick={onToggleSave}
+              disabled={savePending}
+              aria-pressed={isSaved}
+              aria-label={isSaved ? 'Remove from Saved Jobs' : 'Save Job'}
+              title={isSaved ? 'Remove from Saved Jobs' : 'Save Job'}
+              style={{
+                padding: '13px 18px',
+                borderRadius: 12,
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 8,
+                background: isSaved ? 'rgba(241,90,34,0.12)' : 'rgba(255,255,255,0.05)',
+                border: isSaved ? '1px solid rgba(241,90,34,0.4)' : '1px solid rgba(255,255,255,0.1)',
+                color: isSaved ? 'var(--orange,#f15a22)' : 'rgba(255,255,255,0.75)',
+                fontSize: 14,
+                fontWeight: 600,
+                cursor: savePending ? 'wait' : 'pointer',
+                opacity: savePending ? 0.6 : 1,
+                whiteSpace: 'nowrap',
+              }}
+            >
+              <Bookmark size={18} fill={isSaved ? 'currentColor' : 'none'} aria-hidden="true" />
+              {isSaved ? 'Saved' : 'Save Job'}
+            </button>
+          )}
           <button
-            onClick={() => onApply(job.applyLink)}
+            onClick={() => { if (!isExpired) onApply(job.applyLink); }}
+            disabled={isExpired}
+            title={isExpired ? 'Applications for this job have closed' : undefined}
             style={{
               flex: 1,
               padding: '13px 0',
@@ -582,14 +617,15 @@ export default function JobDetails({ job, onApply, onBack }: JobDetailsProps) {
               fontSize: 14,
               fontWeight: 700,
               border: 'none',
-              cursor: 'pointer',
+              cursor: isExpired ? 'not-allowed' : 'pointer',
+              opacity: isExpired ? 0.45 : 1,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               transition: 'opacity 0.15s',
             }}
-            onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.opacity = '0.88'; }}
-            onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.opacity = '1'; }}
+            onMouseEnter={e => { if (!isExpired) (e.currentTarget as HTMLButtonElement).style.opacity = '0.88'; }}
+            onMouseLeave={e => { if (!isExpired) (e.currentTarget as HTMLButtonElement).style.opacity = '1'; }}
           >
             Apply Now
           </button>

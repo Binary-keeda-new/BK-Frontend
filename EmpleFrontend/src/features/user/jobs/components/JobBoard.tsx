@@ -8,11 +8,11 @@ import JobDetails from './JobDetails';
 import InterviewExperience from './InterviewExperience';
 import GovernmentJobTable from './GovernmentJobTable';
 import JobSearchBar from './JobSearchBar';
-import { useSession } from '@descope/nextjs-sdk/client';
+import { useSession, useUser } from '@descope/nextjs-sdk/client';
 import LoginGate from '@/shared/components/access/LoginGate';
 import { formatDeadline, getDeadlineStatus } from '@/shared/utils/jobDate';
-import { Briefcase, Landmark, Building2, GraduationCap, Users, ArrowLeft, Heart, ExternalLink, Calendar, MapPin, Building } from 'lucide-react';
-import { HiOutlineHeart, HiHeart } from 'react-icons/hi2';
+import { useSavedJobs } from '../hooks/useSavedJobs';
+import { Briefcase, Landmark, Building2, GraduationCap, Users, ArrowLeft, Bookmark, ExternalLink, Calendar, MapPin, Building } from 'lucide-react';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 function postedAtToMs(postedAt: string): number {
@@ -37,6 +37,7 @@ function JobCard({
   onView,
   onApply,
   isLiked,
+  likePending = false,
   onToggleLike,
   showTypeBadge = false,
 }: {
@@ -44,6 +45,7 @@ function JobCard({
   onView: (job: Job) => void;
   onApply: (link: string) => void;
   isLiked?: boolean;
+  likePending?: boolean;
   onToggleLike?: (job: Job) => void;
   showTypeBadge?: boolean;
 }) {
@@ -184,22 +186,27 @@ function JobCard({
                 e.stopPropagation();
                 onToggleLike(job);
               }}
-              aria-label={isLiked ? 'Unlike job' : 'Like job'}
+              aria-label={isLiked ? 'Remove from Saved Jobs' : 'Save Job'}
+              title={isLiked ? 'Remove from Saved Jobs' : 'Save Job'}
+              aria-pressed={!!isLiked}
+              disabled={likePending}
               style={{
                 background: 'transparent',
                 border: 'none',
-                cursor: 'pointer',
+                cursor: likePending ? 'wait' : 'pointer',
+                opacity: likePending ? 0.5 : 1,
                 padding: 4,
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                color: isLiked ? '#ef4444' : 'var(--muted,#8a8a9a)',
-                transition: 'transform 0.2s ease, color 0.2s ease',
+                color: isLiked ? 'var(--orange,#f15a22)' : 'var(--muted,#8a8a9a)',
+                borderRadius: 8,
+                transition: 'background 0.15s ease, color 0.15s ease',
               }}
-              onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.transform = 'scale(1.15)'; }}
-              onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.transform = 'scale(1)'; }}
+              onMouseEnter={(e) => { if (!likePending) { (e.currentTarget as HTMLElement).style.background = 'rgba(255,255,255,0.08)'; if (!isLiked) (e.currentTarget as HTMLElement).style.color = 'var(--text,#f0f0f4)'; } }}
+              onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.background = 'transparent'; (e.currentTarget as HTMLElement).style.color = isLiked ? 'var(--orange,#f15a22)' : 'var(--muted,#8a8a9a)'; }}
             >
-              {isLiked ? <HiHeart size={20} className="text-red-500" /> : <HiOutlineHeart size={20} />}
+              <Bookmark size={20} strokeWidth={2} fill={isLiked ? 'currentColor' : 'none'} aria-hidden="true" />
             </button>
           )}
         </div>
@@ -267,7 +274,9 @@ function JobCard({
         <div style={{ display: 'flex', gap: 8 }}>
           {job.applyLink && (
             <button
-              onClick={() => onApply(job.applyLink)}
+              onClick={() => { if (!isExpired) onApply(job.applyLink); }}
+              disabled={isExpired}
+              title={isExpired ? 'Applications for this job have closed' : undefined}
               style={{
                 flex: 1,
                 padding: '9px 0',
@@ -281,10 +290,11 @@ function JobCard({
                 justifyContent: 'center',
                 gap: 5,
                 border: 'none',
-                cursor: 'pointer',
+                cursor: isExpired ? 'not-allowed' : 'pointer',
+                opacity: isExpired ? 0.45 : 1,
               }}
             >
-              Apply Now →
+              Apply Now
             </button>
           )}
           <button
@@ -316,6 +326,9 @@ export default function JobBoard({ initialJobId }: { initialJobId?: string }) {
   const [selectedJob, setSelectedJob] = useState<Job | null>(null);
 
   const { isAuthenticated } = useSession() as { isAuthenticated: boolean };
+  const { user } = useUser() as { user?: { userId?: string; email?: string; loginIds?: string[] } };
+  // Identifies the signed-in account so saved-job state is reset when the account changes.
+  const accountKey = isAuthenticated ? (user?.userId || user?.email || user?.loginIds?.[0] || 'session') : null;
   const [showLoginModal, setShowLoginModal] = useState(false);
 
   const searchParams = useSearchParams();
@@ -347,37 +360,32 @@ export default function JobBoard({ initialJobId }: { initialJobId?: string }) {
   const [privateSearchQuery, setPrivateSearchQuery] = useState('');
   const [govSearchQuery, setGovSearchQuery] = useState('');
 
-  // Liked/Saved Jobs State stored persistently in localStorage
-  const [savedJobIds, setSavedJobIds] = useState<string[]>(() => {
-    if (typeof window !== 'undefined') {
-      try {
-        const saved = localStorage.getItem('emple_saved_job_ids');
-        return saved ? JSON.parse(saved) : [];
-      } catch {
-        return [];
-      }
-    }
-    return [];
-  });
+  // Saved jobs live on the server (per account), so they persist across refresh, logout/login and devices.
+  const {
+    ids: savedJobIds,
+    pending: savedPending,
+    error: saveError,
+    clearError: clearSaveError,
+    toggle: toggleSaved,
+    reload: reloadSaved,
+    legacyCount,
+    legacyMessage,
+    clearLegacyMessage,
+    importLegacy,
+    dismissLegacy,
+  } = useSavedJobs(isAuthenticated, accountKey, () => setShowLoginModal(true));
 
   const toggleSaveJob = (job: Job) => {
     const id = job.id || job._id || '';
     if (!id) return;
-    setSavedJobIds((prev) => {
-      let next: string[];
-      if (prev.includes(id)) {
-        next = prev.filter((item) => item !== id);
-      } else {
-        next = [...prev, id];
-      }
-      try {
-        localStorage.setItem('emple_saved_job_ids', JSON.stringify(next));
-      } catch (e) {
-        console.error('Failed to save to localStorage:', e);
-      }
-      return next;
-    });
+    toggleSaved(id);
   };
+  const isSavePending = (job: Job) => savedPending.has(job.id || job._id || '');
+
+  // Re-sync when a Saved Jobs tab is opened so jobs removed by an admin or the expiry job disappear immediately.
+  useEffect(() => {
+    if (privateSubCategory === 'saved' || govSubTab === 'saved') reloadSaved();
+  }, [privateSubCategory, govSubTab, reloadSaved]);
 
   const handleApply = (link: string) => {
     if (!isAuthenticated) {
@@ -532,10 +540,53 @@ export default function JobBoard({ initialJobId }: { initialJobId?: string }) {
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--bg)', padding: '28px 24px' }}>
+      {saveError && (
+        <div
+          role="alert"
+          style={{
+            position: 'fixed', top: 16, left: '50%', transform: 'translateX(-50%)', zIndex: 99998,
+            maxWidth: 'min(520px, calc(100vw - 32px))', padding: '10px 14px', borderRadius: 10,
+            background: 'rgba(239,68,68,0.12)', border: '1px solid rgba(239,68,68,0.35)', color: '#fca5a5',
+            fontSize: 13, display: 'flex', alignItems: 'center', gap: 10,
+          }}
+        >
+          <span>{saveError}</span>
+          <button onClick={clearSaveError} aria-label="Dismiss" style={{ background: 'transparent', border: 'none', color: 'inherit', cursor: 'pointer', fontSize: 16 }}>&times;</button>
+        </div>
+      )}
+      {isAuthenticated && (legacyCount > 0 || legacyMessage) && (
+        <div
+          role="status"
+          style={{
+            maxWidth: 720, margin: '0 auto 16px', padding: '12px 14px', borderRadius: 12,
+            background: 'rgba(59,130,246,0.1)', border: '1px solid rgba(59,130,246,0.3)', color: '#bfdbfe',
+            fontSize: 13, display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap',
+          }}
+        >
+          {legacyCount > 0 ? (
+            <>
+              <span style={{ flex: 1, minWidth: 200 }}>
+                {legacyCount} job(s) were saved in this browser before accounts existed. They are not tied to any account.
+                Add them to your saved jobs?
+              </span>
+              <button onClick={importLegacy} style={{ padding: '6px 12px', borderRadius: 8, border: 'none', background: 'var(--orange,#f15a22)', color: '#fff', fontWeight: 700, cursor: 'pointer' }}>Add to my account</button>
+              <button onClick={dismissLegacy} style={{ padding: '6px 12px', borderRadius: 8, border: '1px solid rgba(255,255,255,0.2)', background: 'transparent', color: 'inherit', cursor: 'pointer' }}>Discard</button>
+            </>
+          ) : (
+            <>
+              <span style={{ flex: 1 }}>{legacyMessage}</span>
+              <button onClick={clearLegacyMessage} aria-label="Dismiss" style={{ background: 'transparent', border: 'none', color: 'inherit', cursor: 'pointer', fontSize: 16 }}>&times;</button>
+            </>
+          )}
+        </div>
+      )}
       {selectedJob && (
         <JobDetails
           job={selectedJob}
           onApply={handleApply}
+          isSaved={savedJobIds.includes(selectedJob.id || selectedJob._id || '')}
+          savePending={isSavePending(selectedJob)}
+          onToggleSave={() => toggleSaveJob(selectedJob)}
           onBack={() => {
             setSelectedJob(null);
             if (initialJobId) {
@@ -657,12 +708,12 @@ export default function JobBoard({ initialJobId }: { initialJobId?: string }) {
                       fontWeight: 600,
                       padding: '4px 11px',
                       borderRadius: '999px',
-                      background: 'rgba(239,68,68,0.12)',
-                      color: '#f87171',
-                      border: '1px solid rgba(239,68,68,0.3)',
+                      background: 'rgba(241,90,34,0.12)',
+                      color: '#fb7a3c',
+                      border: '1px solid rgba(241,90,34,0.3)',
                     }}
                   >
-                    Liked ({savedPrivateJobsCount})
+                    Saved ({savedPrivateJobsCount})
                   </span>
                 )}
                 <span
@@ -799,12 +850,12 @@ export default function JobBoard({ initialJobId }: { initialJobId?: string }) {
                       fontWeight: 600,
                       padding: '4px 11px',
                       borderRadius: '999px',
-                      background: 'rgba(239,68,68,0.12)',
-                      color: '#f87171',
-                      border: '1px solid rgba(239,68,68,0.3)',
+                      background: 'rgba(241,90,34,0.12)',
+                      color: '#fb7a3c',
+                      border: '1px solid rgba(241,90,34,0.3)',
                     }}
                   >
-                    Liked ({savedGovJobsCount})
+                    Saved ({savedGovJobsCount})
                   </span>
                 )}
               </div>
@@ -839,7 +890,7 @@ export default function JobBoard({ initialJobId }: { initialJobId?: string }) {
               </div>
             </div>
 
-            {/* Sub-options: Private, Internship, Liked Jobs, Interview Experience */}
+            {/* Sub-options: Private, Internship, Saved Jobs, Interview Experience */}
             <div className="flex items-center gap-2 flex-wrap">
               <button
                 type="button"
@@ -872,12 +923,12 @@ export default function JobBoard({ initialJobId }: { initialJobId?: string }) {
                 onClick={() => setPrivateSubCategory('saved')}
                 className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer border ${
                   privateSubCategory === 'saved'
-                    ? 'bg-red-600 text-white border-red-500 shadow-md'
+                    ? 'bg-[var(--orange,#f15a22)] text-white border-[var(--orange,#f15a22)] shadow-md'
                     : 'bg-[var(--surface2,#1e2028)] text-gray-300 border-[var(--border,rgba(255,255,255,0.07))] hover:text-white'
                 }`}
               >
-                <HiHeart className={privateSubCategory === 'saved' ? 'text-white text-sm' : 'text-red-500 text-sm'} />
-                <span>Liked Jobs ({savedPrivateJobsCount})</span>
+                <Bookmark size={14} fill={privateSubCategory === 'saved' ? 'currentColor' : 'none'} className={privateSubCategory === 'saved' ? 'text-white' : 'text-[var(--orange,#f15a22)]'} aria-hidden="true" />
+                <span>Saved Jobs ({savedPrivateJobsCount})</span>
               </button>
 
               <button
@@ -901,7 +952,7 @@ export default function JobBoard({ initialJobId }: { initialJobId?: string }) {
               <JobSearchBar
                 value={privateSearchQuery}
                 onChange={setPrivateSearchQuery}
-                placeholder={`Search ${privateSubCategory === 'internship' ? 'internships' : privateSubCategory === 'saved' ? 'liked jobs' : 'private jobs'}...`}
+                placeholder={`Search ${privateSubCategory === 'internship' ? 'internships' : privateSubCategory === 'saved' ? 'saved jobs' : 'private jobs'}...`}
               />
             </div>
           )}
@@ -939,6 +990,7 @@ export default function JobBoard({ initialJobId }: { initialJobId?: string }) {
                         onView={setSelectedJob}
                         onApply={handleApply}
                         isLiked={savedJobIds.includes(job.id || job._id || '')}
+                        likePending={isSavePending(job)}
                         onToggleLike={toggleSaveJob}
                       />
                     ))
@@ -961,6 +1013,7 @@ export default function JobBoard({ initialJobId }: { initialJobId?: string }) {
                         onView={setSelectedJob}
                         onApply={handleApply}
                         isLiked={savedJobIds.includes(job.id || job._id || '')}
+                        likePending={isSavePending(job)}
                         onToggleLike={toggleSaveJob}
                       />
                     ))
@@ -973,12 +1026,12 @@ export default function JobBoard({ initialJobId }: { initialJobId?: string }) {
                 <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 items-stretch">
                   {savedPrivateJobs.length === 0 ? (
                     <div className="col-span-full py-16 text-center text-sm text-[var(--muted,#8a8a9a)] border border-dashed border-white/10 rounded-2xl flex flex-col items-center justify-center gap-3">
-                      <div className="w-12 h-12 rounded-2xl bg-red-500/10 border border-red-500/20 flex items-center justify-center text-red-400">
-                        <HiOutlineHeart size={24} />
+                      <div className="w-12 h-12 rounded-2xl bg-[var(--orange,#f15a22)]/10 border border-[var(--orange,#f15a22)]/20 flex items-center justify-center text-[var(--orange,#f15a22)]">
+                        <Bookmark size={24} aria-hidden="true" />
                       </div>
                       <div>
-                        <p className="text-base font-bold text-white m-0">No Liked Private Jobs</p>
-                        <p className="text-xs text-gray-500 mt-1 m-0">Click the heart icon on any private job or internship to save it here.</p>
+                        <p className="text-base font-bold text-white m-0">No Saved Jobs</p>
+                        <p className="text-xs text-gray-500 mt-1 m-0">Click the bookmark icon on any private job or internship to save it here. Saved jobs are removed automatically when they are taken down.</p>
                       </div>
                     </div>
                   ) : (
@@ -989,6 +1042,7 @@ export default function JobBoard({ initialJobId }: { initialJobId?: string }) {
                         onView={setSelectedJob}
                         onApply={handleApply}
                         isLiked={true}
+                        likePending={isSavePending(job)}
                         onToggleLike={toggleSaveJob}
                       />
                     ))
@@ -1032,7 +1086,7 @@ export default function JobBoard({ initialJobId }: { initialJobId?: string }) {
               </div>
             </div>
 
-            {/* Controls in one clean matching row: [All (N)] [Liked Jobs (N)] [Search Bar] */}
+            {/* Controls in one clean matching row: [All (N)] [Saved Jobs (N)] [Search Bar] */}
             <div className="flex items-center gap-3 w-full lg:w-auto">
               <div className="flex items-center p-1 bg-[var(--surface,#161820)] border border-[var(--border,rgba(255,255,255,0.08))] rounded-xl shrink-0">
                 <button
@@ -1053,12 +1107,12 @@ export default function JobBoard({ initialJobId }: { initialJobId?: string }) {
                   onClick={() => setGovSubTab('saved')}
                   className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                     govSubTab === 'saved'
-                      ? 'bg-red-600 text-white shadow-sm'
+                      ? 'bg-[var(--orange,#f15a22)] text-white shadow-sm'
                       : 'text-[var(--muted,#8a8a9a)] hover:text-white'
                   }`}
                 >
-                  <HiHeart className={govSubTab === 'saved' ? 'text-white text-sm' : 'text-red-500 text-sm'} />
-                  <span>Liked Jobs ({savedGovJobsCount})</span>
+                  <Bookmark size={14} fill={govSubTab === 'saved' ? 'currentColor' : 'none'} className={govSubTab === 'saved' ? 'text-white' : 'text-[var(--orange,#f15a22)]'} aria-hidden="true" />
+                  <span>Saved Jobs ({savedGovJobsCount})</span>
                 </button>
               </div>
 
@@ -1096,6 +1150,7 @@ export default function JobBoard({ initialJobId }: { initialJobId?: string }) {
               onViewJob={setSelectedJob}
               onApply={handleApply}
               savedJobIds={savedJobIds}
+              pendingSaveIds={savedPending}
               onToggleSave={toggleSaveJob}
               showOnlyLiked={govSubTab === 'saved'}
             />

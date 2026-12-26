@@ -2,9 +2,8 @@
 
 import React, { useMemo } from 'react';
 import { Job } from '../types/jobs.types';
-import { formatDeadline } from '@/shared/utils/jobDate';
-import { ExternalLink, Calendar, Building, MapPin, FileText, CheckCircle2, Award } from 'lucide-react';
-import { HiOutlineHeart, HiHeart } from 'react-icons/hi2';
+import { formatDeadline, getDeadlineStatus } from '@/shared/utils/jobDate';
+import { Bookmark, ExternalLink, Calendar, Building, MapPin, FileText, CheckCircle2, Award } from 'lucide-react';
 
 interface GovernmentJobTableProps {
   jobs: Job[];
@@ -12,6 +11,7 @@ interface GovernmentJobTableProps {
   onApply: (link: string) => void;
   searchQuery?: string;
   savedJobIds?: string[];
+  pendingSaveIds?: ReadonlySet<string>;
   onToggleSave?: (job: Job) => void;
   showOnlyLiked?: boolean;
 }
@@ -26,6 +26,7 @@ export default function GovernmentJobTable({
   onApply,
   searchQuery = '',
   savedJobIds = [],
+  pendingSaveIds,
   onToggleSave,
   showOnlyLiked = false,
 }: GovernmentJobTableProps) {
@@ -184,7 +185,7 @@ export default function GovernmentJobTable({
                         </p>
                       </div>
 
-                      {/* Like Button */}
+                      {/* Save Button */}
                       {onToggleSave && (
                         <button
                           type="button"
@@ -192,13 +193,16 @@ export default function GovernmentJobTable({
                             e.stopPropagation();
                             onToggleSave(job);
                           }}
-                          aria-label={isLiked ? 'Unlike job' : 'Like job'}
-                          className="w-8 h-8 rounded-full flex items-center justify-center text-gray-400 hover:text-red-500 hover:bg-white/5 transition-all flex-shrink-0"
+                          aria-label={isLiked ? 'Remove from Saved Jobs' : 'Save Job'}
+                          title={isLiked ? 'Remove from Saved Jobs' : 'Save Job'}
+                          aria-pressed={isLiked}
+                          disabled={pendingSaveIds?.has(job.id || job._id || '')}
+                          className="w-8 h-8 rounded-full flex items-center justify-center text-gray-400 hover:text-white hover:bg-white/10 disabled:opacity-50 disabled:cursor-wait transition-colors flex-shrink-0"
                         >
                           {isLiked ? (
-                            <HiHeart className="text-xl text-red-500 animate-pulse" />
+                            <Bookmark size={20} fill="currentColor" className="text-[var(--orange,#f15a22)]" aria-hidden="true" />
                           ) : (
-                            <HiOutlineHeart className="text-xl hover:scale-110 transition-transform" />
+                            <Bookmark size={20} aria-hidden="true" />
                           )}
                         </button>
                       )}
@@ -287,7 +291,7 @@ export default function GovernmentJobTable({
                         </p>
                       </div>
 
-                      {/* Like Button */}
+                      {/* Save Button */}
                       {onToggleSave && (
                         <button
                           type="button"
@@ -295,13 +299,16 @@ export default function GovernmentJobTable({
                             e.stopPropagation();
                             onToggleSave(job);
                           }}
-                          aria-label={isLiked ? 'Unlike job' : 'Like job'}
-                          className="w-8 h-8 rounded-full flex items-center justify-center text-gray-400 hover:text-red-500 hover:bg-white/5 transition-all flex-shrink-0"
+                          aria-label={isLiked ? 'Remove from Saved Jobs' : 'Save Job'}
+                          title={isLiked ? 'Remove from Saved Jobs' : 'Save Job'}
+                          aria-pressed={isLiked}
+                          disabled={pendingSaveIds?.has(job.id || job._id || '')}
+                          className="w-8 h-8 rounded-full flex items-center justify-center text-gray-400 hover:text-white hover:bg-white/10 disabled:opacity-50 disabled:cursor-wait transition-colors flex-shrink-0"
                         >
                           {isLiked ? (
-                            <HiHeart className="text-xl text-red-500 animate-pulse" />
+                            <Bookmark size={20} fill="currentColor" className="text-[var(--orange,#f15a22)]" aria-hidden="true" />
                           ) : (
-                            <HiOutlineHeart className="text-xl hover:scale-110 transition-transform" />
+                            <Bookmark size={20} aria-hidden="true" />
                           )}
                         </button>
                       )}
@@ -406,7 +413,7 @@ export default function GovernmentJobTable({
                       </div>
                     </div>
 
-                    {/* Like Button */}
+                    {/* Save Button */}
                     {onToggleSave && (
                       <button
                         type="button"
@@ -414,13 +421,16 @@ export default function GovernmentJobTable({
                           e.stopPropagation();
                           onToggleSave(job);
                         }}
-                        aria-label={isLiked ? 'Unlike job' : 'Like job'}
-                        className="absolute right-3.5 top-3.5 w-8 h-8 rounded-full flex items-center justify-center text-gray-400 hover:text-red-500 hover:bg-white/5 transition-all"
+                        aria-label={isLiked ? 'Remove from Saved Jobs' : 'Save Job'}
+                          title={isLiked ? 'Remove from Saved Jobs' : 'Save Job'}
+                          aria-pressed={isLiked}
+                          disabled={pendingSaveIds?.has(job.id || job._id || '')}
+                        className="absolute right-3.5 top-3.5 w-8 h-8 rounded-full flex items-center justify-center text-gray-400 hover:text-white hover:bg-white/10 disabled:opacity-50 disabled:cursor-wait transition-colors"
                       >
                         {isLiked ? (
-                          <HiHeart className="text-xl text-red-500 animate-pulse" />
+                          <Bookmark size={20} fill="currentColor" className="text-[var(--orange,#f15a22)]" aria-hidden="true" />
                         ) : (
-                          <HiOutlineHeart className="text-xl hover:scale-110 transition-transform" />
+                          <Bookmark size={20} aria-hidden="true" />
                         )}
                       </button>
                     )}
@@ -441,11 +451,12 @@ export default function GovernmentJobTable({
                         {job.applyLink && (
                           <button
                             type="button"
-                            onClick={() => onApply(job.applyLink)}
-                            className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-lg bg-[var(--orange,#f15a22)] text-white text-xs font-bold hover:bg-[var(--orange,#f15a22)]/90 transition-all cursor-pointer shadow-sm"
+                            onClick={() => { if (!getDeadlineStatus(deadlineRaw).isExpired) onApply(job.applyLink); }}
+                            disabled={getDeadlineStatus(deadlineRaw).isExpired}
+                            title={getDeadlineStatus(deadlineRaw).isExpired ? 'Applications for this job have closed' : undefined}
+                            className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-lg bg-[var(--orange,#f15a22)] text-white text-xs font-bold hover:bg-[var(--orange,#f15a22)]/90 transition-all cursor-pointer shadow-sm disabled:opacity-45 disabled:cursor-not-allowed"
                           >
                             <span>Apply</span>
-                            <ExternalLink size={11} />
                           </button>
                         )}
                       </div>
