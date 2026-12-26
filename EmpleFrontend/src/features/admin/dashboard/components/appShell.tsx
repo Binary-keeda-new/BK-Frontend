@@ -31,6 +31,8 @@ import AdminTechShopPage from "@/features/admin/tech-shop/pages/AdminTechShopPag
 import EmpleRewardsPage from '@/features/admin/rewards/pages/EmpleRewardsPage';
 import TestReportPage from '@/features/admin/test/pages/TestReportPage';
 import AdminTeamPage from '@/features/admin/team/pages/AdminTeamPage';
+import QuestionLibraryPage from '@/features/admin/question-bank/library/pages/QuestionLibraryPage';
+import QuestionBankTabs from '@/features/admin/question-bank/library/components/QuestionBankTabs';
 
 
 interface AppShellProps {
@@ -291,6 +293,10 @@ const openAttemptReview = (attemptId: string) => {
   };
 
 
+  // The practice library lives under the Question Bank sidebar item.
+  const sidebarSection: AdminSection =
+    activeSection === 'question-library' ? 'question-bank' : activeSection;
+
   const renderContent = () => {
     switch (activeSection) {
       case 'quiz-preview':
@@ -398,7 +404,20 @@ const openAttemptReview = (attemptId: string) => {
         );
 
       case 'question-bank':
-        return <QuestionBankPage onEditQuestionBank={openQuestionBankDetail} />;
+        return (
+          <>
+            <QuestionBankTabs active="question-bank" onChange={handleSectionChange} />
+            <QuestionBankPage onEditQuestionBank={openQuestionBankDetail} />
+          </>
+        );
+
+      case 'question-library':
+        return (
+          <>
+            <QuestionBankTabs active="question-library" onChange={handleSectionChange} />
+            <QuestionLibraryPage />
+          </>
+        );
 
       case 'question-bank-detail':
         return selectedQuestionBankId ? (
@@ -552,7 +571,7 @@ const openAttemptReview = (attemptId: string) => {
     <div className="flex h-screen overflow-hidden bg-[var(--clr-bg)]">
       <div className="hidden md:block">
         <Sidebar
-          activeSection={activeSection}
+          activeSection={sidebarSection}
           onSectionChange={handleSectionChange}
         />
       </div>
@@ -570,7 +589,7 @@ const openAttemptReview = (attemptId: string) => {
         }`}
       >
         <Sidebar
-          activeSection={activeSection}
+          activeSection={sidebarSection}
           onSectionChange={handleSectionChange}
         />
       </div>

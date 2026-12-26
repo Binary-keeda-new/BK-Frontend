@@ -12,6 +12,7 @@ export type AdminSection =
   | 'tests'
   | 'question-bank'
   | 'question-bank-detail'
+  | 'question-library'
   | 'coding-problems'
   | 'coding-problem-edit'
   | 'coding-problem-preview'
