@@ -105,7 +105,20 @@ export const kadaneOperation: OperationDef<KadaneInput, KadaneState> = {
   },
   sourceByLanguage: {
     cpp: {
-      code: `int maxSubarraySum(vector<int>& arr) {
+      code: `#include <iostream>
+#include <vector>
+#include <algorithm>
+using namespace std;
+
+int maxSubarraySum(vector<int>& arr);
+
+int main() {
+    vector<int> arr = {-2, 1, -3, 4, -1, 2, 1, -5, 4};
+    cout << maxSubarraySum(arr) << endl;
+    return 0;
+}
+
+int maxSubarraySum(vector<int>& arr) {
     int currentSum = arr[0];
     int bestSum = arr[0];
     for (int i = 1; i < (int)arr.size(); i++) {
@@ -114,7 +127,7 @@ export const kadaneOperation: OperationDef<KadaneInput, KadaneState> = {
     }
     return bestSum;
 }`,
-      lineMap: { start: 2, compare: 5, extend: 5, restart: 5, "update-best": 6, done: 8 },
+      lineMap: { start: 8, compare: 18, extend: 18, restart: 18, "update-best": 19, done: 21 },
     },
     python: {
       code: `def max_subarray_sum(arr):
@@ -127,19 +140,37 @@ export const kadaneOperation: OperationDef<KadaneInput, KadaneState> = {
       lineMap: { start: 2, compare: 5, extend: 5, restart: 5, "update-best": 6, done: 7 },
     },
     java: {
-      code: `int maxSubarraySum(int[] arr) {
-    int currentSum = arr[0];
-    int bestSum = arr[0];
-    for (int i = 1; i < arr.length; i++) {
-        currentSum = Math.max(arr[i], currentSum + arr[i]);
-        bestSum = Math.max(bestSum, currentSum);
+      code: `public class Main {
+    public static void main(String[] args) {
+        int[] arr = {-2, 1, -3, 4, -1, 2, 1, -5, 4};
+        System.out.println(maxSubarraySum(arr));
     }
-    return bestSum;
+
+    static int maxSubarraySum(int[] arr) {
+        int currentSum = arr[0];
+        int bestSum = arr[0];
+        for (int i = 1; i < arr.length; i++) {
+            currentSum = Math.max(arr[i], currentSum + arr[i]);
+            bestSum = Math.max(bestSum, currentSum);
+        }
+        return bestSum;
+    }
 }`,
-      lineMap: { start: 2, compare: 5, extend: 5, restart: 5, "update-best": 6, done: 8 },
+      lineMap: { start: 2, compare: 11, extend: 11, restart: 11, "update-best": 12, done: 14 },
     },
     c: {
-      code: `int maxSubarraySum(int arr[], int n) {
+      code: `#include <stdio.h>
+
+int maxSubarraySum(int arr[], int n);
+
+int main() {
+    int arr[] = {-2, 1, -3, 4, -1, 2, 1, -5, 4};
+    int n = 9;
+    printf("%d\\n", maxSubarraySum(arr, n));
+    return 0;
+}
+
+int maxSubarraySum(int arr[], int n) {
     int currentSum = arr[0];
     int bestSum = arr[0];
     for (int i = 1; i < n; i++) {
@@ -148,7 +179,7 @@ export const kadaneOperation: OperationDef<KadaneInput, KadaneState> = {
     }
     return bestSum;
 }`,
-      lineMap: { start: 2, compare: 5, extend: 5, restart: 5, "update-best": 6, done: 8 },
+      lineMap: { start: 5, compare: 16, extend: 16, restart: 16, "update-best": 17, done: 19 },
     },
   },
 };

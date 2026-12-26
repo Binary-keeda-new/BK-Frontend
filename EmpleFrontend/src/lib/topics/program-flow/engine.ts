@@ -53,14 +53,14 @@ int main() {
     cout << c << endl;
     return 0;
 }`,
-      lineMap: { "declare-a": 5, "declare-b": 6, "compute-c": 7, print: 8, done: 9 },
+      lineMap: { start: 4, "declare-a": 5, "declare-b": 6, "compute-c": 7, print: 8, done: 9 },
     },
     python: {
       code: `a = 5
 b = 3
 c = a + b
 print(c)`,
-      lineMap: { "declare-a": 1, "declare-b": 2, "compute-c": 3, print: 4, done: 4 },
+      lineMap: { start: 1, "declare-a": 1, "declare-b": 2, "compute-c": 3, print: 4, done: 4 },
     },
     java: {
       code: `public class Main {
@@ -71,7 +71,7 @@ print(c)`,
         System.out.println(c);
     }
 }`,
-      lineMap: { "declare-a": 3, "declare-b": 4, "compute-c": 5, print: 6, done: 7 },
+      lineMap: { start: 2, "declare-a": 3, "declare-b": 4, "compute-c": 5, print: 6, done: 7 },
     },
     c: {
       code: `#include <stdio.h>
@@ -83,7 +83,7 @@ int main() {
     printf("%d\\n", c);
     return 0;
 }`,
-      lineMap: { "declare-a": 4, "declare-b": 5, "compute-c": 6, print: 7, done: 8 },
+      lineMap: { start: 3, "declare-a": 4, "declare-b": 5, "compute-c": 6, print: 7, done: 8 },
     },
   },
 };

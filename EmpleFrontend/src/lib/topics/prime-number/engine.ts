@@ -60,7 +60,18 @@ export const primeOperation: OperationDef<PrimeInput, PrimeState> = {
   },
   sourceByLanguage: {
     cpp: {
-      code: `bool isPrime(int n) {
+      code: `#include <iostream>
+using namespace std;
+
+bool isPrime(int n);
+
+int main() {
+    int n = 29;
+    cout << (isPrime(n) ? "true" : "false") << endl;
+    return 0;
+}
+
+bool isPrime(int n) {
     if (n < 2) {
         return false;
     }
@@ -71,7 +82,7 @@ export const primeOperation: OperationDef<PrimeInput, PrimeState> = {
     }
     return true;
 }`,
-      lineMap: { start: 1, "edge-case": 3, "try-divisor": 6, "found-factor": 7, "confirmed-prime": 10 },
+      lineMap: { start: 6, "edge-case": 14, "try-divisor": 17, "found-factor": 18, "confirmed-prime": 21 },
     },
     python: {
       code: `def is_prime(n):
@@ -86,21 +97,38 @@ export const primeOperation: OperationDef<PrimeInput, PrimeState> = {
       lineMap: { start: 1, "edge-case": 3, "try-divisor": 6, "found-factor": 7, "confirmed-prime": 9 },
     },
     java: {
-      code: `boolean isPrime(int n) {
-    if (n < 2) {
-        return false;
+      code: `public class Main {
+    public static void main(String[] args) {
+        int n = 29;
+        System.out.println(isPrime(n));
     }
-    for (int d = 2; d * d <= n; d++) {
-        if (n % d == 0) {
+
+    static boolean isPrime(int n) {
+        if (n < 2) {
             return false;
         }
+        for (int d = 2; d * d <= n; d++) {
+            if (n % d == 0) {
+                return false;
+            }
+        }
+        return true;
     }
-    return true;
 }`,
-      lineMap: { start: 1, "edge-case": 3, "try-divisor": 6, "found-factor": 7, "confirmed-prime": 10 },
+      lineMap: { start: 2, "edge-case": 9, "try-divisor": 12, "found-factor": 13, "confirmed-prime": 16 },
     },
     c: {
-      code: `int isPrime(int n) {
+      code: `#include <stdio.h>
+
+int isPrime(int n);
+
+int main() {
+    int n = 29;
+    printf("%d\\n", isPrime(n));
+    return 0;
+}
+
+int isPrime(int n) {
     if (n < 2) {
         return 0;
     }
@@ -111,7 +139,7 @@ export const primeOperation: OperationDef<PrimeInput, PrimeState> = {
     }
     return 1;
 }`,
-      lineMap: { start: 1, "edge-case": 3, "try-divisor": 6, "found-factor": 7, "confirmed-prime": 10 },
+      lineMap: { start: 5, "edge-case": 13, "try-divisor": 16, "found-factor": 17, "confirmed-prime": 20 },
     },
   },
 };

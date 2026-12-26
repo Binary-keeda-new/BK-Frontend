@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ChevronRight, ArrowLeft, ArrowRight, SlidersHorizontal, Code2, Eye } from "lucide-react";
 import clsx from "clsx";
 import type { TopicNavEntry } from "@/lib/topics/registry";
-import { ALL_TOPICS, topicBasePath } from "@/lib/topics/registry";
+import { ALL_TOPICS, topicBasePath, VISUALIZER_BASE } from "@/lib/topics/registry";
 
 interface VisualizerWorkspaceProps {
   topic: TopicNavEntry;
@@ -76,11 +76,15 @@ export function VisualizerWorkspace({ topic, controls, code, visualization }: Vi
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle bg-bg-panel px-4 py-2.5 sm:px-6">
         <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-text-muted">
           <Link href="/user/visualizer" className="focus-ring hover:text-text-primary">
-            Visualizer
+            Home
           </Link>
           <ChevronRight size={12} />
           <Link href={basePath} className="focus-ring hover:text-text-primary">
-            {basePath === "/data-structures" ? "Data Structures" : "Algorithms"}
+            {basePath === `${VISUALIZER_BASE}/data-structures`
+              ? "Data Structures"
+              : basePath === `${VISUALIZER_BASE}/basics`
+                ? "Programming Basics"
+                : "Algorithms"}
           </Link>
           <ChevronRight size={12} />
           <span className="font-semibold text-text-primary">{topic.name}</span>

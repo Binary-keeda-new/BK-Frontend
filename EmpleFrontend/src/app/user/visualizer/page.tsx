@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { Boxes, Workflow, GraduationCap } from "lucide-react";
 
-export default function VisualizerHomePage() {
+export default function Home() {
   return (
     <div className="flex flex-1 flex-col">
       {/* Module cards */}
-      <section className="mx-auto w-full max-w-7xl px-4 py-14 sm:px-6">
+      <section className="w-full px-4 py-16 sm:px-6">
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
           <ModuleCard
             icon={GraduationCap}
@@ -58,8 +58,7 @@ function ModuleCard({
   cta: string;
 }) {
   return (
-    <div className="animated-border flex flex-col">
-      <div className="animated-border-inner flex flex-1 flex-col justify-between p-7">
+    <div className="flex flex-col justify-between rounded-2xl border border-border-subtle bg-bg-surface p-7">
       <div>
         <div
           className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl"
@@ -79,11 +78,10 @@ function ModuleCard({
       </div>
       <Link
         href={href}
-        className="focus-ring mt-6 inline-flex w-fit items-center gap-1.5 rounded-xl bg-bg-panel px-4 py-2.5 text-sm font-bold text-text-primary transition-colors hover:bg-bg-surface-raised hover:text-brand"
+        className="focus-ring mt-6 inline-flex w-fit items-center gap-1.5 rounded-xl bg-brand px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-brand-dark"
       >
         {cta}
       </Link>
-      </div>
     </div>
   );
 }

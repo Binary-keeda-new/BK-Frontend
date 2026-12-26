@@ -95,7 +95,21 @@ export const bubbleSortOperation: OperationDef<SortInput, SortState> = {
   },
   sourceByLanguage: {
     cpp: {
-      code: `void bubbleSort(int arr[], int n) {
+      code: `#include <iostream>
+using namespace std;
+
+void bubbleSort(int arr[], int n);
+
+int main() {
+    int arr[] = {5, 2, 9, 1, 5, 6};
+    int n = 6;
+    bubbleSort(arr, n);
+    for (int i = 0; i < n; i++) cout << arr[i] << " ";
+    cout << endl;
+    return 0;
+}
+
+void bubbleSort(int arr[], int n) {
     for (int i = 0; i < n - 1; i++) {
         bool swapped = false;
         for (int j = 0; j < n - i - 1; j++) {
@@ -109,7 +123,7 @@ export const bubbleSortOperation: OperationDef<SortInput, SortState> = {
         if (!swapped) break;
     }
 }`,
-      lineMap: { start: 1, compare: 5, swap: 7, "mark-sorted": 2, "early-exit": 12, done: 14 },
+      lineMap: { start: 6, compare: 19, swap: 21, "mark-sorted": 16, "early-exit": 26, done: 28 },
     },
     python: {
       code: `def bubble_sort(arr):
@@ -126,25 +140,47 @@ export const bubbleSortOperation: OperationDef<SortInput, SortState> = {
       lineMap: { start: 1, compare: 6, swap: 7, "mark-sorted": 3, "early-exit": 10, done: 11 },
     },
     java: {
-      code: `void bubbleSort(int[] arr) {
-    int n = arr.length;
-    for (int i = 0; i < n - 1; i++) {
-        boolean swapped = false;
-        for (int j = 0; j < n - i - 1; j++) {
-            if (arr[j] > arr[j + 1]) {
-                int temp = arr[j];
-                arr[j] = arr[j + 1];
-                arr[j + 1] = temp;
-                swapped = true;
+      code: `public class Main {
+    public static void main(String[] args) {
+        int[] arr = {5, 2, 9, 1, 5, 6};
+        bubbleSort(arr);
+        for (int v : arr) System.out.print(v + " ");
+        System.out.println();
+    }
+
+    static void bubbleSort(int[] arr) {
+        int n = arr.length;
+        for (int i = 0; i < n - 1; i++) {
+            boolean swapped = false;
+            for (int j = 0; j < n - i - 1; j++) {
+                if (arr[j] > arr[j + 1]) {
+                    int temp = arr[j];
+                    arr[j] = arr[j + 1];
+                    arr[j + 1] = temp;
+                    swapped = true;
+                }
             }
+            if (!swapped) break;
         }
-        if (!swapped) break;
     }
 }`,
-      lineMap: { start: 1, compare: 6, swap: 8, "mark-sorted": 3, "early-exit": 13, done: 15 },
+      lineMap: { start: 2, compare: 14, swap: 16, "mark-sorted": 10, "early-exit": 21, done: 23 },
     },
     c: {
-      code: `void bubbleSort(int arr[], int n) {
+      code: `#include <stdio.h>
+
+void bubbleSort(int arr[], int n);
+
+int main() {
+    int arr[] = {5, 2, 9, 1, 5, 6};
+    int n = 6;
+    bubbleSort(arr, n);
+    for (int i = 0; i < n; i++) printf("%d ", arr[i]);
+    printf("\\n");
+    return 0;
+}
+
+void bubbleSort(int arr[], int n) {
     for (int i = 0; i < n - 1; i++) {
         int swapped = 0;
         for (int j = 0; j < n - i - 1; j++) {
@@ -158,7 +194,7 @@ export const bubbleSortOperation: OperationDef<SortInput, SortState> = {
         if (!swapped) break;
     }
 }`,
-      lineMap: { start: 1, compare: 5, swap: 7, "mark-sorted": 2, "early-exit": 12, done: 14 },
+      lineMap: { start: 5, compare: 18, swap: 20, "mark-sorted": 15, "early-exit": 25, done: 27 },
     },
   },
 };

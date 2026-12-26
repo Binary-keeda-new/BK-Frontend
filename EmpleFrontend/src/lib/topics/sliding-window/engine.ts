@@ -74,7 +74,22 @@ export const slidingWindowOperation: OperationDef<SlidingWindowInput, SlidingWin
   },
   sourceByLanguage: {
     cpp: {
-      code: `vector<int> windowSums(vector<int>& arr, int k) {
+      code: `#include <iostream>
+#include <vector>
+using namespace std;
+
+vector<int> windowSums(vector<int>& arr, int k);
+
+int main() {
+    vector<int> arr = {2, 4, 1, 5, 3, 6, 8};
+    int k = 3;
+    vector<int> sums = windowSums(arr, k);
+    for (int s : sums) cout << s << " ";
+    cout << endl;
+    return 0;
+}
+
+vector<int> windowSums(vector<int>& arr, int k) {
     int n = arr.size();
     vector<int> sums;
     int sum = 0;
@@ -86,7 +101,7 @@ export const slidingWindowOperation: OperationDef<SlidingWindowInput, SlidingWin
     }
     return sums;
 }`,
-      lineMap: { start: 6, slide: 9, done: 11 },
+      lineMap: { start: 7, slide: 24, done: 26 },
     },
     python: {
       code: `def window_sums(arr, k):
@@ -100,22 +115,47 @@ export const slidingWindowOperation: OperationDef<SlidingWindowInput, SlidingWin
       lineMap: { start: 4, slide: 7, done: 8 },
     },
     java: {
-      code: `int[] windowSums(int[] arr, int k) {
-    int n = arr.length;
-    int[] sums = new int[n - k + 1];
-    int sum = 0;
-    for (int i = 0; i < k; i++) sum += arr[i];
-    sums[0] = sum;
-    for (int start = 1; start + k - 1 < n; start++) {
-        sum = sum - arr[start - 1] + arr[start + k - 1];
-        sums[start] = sum;
+      code: `public class Main {
+    public static void main(String[] args) {
+        int[] arr = {2, 4, 1, 5, 3, 6, 8};
+        int k = 3;
+        int[] sums = windowSums(arr, k);
+        for (int s : sums) System.out.print(s + " ");
+        System.out.println();
     }
-    return sums;
+
+    static int[] windowSums(int[] arr, int k) {
+        int n = arr.length;
+        int[] sums = new int[n - k + 1];
+        int sum = 0;
+        for (int i = 0; i < k; i++) sum += arr[i];
+        sums[0] = sum;
+        for (int start = 1; start + k - 1 < n; start++) {
+            sum = sum - arr[start - 1] + arr[start + k - 1];
+            sums[start] = sum;
+        }
+        return sums;
+    }
 }`,
-      lineMap: { start: 6, slide: 9, done: 11 },
+      lineMap: { start: 2, slide: 18, done: 20 },
     },
     c: {
-      code: `void windowSums(int arr[], int n, int k, int* sums) {
+      code: `#include <stdio.h>
+
+void windowSums(int arr[], int n, int k, int* sums);
+
+int main() {
+    int arr[] = {2, 4, 1, 5, 3, 6, 8};
+    int n = 7;
+    int k = 3;
+    int sums[5];
+    windowSums(arr, n, k, sums);
+    for (int i = 0; i < n - k + 1; i++) printf("%d ", sums[i]);
+    printf("\\n");
+    return 0;
+}
+
+void windowSums(int arr[], int n, int k, int* sums) {
     int sum = 0;
     for (int i = 0; i < k; i++) sum += arr[i];
     sums[0] = sum;
@@ -124,7 +164,7 @@ export const slidingWindowOperation: OperationDef<SlidingWindowInput, SlidingWin
         sums[start] = sum;
     }
 }`,
-      lineMap: { start: 4, slide: 7, done: 9 },
+      lineMap: { start: 5, slide: 22, done: 24 },
     },
   },
 };

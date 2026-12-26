@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, Hourglass } from "lucide-react";
+import { Hourglass } from "lucide-react";
 import clsx from "clsx";
 import type { TopicNavEntry } from "@/lib/topics/registry";
 import { topicBasePath } from "@/lib/topics/registry";
@@ -25,11 +25,11 @@ export function TopicCard({ topic }: { topic: TopicNavEntry }) {
           )}
         </div>
         <h3 className="font-bold text-text-primary">{topic.name}</h3>
-        <p className="mt-1 text-xs text-text-secondary">{topic.short}</p>
+        <p className="mt-1 pr-20 text-xs text-text-secondary">{topic.short}</p>
       </div>
       {ready && (
-        <span className="flex items-center gap-1 text-xs font-semibold text-brand">
-          Open visualizer <ArrowRight size={12} className="transition-transform group-hover:translate-x-1" />
+        <span className="absolute bottom-5 right-5 rounded-lg bg-brand px-3 py-1.5 text-xs font-bold text-white transition-colors group-hover:bg-brand-dark">
+          Proceed
         </span>
       )}
     </div>

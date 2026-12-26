@@ -68,17 +68,19 @@ export const callByValueOperation: OperationDef<void, CallByState> = {
   complexity: { time: { single: "O(1)" }, space: "O(1) extra for the copy (O(size of the value) in general)" },
   sourceByLanguage: {
     cpp: {
-      code: `void modifyByValue(int x) {
-    x += 5;
-}
+      code: `void modifyByValue(int x);
 
 int main() {
     int x = 10;
     modifyByValue(x);
     // x is still 10 here
     return 0;
+}
+
+void modifyByValue(int x) {
+    x += 5;
 }`,
-      lineMap: { start: 6, call: 7, copy: 1, modify: 2, return: 3, done: 8 },
+      lineMap: { start: 3, call: 5, done: 6, copy: 10, modify: 11, return: 12 },
     },
     python: {
       code: `def modify_by_value(x):
@@ -90,29 +92,33 @@ modify_by_value(x)
       lineMap: { start: 4, call: 5, copy: 1, modify: 2, return: 2, done: 6 },
     },
     java: {
-      code: `static void modifyByValue(int x) {
-    x += 5;
-}
+      code: `public class Main {
+    public static void main(String[] args) {
+        int x = 10;
+        modifyByValue(x);
+        // x is still 10 here — Java has no pass-by-reference for primitives
+    }
 
-public static void main(String[] args) {
-    int x = 10;
-    modifyByValue(x);
-    // x is still 10 here — Java has no pass-by-reference for primitives
+    static void modifyByValue(int x) {
+        x += 5;
+    }
 }`,
-      lineMap: { start: 6, call: 7, copy: 1, modify: 2, return: 3, done: 8 },
+      lineMap: { start: 2, call: 4, done: 5, copy: 8, modify: 9, return: 10 },
     },
     c: {
-      code: `void modifyByValue(int x) {
-    x += 5;
-}
+      code: `void modifyByValue(int x);
 
 int main() {
     int x = 10;
     modifyByValue(x);
     // x is still 10 here
     return 0;
+}
+
+void modifyByValue(int x) {
+    x += 5;
 }`,
-      lineMap: { start: 6, call: 7, copy: 1, modify: 2, return: 3, done: 8 },
+      lineMap: { start: 3, call: 5, done: 6, copy: 10, modify: 11, return: 12 },
     },
   },
 };
@@ -126,17 +132,19 @@ export const callByReferenceOperation: OperationDef<void, CallByState> = {
   complexity: { time: { single: "O(1)" }, space: "O(1) — no copy is made" },
   sourceByLanguage: {
     cpp: {
-      code: `void modifyByReference(int& x) {
-    x += 5;
-}
+      code: `void modifyByReference(int& x);
 
 int main() {
     int x = 10;
     modifyByReference(x);
     // x is now 15 here
     return 0;
+}
+
+void modifyByReference(int& x) {
+    x += 5;
 }`,
-      lineMap: { start: 6, call: 7, link: 1, modify: 2, return: 3, done: 8 },
+      lineMap: { start: 3, call: 5, done: 6, link: 10, modify: 11, return: 12 },
     },
     python: {
       code: `# Python ints are immutable, so a plain int can never be mutated through a
@@ -150,32 +158,36 @@ modify_via_wrapper(x)
       lineMap: { start: 6, call: 7, link: 3, modify: 4, return: 4, done: 8 },
     },
     java: {
-      code: `// Java is always call-by-value — for a primitive int there is no way to let a
-// function mutate the caller's variable. Wrapping it in a one-element array
-// simulates reference semantics, because the array REFERENCE itself is shared.
-static void modifyViaWrapper(int[] x) {
-    x[0] += 5;
-}
+      code: `public class Main {
+    public static void main(String[] args) {
+        int[] x = {10};
+        modifyViaWrapper(x);
+        // x[0] is now 15
+    }
 
-public static void main(String[] args) {
-    int[] x = {10};
-    modifyViaWrapper(x);
-    // x[0] is now 15
+    // Java is always call-by-value — for a primitive int there is no way to let a
+    // function mutate the caller's variable. Wrapping it in a one-element array
+    // simulates reference semantics, because the array REFERENCE itself is shared.
+    static void modifyViaWrapper(int[] x) {
+        x[0] += 5;
+    }
 }`,
-      lineMap: { start: 9, call: 10, link: 4, modify: 5, return: 6, done: 11 },
+      lineMap: { start: 2, call: 4, done: 5, link: 11, modify: 12, return: 13 },
     },
     c: {
-      code: `void modifyByPointer(int* x) {
-    *x += 5;
-}
+      code: `void modifyByPointer(int* x);
 
 int main() {
     int x = 10;
     modifyByPointer(&x);
     // x is now 15 here
     return 0;
+}
+
+void modifyByPointer(int* x) {
+    *x += 5;
 }`,
-      lineMap: { start: 6, call: 7, link: 1, modify: 2, return: 3, done: 8 },
+      lineMap: { start: 3, call: 5, done: 6, link: 10, modify: 11, return: 12 },
     },
   },
 };

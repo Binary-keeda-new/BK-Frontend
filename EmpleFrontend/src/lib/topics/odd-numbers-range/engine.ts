@@ -55,14 +55,27 @@ export const oddNumbersOperation: OperationDef<OddNumbersInput, OddNumbersState>
   },
   sourceByLanguage: {
     cpp: {
-      code: `void printOddNumbers(int start, int end) {
+      code: `#include <iostream>
+using namespace std;
+
+void printOddNumbers(int start, int end);
+
+int main() {
+    int start = 1;
+    int end = 10;
+    printOddNumbers(start, end);
+    cout << endl;
+    return 0;
+}
+
+void printOddNumbers(int start, int end) {
     for (int n = start; n <= end; n++) {
         if (n % 2 != 0) {
             cout << n << " ";
         }
     }
 }`,
-      lineMap: { start: 1, check: 3, print: 4, done: 7 },
+      lineMap: { start: 6, check: 16, print: 17, done: 20 },
     },
     python: {
       code: `def print_odd_numbers(start, end):
@@ -72,24 +85,45 @@ export const oddNumbersOperation: OperationDef<OddNumbersInput, OddNumbersState>
       lineMap: { start: 1, check: 3, print: 4, done: 4 },
     },
     java: {
-      code: `void printOddNumbers(int start, int end) {
-    for (int n = start; n <= end; n++) {
-        if (n % 2 != 0) {
-            System.out.print(n + " ");
+      code: `public class Main {
+    public static void main(String[] args) {
+        int start = 1;
+        int end = 10;
+        printOddNumbers(start, end);
+        System.out.println();
+    }
+
+    static void printOddNumbers(int start, int end) {
+        for (int n = start; n <= end; n++) {
+            if (n % 2 != 0) {
+                System.out.print(n + " ");
+            }
         }
     }
 }`,
-      lineMap: { start: 1, check: 3, print: 4, done: 7 },
+      lineMap: { start: 2, check: 11, print: 12, done: 15 },
     },
     c: {
-      code: `void printOddNumbers(int start, int end) {
+      code: `#include <stdio.h>
+
+void printOddNumbers(int start, int end);
+
+int main() {
+    int start = 1;
+    int end = 10;
+    printOddNumbers(start, end);
+    printf("\\n");
+    return 0;
+}
+
+void printOddNumbers(int start, int end) {
     for (int n = start; n <= end; n++) {
         if (n % 2 != 0) {
             printf("%d ", n);
         }
     }
 }`,
-      lineMap: { start: 1, check: 3, print: 4, done: 7 },
+      lineMap: { start: 5, check: 15, print: 16, done: 19 },
     },
   },
 };

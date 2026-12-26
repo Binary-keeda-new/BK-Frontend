@@ -60,7 +60,19 @@ export const switchCaseOperation: OperationDef<SwitchCaseInput, SwitchCaseState>
   },
   sourceByLanguage: {
     cpp: {
-      code: `string switchDay(int value) {
+      code: `#include <iostream>
+#include <string>
+using namespace std;
+
+string switchDay(int value);
+
+int main() {
+    int value = 3;
+    cout << switchDay(value) << endl;
+    return 0;
+}
+
+string switchDay(int value) {
     string result;
     switch (value) {
         case 1:
@@ -90,15 +102,15 @@ export const switchCaseOperation: OperationDef<SwitchCaseInput, SwitchCaseState>
     return result;
 }`,
       lineMap: {
-        start: 3,
-        "case-1": 4,
-        "case-2": 7,
-        "case-3": 10,
-        "case-4": 13,
-        "case-5": 16,
-        "case-6": 19,
-        "case-7": 22,
-        "default-case": 25,
+        start: 7,
+        "case-1": 16,
+        "case-2": 19,
+        "case-3": 22,
+        "case-4": 25,
+        "case-5": 28,
+        "case-6": 31,
+        "case-7": 34,
+        "default-case": 37,
       },
     },
     python: {
@@ -132,49 +144,66 @@ export const switchCaseOperation: OperationDef<SwitchCaseInput, SwitchCaseState>
       },
     },
     java: {
-      code: `String switchDay(int value) {
-    String result;
-    switch (value) {
-        case 1:
-            result = "Monday";
-            break; // break stops execution from falling through to case 2
-        case 2:
-            result = "Tuesday";
-            break;
-        case 3:
-            result = "Wednesday";
-            break;
-        case 4:
-            result = "Thursday";
-            break;
-        case 5:
-            result = "Friday";
-            break;
-        case 6:
-            result = "Saturday";
-            break;
-        case 7:
-            result = "Sunday";
-            break;
-        default:
-            result = "Invalid day";
+      code: `public class Main {
+    public static void main(String[] args) {
+        int value = 3;
+        System.out.println(switchDay(value));
     }
-    return result;
+
+    static String switchDay(int value) {
+        String result;
+        switch (value) {
+            case 1:
+                result = "Monday";
+                break; // break stops execution from falling through to case 2
+            case 2:
+                result = "Tuesday";
+                break;
+            case 3:
+                result = "Wednesday";
+                break;
+            case 4:
+                result = "Thursday";
+                break;
+            case 5:
+                result = "Friday";
+                break;
+            case 6:
+                result = "Saturday";
+                break;
+            case 7:
+                result = "Sunday";
+                break;
+            default:
+                result = "Invalid day";
+        }
+        return result;
+    }
 }`,
       lineMap: {
-        start: 3,
-        "case-1": 4,
-        "case-2": 7,
-        "case-3": 10,
-        "case-4": 13,
-        "case-5": 16,
-        "case-6": 19,
-        "case-7": 22,
-        "default-case": 25,
+        start: 2,
+        "case-1": 10,
+        "case-2": 13,
+        "case-3": 16,
+        "case-4": 19,
+        "case-5": 22,
+        "case-6": 25,
+        "case-7": 28,
+        "default-case": 31,
       },
     },
     c: {
-      code: `const char* switchDay(int value) {
+      code: `#include <stdio.h>
+
+const char* switchDay(int value);
+
+int main() {
+    int value = 3;
+    printf("%s\\n", switchDay(value));
+    return 0;
+}
+
+const char* switchDay(int value) {
     const char* result;
     switch (value) {
         case 1:
@@ -204,15 +233,15 @@ export const switchCaseOperation: OperationDef<SwitchCaseInput, SwitchCaseState>
     return result;
 }`,
       lineMap: {
-        start: 3,
-        "case-1": 4,
-        "case-2": 7,
-        "case-3": 10,
-        "case-4": 13,
-        "case-5": 16,
-        "case-6": 19,
-        "case-7": 22,
-        "default-case": 25,
+        start: 5,
+        "case-1": 14,
+        "case-2": 17,
+        "case-3": 20,
+        "case-4": 23,
+        "case-5": 26,
+        "case-6": 29,
+        "case-7": 32,
+        "default-case": 35,
       },
     },
   },

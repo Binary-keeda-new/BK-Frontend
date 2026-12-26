@@ -57,7 +57,21 @@ export const vowelsOperation: OperationDef<VowelsInput, VowelsState> = {
   },
   sourceByLanguage: {
     cpp: {
-      code: `void printVowels(string text) {
+      code: `#include <iostream>
+#include <string>
+#include <cctype>
+using namespace std;
+
+void printVowels(string text);
+
+int main() {
+    string text = "Hello World";
+    printVowels(text);
+    cout << endl;
+    return 0;
+}
+
+void printVowels(string text) {
     for (int i = 0; i < (int)text.size(); i++) {
         char c = tolower(text[i]);
         if (c == 'a' || c == 'e' || c == 'i' || c == 'o' || c == 'u') {
@@ -65,7 +79,7 @@ export const vowelsOperation: OperationDef<VowelsInput, VowelsState> = {
         }
     }
 }`,
-      lineMap: { start: 1, check: 4, found: 5, done: 8 },
+      lineMap: { start: 8, check: 18, found: 19, done: 21 },
     },
     python: {
       code: `def print_vowels(text):
@@ -76,18 +90,38 @@ export const vowelsOperation: OperationDef<VowelsInput, VowelsState> = {
       lineMap: { start: 1, check: 4, found: 5, done: 5 },
     },
     java: {
-      code: `void printVowels(String text) {
-    for (int i = 0; i < text.length(); i++) {
-        char c = Character.toLowerCase(text.charAt(i));
-        if (c == 'a' || c == 'e' || c == 'i' || c == 'o' || c == 'u') {
-            System.out.print(text.charAt(i) + " ");
+      code: `public class Main {
+    public static void main(String[] args) {
+        String text = "Hello World";
+        printVowels(text);
+        System.out.println();
+    }
+
+    static void printVowels(String text) {
+        for (int i = 0; i < text.length(); i++) {
+            char c = Character.toLowerCase(text.charAt(i));
+            if (c == 'a' || c == 'e' || c == 'i' || c == 'o' || c == 'u') {
+                System.out.print(text.charAt(i) + " ");
+            }
         }
     }
 }`,
-      lineMap: { start: 1, check: 4, found: 5, done: 8 },
+      lineMap: { start: 2, check: 11, found: 12, done: 14 },
     },
     c: {
-      code: `void printVowels(const char* text) {
+      code: `#include <stdio.h>
+#include <ctype.h>
+
+void printVowels(const char* text);
+
+int main() {
+    const char* text = "Hello World";
+    printVowels(text);
+    printf("\\n");
+    return 0;
+}
+
+void printVowels(const char* text) {
     for (int i = 0; text[i] != '\\0'; i++) {
         char c = tolower(text[i]);
         if (c == 'a' || c == 'e' || c == 'i' || c == 'o' || c == 'u') {
@@ -95,7 +129,7 @@ export const vowelsOperation: OperationDef<VowelsInput, VowelsState> = {
         }
     }
 }`,
-      lineMap: { start: 1, check: 4, found: 5, done: 8 },
+      lineMap: { start: 6, check: 16, found: 17, done: 19 },
     },
   },
 };

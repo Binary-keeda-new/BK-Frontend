@@ -3,11 +3,21 @@ import type { ErrorKind } from "./types";
 
 export const syntaxErrorCode: SourceByLanguage = {
   cpp: {
-    code: `int add(int a, int b) {
+    code: `#include <iostream>
+using namespace std;
+
+int add(int a, int b);
+
+int main() {
+    cout << add(2, 3) << endl;
+    return 0;
+}
+
+int add(int a, int b) {
     int sum = a + b
     return sum;
 }`,
-    lineMap: { start: 1, "compile-attempt": 2, error: 2 },
+    lineMap: { start: 6, "compile-attempt": 12, error: 12 },
   },
   python: {
     code: `def add(a, b)
@@ -15,18 +25,33 @@ export const syntaxErrorCode: SourceByLanguage = {
     lineMap: { start: 1, "compile-attempt": 1, error: 1 },
   },
   java: {
-    code: `int add(int a, int b) {
-    int sum = a + b
-    return sum;
+    code: `public class Main {
+    public static void main(String[] args) {
+        System.out.println(add(2, 3));
+    }
+
+    static int add(int a, int b) {
+        int sum = a + b
+        return sum;
+    }
 }`,
-    lineMap: { start: 1, "compile-attempt": 2, error: 2 },
+    lineMap: { start: 2, "compile-attempt": 7, error: 7 },
   },
   c: {
-    code: `int add(int a, int b) {
+    code: `#include <stdio.h>
+
+int add(int a, int b);
+
+int main() {
+    printf("%d\\n", add(2, 3));
+    return 0;
+}
+
+int add(int a, int b) {
     int sum = a + b
     return sum;
 }`,
-    lineMap: { start: 1, "compile-attempt": 2, error: 2 },
+    lineMap: { start: 5, "compile-attempt": 11, error: 11 },
   },
 };
 
@@ -85,15 +110,17 @@ export const logicalErrorCode: SourceByLanguage = {
     code: `#include <iostream>
 using namespace std;
 
-bool isEven(int n) {
-    return n % 2 == 1;
-}
+bool isEven(int n);
 
 int main() {
     cout << "isEven(4) = " << isEven(4) << endl;
     return 0;
+}
+
+bool isEven(int n) {
+    return n % 2 == 1;
 }`,
-    lineMap: { start: 4, execute: 5, "wrong-result": 9 },
+    lineMap: { start: 6, execute: 12, "wrong-result": 7 },
   },
   python: {
     code: `def is_even(n):
@@ -104,28 +131,30 @@ print("is_even(4) =", is_even(4))`,
   },
   java: {
     code: `public class Main {
-    static boolean isEven(int n) {
-        return n % 2 == 1;
-    }
-
     public static void main(String[] args) {
         System.out.println("isEven(4) = " + isEven(4));
     }
+
+    static boolean isEven(int n) {
+        return n % 2 == 1;
+    }
 }`,
-    lineMap: { start: 2, execute: 3, "wrong-result": 7 },
+    lineMap: { start: 2, execute: 7, "wrong-result": 3 },
   },
   c: {
     code: `#include <stdio.h>
 
-int isEven(int n) {
-    return n % 2 == 1;
-}
+int isEven(int n);
 
 int main() {
     printf("isEven(4) = %d\\n", isEven(4));
     return 0;
+}
+
+int isEven(int n) {
+    return n % 2 == 1;
 }`,
-    lineMap: { start: 3, execute: 4, "wrong-result": 8 },
+    lineMap: { start: 5, execute: 11, "wrong-result": 6 },
   },
 };
 

@@ -66,13 +66,24 @@ export const recursionOperation: OperationDef<RecursionInput, RecursionState> = 
   },
   sourceByLanguage: {
     cpp: {
-      code: `int factorial(int n) {
+      code: `#include <iostream>
+using namespace std;
+
+int factorial(int n);
+
+int main() {
+    int n = 5;
+    cout << factorial(n) << endl;
+    return 0;
+}
+
+int factorial(int n) {
     if (n <= 1) {
         return 1;
     }
     return n * factorial(n - 1);
 }`,
-      lineMap: { start: 1, "base-case": 3, call: 5, return: 5 },
+      lineMap: { start: 6, "base-case": 14, call: 16, return: 16 },
     },
     python: {
       code: `def factorial(n):
@@ -82,22 +93,39 @@ export const recursionOperation: OperationDef<RecursionInput, RecursionState> = 
       lineMap: { start: 1, "base-case": 3, call: 4, return: 4 },
     },
     java: {
-      code: `int factorial(int n) {
-    if (n <= 1) {
-        return 1;
+      code: `public class Main {
+    public static void main(String[] args) {
+        int n = 5;
+        System.out.println(factorial(n));
     }
-    return n * factorial(n - 1);
+
+    static int factorial(int n) {
+        if (n <= 1) {
+            return 1;
+        }
+        return n * factorial(n - 1);
+    }
 }`,
-      lineMap: { start: 1, "base-case": 3, call: 5, return: 5 },
+      lineMap: { start: 2, "base-case": 9, call: 11, return: 11 },
     },
     c: {
-      code: `int factorial(int n) {
+      code: `#include <stdio.h>
+
+int factorial(int n);
+
+int main() {
+    int n = 5;
+    printf("%d\\n", factorial(n));
+    return 0;
+}
+
+int factorial(int n) {
     if (n <= 1) {
         return 1;
     }
     return n * factorial(n - 1);
 }`,
-      lineMap: { start: 1, "base-case": 3, call: 5, return: 5 },
+      lineMap: { start: 5, "base-case": 13, call: 15, return: 15 },
     },
   },
 };

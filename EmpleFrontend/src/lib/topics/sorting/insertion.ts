@@ -109,7 +109,21 @@ export const insertionSortOperation: OperationDef<SortInput, SortState> = {
   },
   sourceByLanguage: {
     cpp: {
-      code: `void insertionSort(int arr[], int n) {
+      code: `#include <iostream>
+using namespace std;
+
+void insertionSort(int arr[], int n);
+
+int main() {
+    int arr[] = {12, 11, 13, 5, 6};
+    int n = 5;
+    insertionSort(arr, n);
+    for (int i = 0; i < n; i++) cout << arr[i] << " ";
+    cout << endl;
+    return 0;
+}
+
+void insertionSort(int arr[], int n) {
     for (int i = 1; i < n; i++) {
         int key = arr[i];
         int j = i - 1;
@@ -120,7 +134,7 @@ export const insertionSortOperation: OperationDef<SortInput, SortState> = {
         arr[j + 1] = key;
     }
 }`,
-      lineMap: { start: 1, key: 3, compare: 5, shift: 6, place: 9, done: 11 },
+      lineMap: { start: 6, key: 17, compare: 19, shift: 20, place: 23, done: 25 },
     },
     python: {
       code: `def insertion_sort(arr):
@@ -135,21 +149,43 @@ export const insertionSortOperation: OperationDef<SortInput, SortState> = {
       lineMap: { start: 1, key: 3, compare: 5, shift: 6, place: 8, done: 9 },
     },
     java: {
-      code: `void insertionSort(int[] arr) {
-    for (int i = 1; i < arr.length; i++) {
-        int key = arr[i];
-        int j = i - 1;
-        while (j >= 0 && arr[j] > key) {
-            arr[j + 1] = arr[j];
-            j--;
+      code: `public class Main {
+    public static void main(String[] args) {
+        int[] arr = {12, 11, 13, 5, 6};
+        insertionSort(arr);
+        for (int v : arr) System.out.print(v + " ");
+        System.out.println();
+    }
+
+    static void insertionSort(int[] arr) {
+        for (int i = 1; i < arr.length; i++) {
+            int key = arr[i];
+            int j = i - 1;
+            while (j >= 0 && arr[j] > key) {
+                arr[j + 1] = arr[j];
+                j--;
+            }
+            arr[j + 1] = key;
         }
-        arr[j + 1] = key;
     }
 }`,
-      lineMap: { start: 1, key: 3, compare: 5, shift: 6, place: 9, done: 11 },
+      lineMap: { start: 2, key: 11, compare: 13, shift: 14, place: 17, done: 19 },
     },
     c: {
-      code: `void insertionSort(int arr[], int n) {
+      code: `#include <stdio.h>
+
+void insertionSort(int arr[], int n);
+
+int main() {
+    int arr[] = {12, 11, 13, 5, 6};
+    int n = 5;
+    insertionSort(arr, n);
+    for (int i = 0; i < n; i++) printf("%d ", arr[i]);
+    printf("\\n");
+    return 0;
+}
+
+void insertionSort(int arr[], int n) {
     for (int i = 1; i < n; i++) {
         int key = arr[i];
         int j = i - 1;
@@ -160,7 +196,7 @@ export const insertionSortOperation: OperationDef<SortInput, SortState> = {
         arr[j + 1] = key;
     }
 }`,
-      lineMap: { start: 1, key: 3, compare: 5, shift: 6, place: 9, done: 11 },
+      lineMap: { start: 5, key: 16, compare: 18, shift: 19, place: 22, done: 24 },
     },
   },
 };

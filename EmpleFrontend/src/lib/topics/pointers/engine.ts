@@ -70,7 +70,7 @@ int main() {
     cout << "pointer holds address: " << pointer << endl;
     return 0;
 }`,
-      lineMap: { start: 5, "declare-var": 5, "declare-pointer": 6, done: 8 },
+      lineMap: { start: 4, "declare-var": 5, "declare-pointer": 6, done: 8 },
     },
     python: {
       code: `variable = 42
@@ -92,7 +92,7 @@ print(f"id(variable) = {id(variable)}  (NOT a dereferenceable address)")`,
         System.out.println("identityHashCode = " + System.identityHashCode(variable) + "  (NOT a dereferenceable address)");
     }
 }`,
-      lineMap: { start: 3, "declare-var": 3, "declare-pointer": 4, done: 8 },
+      lineMap: { start: 2, "declare-var": 3, "declare-pointer": 4, done: 8 },
     },
     c: {
       code: `#include <stdio.h>
@@ -105,7 +105,7 @@ int main() {
     printf("pointer holds address: %p\\n", (void*)pointer);
     return 0;
 }`,
-      lineMap: { start: 4, "declare-var": 4, "declare-pointer": 5, done: 7 },
+      lineMap: { start: 3, "declare-var": 4, "declare-pointer": 5, done: 7 },
     },
   },
 };
@@ -129,7 +129,7 @@ int main() {
     cout << "value = " << value << endl;
     return 0;
 }`,
-      lineMap: { start: 8, "follow-pointer": 8, read: 8, done: 9 },
+      lineMap: { start: 4, "follow-pointer": 8, read: 8, done: 9 },
     },
     python: {
       code: `variable = 42
@@ -147,7 +147,7 @@ print(f"value = {value}")`,
         System.out.println("value = " + value);
     }
 }`,
-      lineMap: { start: 4, "follow-pointer": 4, read: 5, done: 6 },
+      lineMap: { start: 2, "follow-pointer": 4, read: 5, done: 6 },
     },
     c: {
       code: `#include <stdio.h>
@@ -160,7 +160,7 @@ int main() {
     printf("value = %d\\n", value);
     return 0;
 }`,
-      lineMap: { start: 7, "follow-pointer": 7, read: 7, done: 8 },
+      lineMap: { start: 3, "follow-pointer": 7, read: 7, done: 8 },
     },
   },
 };
@@ -184,7 +184,7 @@ int main() {
     cout << "variable = " << variable << endl;
     return 0;
 }`,
-      lineMap: { start: 8, "follow-pointer": 8, write: 8, done: 9 },
+      lineMap: { start: 4, "follow-pointer": 8, write: 8, done: 9 },
     },
     python: {
       code: `variable = 42
@@ -202,7 +202,7 @@ print(f"variable = {variable}")`,
         System.out.println("variable = " + variable);
     }
 }`,
-      lineMap: { start: 4, "follow-pointer": 4, write: 5, done: 6 },
+      lineMap: { start: 2, "follow-pointer": 4, write: 5, done: 6 },
     },
     c: {
       code: `#include <stdio.h>
@@ -215,7 +215,7 @@ int main() {
     printf("variable = %d\\n", variable);
     return 0;
 }`,
-      lineMap: { start: 7, "follow-pointer": 7, write: 7, done: 8 },
+      lineMap: { start: 3, "follow-pointer": 7, write: 7, done: 8 },
     },
   },
 };

@@ -44,7 +44,19 @@ export const branchingOperation: OperationDef<BranchInput, BranchState> = {
   complexity: { time: { single: "O(1) — a fixed number of comparisons" }, space: "O(1)" },
   sourceByLanguage: {
     cpp: {
-      code: `string classify(int value) {
+      code: `#include <iostream>
+#include <string>
+using namespace std;
+
+string classify(int value);
+
+int main() {
+    int value = 7;
+    cout << classify(value) << endl;
+    return 0;
+}
+
+string classify(int value) {
     if (value > 0) {
         return "positive";
     } else if (value < 0) {
@@ -53,7 +65,7 @@ export const branchingOperation: OperationDef<BranchInput, BranchState> = {
         return "zero";
     }
 }`,
-      lineMap: { start: 1, "check-positive": 2, "take-positive": 3, "check-negative": 4, "take-negative": 5, "take-zero": 7 },
+      lineMap: { start: 7, "check-positive": 14, "take-positive": 15, "check-negative": 16, "take-negative": 17, "take-zero": 19 },
     },
     python: {
       code: `def classify(value):
@@ -66,19 +78,36 @@ export const branchingOperation: OperationDef<BranchInput, BranchState> = {
       lineMap: { start: 1, "check-positive": 2, "take-positive": 3, "check-negative": 4, "take-negative": 5, "take-zero": 7 },
     },
     java: {
-      code: `String classify(int value) {
-    if (value > 0) {
-        return "positive";
-    } else if (value < 0) {
-        return "negative";
-    } else {
-        return "zero";
+      code: `public class Main {
+    public static void main(String[] args) {
+        int value = 7;
+        System.out.println(classify(value));
+    }
+
+    static String classify(int value) {
+        if (value > 0) {
+            return "positive";
+        } else if (value < 0) {
+            return "negative";
+        } else {
+            return "zero";
+        }
     }
 }`,
-      lineMap: { start: 1, "check-positive": 2, "take-positive": 3, "check-negative": 4, "take-negative": 5, "take-zero": 7 },
+      lineMap: { start: 2, "check-positive": 8, "take-positive": 9, "check-negative": 10, "take-negative": 11, "take-zero": 13 },
     },
     c: {
-      code: `const char* classify(int value) {
+      code: `#include <stdio.h>
+
+const char* classify(int value);
+
+int main() {
+    int value = 7;
+    printf("%s\\n", classify(value));
+    return 0;
+}
+
+const char* classify(int value) {
     if (value > 0) {
         return "positive";
     } else if (value < 0) {
@@ -87,7 +116,7 @@ export const branchingOperation: OperationDef<BranchInput, BranchState> = {
         return "zero";
     }
 }`,
-      lineMap: { start: 1, "check-positive": 2, "take-positive": 3, "check-negative": 4, "take-negative": 5, "take-zero": 7 },
+      lineMap: { start: 5, "check-positive": 12, "take-positive": 13, "check-negative": 14, "take-negative": 15, "take-zero": 17 },
     },
   },
 };

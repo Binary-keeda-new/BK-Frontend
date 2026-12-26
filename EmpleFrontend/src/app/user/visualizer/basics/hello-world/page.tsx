@@ -36,7 +36,7 @@ export default function HelloWorldPage() {
   }, [player.currentStep, language]);
 
   function run() {
-    player.loadTrace(helloWorldOperation.run());
+    player.loadTrace(helloWorldOperation.run(language));
   }
 
   function reset() {

@@ -90,7 +90,18 @@ export const armstrongOperation: OperationDef<ArmstrongInput, ArmstrongState> = 
   },
   sourceByLanguage: {
     cpp: {
-      code: `int power(int base, int exp) {
+      code: `#include <iostream>
+using namespace std;
+
+bool isArmstrong(int n);
+
+int main() {
+    int n = 153;
+    cout << (isArmstrong(n) ? "true" : "false") << endl;
+    return 0;
+}
+
+int power(int base, int exp) {
     int result = 1;
     for (int i = 0; i < exp; i++) result *= base;
     return result;
@@ -114,7 +125,7 @@ bool isArmstrong(int n) {
 
     return sum == n;
 }`,
-      lineMap: { start: 15, "compute-digit": 19, compare: 23 },
+      lineMap: { start: 6, "compute-digit": 30, compare: 34 },
     },
     python: {
       code: `def is_armstrong(n):
@@ -125,34 +136,51 @@ bool isArmstrong(int n) {
       lineMap: { start: 3, "compute-digit": 4, compare: 5 },
     },
     java: {
-      code: `int power(int base, int exp) {
-    int result = 1;
-    for (int i = 0; i < exp; i++) result *= base;
-    return result;
-}
+      code: `public class Main {
+    public static void main(String[] args) {
+        int n = 153;
+        System.out.println(isArmstrong(n));
+    }
 
-boolean isArmstrong(int n) {
-    int digitCount = 0;
-    int temp = n;
-    do {
-        digitCount++;
-        temp /= 10;
-    } while (temp > 0);
+    static int power(int base, int exp) {
+        int result = 1;
+        for (int i = 0; i < exp; i++) result *= base;
+        return result;
+    }
 
-    int sum = 0;
-    temp = n;
-    do {
-        int digit = temp % 10;
-        sum += power(digit, digitCount);
-        temp /= 10;
-    } while (temp > 0);
+    static boolean isArmstrong(int n) {
+        int digitCount = 0;
+        int temp = n;
+        do {
+            digitCount++;
+            temp /= 10;
+        } while (temp > 0);
 
-    return sum == n;
+        int sum = 0;
+        temp = n;
+        do {
+            int digit = temp % 10;
+            sum += power(digit, digitCount);
+            temp /= 10;
+        } while (temp > 0);
+
+        return sum == n;
+    }
 }`,
-      lineMap: { start: 15, "compute-digit": 19, compare: 23 },
+      lineMap: { start: 2, "compute-digit": 25, compare: 29 },
     },
     c: {
-      code: `int power(int base, int exp) {
+      code: `#include <stdio.h>
+
+int isArmstrong(int n);
+
+int main() {
+    int n = 153;
+    printf("%d\\n", isArmstrong(n));
+    return 0;
+}
+
+int power(int base, int exp) {
     int result = 1;
     for (int i = 0; i < exp; i++) result *= base;
     return result;
@@ -176,7 +204,7 @@ int isArmstrong(int n) {
 
     return sum == n;
 }`,
-      lineMap: { start: 15, "compute-digit": 19, compare: 23 },
+      lineMap: { start: 5, "compute-digit": 29, compare: 33 },
     },
   },
 };

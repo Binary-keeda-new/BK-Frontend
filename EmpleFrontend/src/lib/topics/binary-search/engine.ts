@@ -102,7 +102,20 @@ export const binarySearchOperation: OperationDef<BinarySearchInput, BinarySearch
   },
   sourceByLanguage: {
     cpp: {
-      code: `int binarySearch(int arr[], int n, int target) {
+      code: `#include <iostream>
+using namespace std;
+
+int binarySearch(int arr[], int n, int target);
+
+int main() {
+    int arr[] = {2, 5, 8, 12, 16, 23, 38, 45, 56, 72};
+    int n = 10;
+    int target = 23;
+    cout << binarySearch(arr, n, target) << endl;
+    return 0;
+}
+
+int binarySearch(int arr[], int n, int target) {
     int left = 0, right = n - 1;
     while (left <= right) {
         int mid = left + (right - left) / 2;
@@ -116,7 +129,7 @@ export const binarySearchOperation: OperationDef<BinarySearchInput, BinarySearch
     }
     return -1;
 }`,
-      lineMap: { start: 2, mid: 4, found: 6, "go-right": 8, "go-left": 10, "not-found": 13 },
+      lineMap: { start: 6, mid: 17, found: 19, "go-right": 21, "go-left": 23, "not-found": 26 },
     },
     python: {
       code: `def binary_search(arr, target):
@@ -133,24 +146,44 @@ export const binarySearchOperation: OperationDef<BinarySearchInput, BinarySearch
       lineMap: { start: 2, mid: 4, found: 6, "go-right": 8, "go-left": 10, "not-found": 11 },
     },
     java: {
-      code: `int binarySearch(int[] arr, int target) {
-    int left = 0, right = arr.length - 1;
-    while (left <= right) {
-        int mid = left + (right - left) / 2;
-        if (arr[mid] == target) {
-            return mid;
-        } else if (arr[mid] < target) {
-            left = mid + 1;
-        } else {
-            right = mid - 1;
-        }
+      code: `public class Main {
+    public static void main(String[] args) {
+        int[] arr = {2, 5, 8, 12, 16, 23, 38, 45, 56, 72};
+        int target = 23;
+        System.out.println(binarySearch(arr, target));
     }
-    return -1;
+
+    static int binarySearch(int[] arr, int target) {
+        int left = 0, right = arr.length - 1;
+        while (left <= right) {
+            int mid = left + (right - left) / 2;
+            if (arr[mid] == target) {
+                return mid;
+            } else if (arr[mid] < target) {
+                left = mid + 1;
+            } else {
+                right = mid - 1;
+            }
+        }
+        return -1;
+    }
 }`,
-      lineMap: { start: 2, mid: 4, found: 6, "go-right": 8, "go-left": 10, "not-found": 13 },
+      lineMap: { start: 2, mid: 11, found: 13, "go-right": 15, "go-left": 17, "not-found": 20 },
     },
     c: {
-      code: `int binarySearch(int arr[], int n, int target) {
+      code: `#include <stdio.h>
+
+int binarySearch(int arr[], int n, int target);
+
+int main() {
+    int arr[] = {2, 5, 8, 12, 16, 23, 38, 45, 56, 72};
+    int n = 10;
+    int target = 23;
+    printf("%d\\n", binarySearch(arr, n, target));
+    return 0;
+}
+
+int binarySearch(int arr[], int n, int target) {
     int left = 0, right = n - 1;
     while (left <= right) {
         int mid = left + (right - left) / 2;
@@ -164,7 +197,7 @@ export const binarySearchOperation: OperationDef<BinarySearchInput, BinarySearch
     }
     return -1;
 }`,
-      lineMap: { start: 2, mid: 4, found: 6, "go-right": 8, "go-left": 10, "not-found": 13 },
+      lineMap: { start: 5, mid: 16, found: 18, "go-right": 20, "go-left": 22, "not-found": 25 },
     },
   },
 };

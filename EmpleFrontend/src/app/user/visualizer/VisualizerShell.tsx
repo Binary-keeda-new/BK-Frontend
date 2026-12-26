@@ -11,7 +11,7 @@ export default function VisualizerShell({ children }: { children: React.ReactNod
   }, []);
 
   return (
-    <div className="flex min-h-full flex-1 flex-col bg-bg-base text-text-primary">
+    <div className="viz-scope flex min-h-full flex-1 flex-col bg-bg-base text-text-primary">
       <NavigationProgress />
       <MotionProvider>
         <div className="flex min-h-0 flex-1 flex-col">{children}</div>

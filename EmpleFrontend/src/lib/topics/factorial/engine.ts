@@ -41,14 +41,25 @@ export const iterativeFactorialOperation: OperationDef<FactorialInput, Iterative
   },
   sourceByLanguage: {
     cpp: {
-      code: `int factorialIterative(int n) {
+      code: `#include <iostream>
+using namespace std;
+
+int factorialIterative(int n);
+
+int main() {
+    int n = 5;
+    cout << factorialIterative(n) << endl;
+    return 0;
+}
+
+int factorialIterative(int n) {
     int result = 1;
     for (int i = 1; i <= n; i++) {
         result *= i;
     }
     return result;
 }`,
-      lineMap: { start: 2, multiply: 4, done: 6 },
+      lineMap: { start: 6, multiply: 15, done: 17 },
     },
     python: {
       code: `def factorial_iterative(n):
@@ -59,24 +70,41 @@ export const iterativeFactorialOperation: OperationDef<FactorialInput, Iterative
       lineMap: { start: 2, multiply: 4, done: 5 },
     },
     java: {
-      code: `int factorialIterative(int n) {
-    int result = 1;
-    for (int i = 1; i <= n; i++) {
-        result *= i;
+      code: `public class Main {
+    public static void main(String[] args) {
+        int n = 5;
+        System.out.println(factorialIterative(n));
     }
-    return result;
+
+    static int factorialIterative(int n) {
+        int result = 1;
+        for (int i = 1; i <= n; i++) {
+            result *= i;
+        }
+        return result;
+    }
 }`,
-      lineMap: { start: 2, multiply: 4, done: 6 },
+      lineMap: { start: 2, multiply: 10, done: 12 },
     },
     c: {
-      code: `int factorialIterative(int n) {
+      code: `#include <stdio.h>
+
+int factorialIterative(int n);
+
+int main() {
+    int n = 5;
+    printf("%d\\n", factorialIterative(n));
+    return 0;
+}
+
+int factorialIterative(int n) {
     int result = 1;
     for (int i = 1; i <= n; i++) {
         result *= i;
     }
     return result;
 }`,
-      lineMap: { start: 2, multiply: 4, done: 6 },
+      lineMap: { start: 5, multiply: 14, done: 16 },
     },
   },
 };

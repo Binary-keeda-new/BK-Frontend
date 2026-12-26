@@ -54,14 +54,28 @@ export const fibonacciOperation: OperationDef<FibonacciInput, FibonacciState> = 
   },
   sourceByLanguage: {
     cpp: {
-      code: `vector<int> fibonacci(int n) {
+      code: `#include <iostream>
+#include <vector>
+using namespace std;
+
+vector<int> fibonacci(int n);
+
+int main() {
+    int n = 7;
+    vector<int> sequence = fibonacci(n);
+    for (int v : sequence) cout << v << " ";
+    cout << endl;
+    return 0;
+}
+
+vector<int> fibonacci(int n) {
     vector<int> sequence = {0, 1};
     for (int i = 2; i < n; i++) {
         sequence.push_back(sequence[i - 1] + sequence[i - 2]);
     }
     return sequence;
 }`,
-      lineMap: { start: 2, extend: 4, done: 6 },
+      lineMap: { start: 7, extend: 18, done: 20 },
     },
     python: {
       code: `def fibonacci(n):
@@ -72,26 +86,48 @@ export const fibonacciOperation: OperationDef<FibonacciInput, FibonacciState> = 
       lineMap: { start: 2, extend: 4, done: 5 },
     },
     java: {
-      code: `int[] fibonacci(int n) {
-    int[] sequence = new int[n];
-    sequence[0] = 0;
-    sequence[1] = 1;
-    for (int i = 2; i < n; i++) {
-        sequence[i] = sequence[i - 1] + sequence[i - 2];
+      code: `public class Main {
+    public static void main(String[] args) {
+        int n = 7;
+        int[] sequence = fibonacci(n);
+        for (int v : sequence) System.out.print(v + " ");
+        System.out.println();
     }
-    return sequence;
+
+    static int[] fibonacci(int n) {
+        int[] sequence = new int[n];
+        sequence[0] = 0;
+        sequence[1] = 1;
+        for (int i = 2; i < n; i++) {
+            sequence[i] = sequence[i - 1] + sequence[i - 2];
+        }
+        return sequence;
+    }
 }`,
-      lineMap: { start: 4, extend: 6, done: 8 },
+      lineMap: { start: 2, extend: 14, done: 16 },
     },
     c: {
-      code: `void fibonacci(int n, int* sequence) {
+      code: `#include <stdio.h>
+
+void fibonacci(int n, int* sequence);
+
+int main() {
+    int n = 7;
+    int sequence[7];
+    fibonacci(n, sequence);
+    for (int i = 0; i < n; i++) printf("%d ", sequence[i]);
+    printf("\\n");
+    return 0;
+}
+
+void fibonacci(int n, int* sequence) {
     sequence[0] = 0;
     sequence[1] = 1;
     for (int i = 2; i < n; i++) {
         sequence[i] = sequence[i - 1] + sequence[i - 2];
     }
 }`,
-      lineMap: { start: 3, extend: 5, done: 7 },
+      lineMap: { start: 5, extend: 18, done: 20 },
     },
   },
 };

@@ -48,14 +48,26 @@ export const loopsOperation: OperationDef<LoopInput, LoopState> = {
   },
   sourceByLanguage: {
     cpp: {
-      code: `int sumArray(int arr[], int n) {
+      code: `#include <iostream>
+using namespace std;
+
+int sumArray(int arr[], int n);
+
+int main() {
+    int arr[] = {4, 2, 7, 1, 9};
+    int n = 5;
+    cout << sumArray(arr, n) << endl;
+    return 0;
+}
+
+int sumArray(int arr[], int n) {
     int sum = 0;
     for (int i = 0; i < n; i++) {
         sum += arr[i];
     }
     return sum;
 }`,
-      lineMap: { start: 2, iterate: 4, done: 6 },
+      lineMap: { start: 6, iterate: 16, done: 18 },
     },
     python: {
       code: `def sum_array(arr):
@@ -66,24 +78,42 @@ export const loopsOperation: OperationDef<LoopInput, LoopState> = {
       lineMap: { start: 2, iterate: 4, done: 5 },
     },
     java: {
-      code: `int sumArray(int[] arr) {
-    int sum = 0;
-    for (int i = 0; i < arr.length; i++) {
-        sum += arr[i];
+      code: `public class Main {
+    public static void main(String[] args) {
+        int[] arr = {4, 2, 7, 1, 9};
+        System.out.println(sumArray(arr));
     }
-    return sum;
+
+    static int sumArray(int[] arr) {
+        int sum = 0;
+        for (int i = 0; i < arr.length; i++) {
+            sum += arr[i];
+        }
+        return sum;
+    }
 }`,
-      lineMap: { start: 2, iterate: 4, done: 6 },
+      lineMap: { start: 2, iterate: 10, done: 12 },
     },
     c: {
-      code: `int sumArray(int arr[], int n) {
+      code: `#include <stdio.h>
+
+int sumArray(int arr[], int n);
+
+int main() {
+    int arr[] = {4, 2, 7, 1, 9};
+    int n = 5;
+    printf("%d\\n", sumArray(arr, n));
+    return 0;
+}
+
+int sumArray(int arr[], int n) {
     int sum = 0;
     for (int i = 0; i < n; i++) {
         sum += arr[i];
     }
     return sum;
 }`,
-      lineMap: { start: 2, iterate: 4, done: 6 },
+      lineMap: { start: 5, iterate: 15, done: 17 },
     },
   },
 };

@@ -142,6 +142,7 @@ const DATA_STRUCTURE_CATEGORIES = new Set([
   "graph-algorithms",
 ]);
 
+/** Emple mounts the Visualizer under this prefix (mentor source serves from "/"). */
 export const VISUALIZER_BASE = "/user/visualizer";
 
 export function topicBasePath(t: TopicNavEntry): string {
