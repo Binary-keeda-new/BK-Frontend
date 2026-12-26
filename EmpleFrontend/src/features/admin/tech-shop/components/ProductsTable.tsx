@@ -27,6 +27,7 @@ export default function ProductsTable({ products,onEdit,onDelete,}: Props) {
           <thead>
             <tr className="border-b border-white/10 text-left text-sm text-white/50">
               <th className="pb-3 font-medium">Product</th>
+              <th className="pb-3 font-medium">Category</th>
               <th className="pb-3 font-medium">Price</th>
               <th className="pb-3 font-medium">Status</th>
               <th className="pb-3 text-right font-medium">Actions</th>
@@ -37,7 +38,7 @@ export default function ProductsTable({ products,onEdit,onDelete,}: Props) {
   {products.length === 0 ? (
     <tr>
       <td
-        colSpan={4}
+        colSpan={5}
         className="py-8 text-center text-white/50"
       >
         No products found.
@@ -51,6 +52,10 @@ export default function ProductsTable({ products,onEdit,onDelete,}: Props) {
       >
         <td className="py-4 text-white">
           {product.productName}
+        </td>
+
+        <td className="py-4 text-white/70">
+          {product.category || "—"}
         </td>
 
         <td className="py-4 text-white">

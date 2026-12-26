@@ -11,6 +11,7 @@ const EMPTY_FORM: EventFormData = {
   title: '',
   description: '',
   type: 'hackathon',
+  category: '',
   date: '',
   startDate: '',
   endDate: '',
@@ -32,7 +33,6 @@ const TYPE_LABELS: Record<EventType, string> = {
   hackathon: 'Hackathon',
   techfest: 'Techfest',
   'our-hackathon': 'Emple Events',
-  'research-conference': 'Research Conference',
 }
 
 interface Props {
@@ -77,6 +77,7 @@ export default function AdminEventFormPage({ editTarget, defaultType, onCancel, 
       setFormData({
         ...EMPTY_FORM,
         ...rest,
+        category: rest.category ?? '',
         banner: initialBanner,
         startDate: rest.startDate ?? '',
         endDate: rest.endDate ?? '',
@@ -239,9 +240,22 @@ export default function AdminEventFormPage({ editTarget, defaultType, onCancel, 
               <option value="hackathon">Hackathon</option>
               <option value="techfest">Techfest</option>
               <option value="our-hackathon">Emple Events</option>
-              <option value="research-conference">Research Conference</option>
             </select>
           </div>
+        </div>
+
+        {/* Category (independent of Event Type; optional) */}
+        <div>
+          <label className="mb-2 block text-sm font-medium text-white/75">Category</label>
+          <select
+            name="category"
+            value={formData.category}
+            onChange={handleChange}
+            className="w-full rounded-2xl bg-[rgb(10,11,14)] p-3 text-white outline-none ring-1 ring-white/10"
+          >
+            <option value="">No category</option>
+            <option value="accessories">Accessories</option>
+          </select>
         </div>
 
         {/* Description */}

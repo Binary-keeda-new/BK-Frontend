@@ -23,13 +23,6 @@ const ADMIN_EVENT_CARDS = [
     badge: 'Emple Events',
     route: '/events/our-hackathons',
   },
-  {
-    id: 'research-conference' as const,
-    title: 'Research Conferences',
-    description: 'Manage research conferences for students and researchers.',
-    badge: 'Research',
-    route: '/events/research-conferences',
-  },
 ]
 
 export default function EventsSection() {

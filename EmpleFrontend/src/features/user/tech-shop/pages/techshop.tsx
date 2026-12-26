@@ -6,6 +6,7 @@ import SearchBar from "../components/SearchBar";
 import FilterButton from "../components/Filterbutton";
 import ProductCard from "../components/ProductCard";
 import WishlistButton from "../components/WishlistButton";
+import { filterProducts, paginate } from "../utils/filterProducts";
 
 export default function TechShopPage() {
 
@@ -35,14 +36,15 @@ const toggleCart = (id: string) => {
 const [products, setProducts] = useState<any[]>([]);
 const [searchTerm, setSearchTerm] = useState("");
 
-useEffect(() => {
-  setCurrentPage(1);
-}, [searchTerm]);
-
 const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
 const [selectedBrands, setSelectedBrands] = useState<string[]>([]);
 const [selectedPriceRanges, setSelectedPriceRanges] = useState<string[]>([]);
 const [currentPage, setCurrentPage] = useState(1);
+
+// Any filter change must return to page 1, otherwise a narrowed result can land on an empty later page.
+useEffect(() => {
+  setCurrentPage(1);
+}, [searchTerm, selectedCategories, selectedBrands, selectedPriceRanges]);
 const productsPerPage = 12;
 
 useEffect(() => {
@@ -61,69 +63,18 @@ useEffect(() => {
 }, []);
 
 
-const visibleProducts = products.filter((product) => {
-  const matchesSearch = product.productName
-    .toLowerCase()
-    .includes(searchTerm.toLowerCase());
-
-  const matchesCategory =
-    selectedCategories.length === 0 ||
-    selectedCategories.includes(product.category);
-
-  const matchesBrand =
-    selectedBrands.length === 0 ||
-    selectedBrands.includes(product.brand);
-
-  const matchesPrice =
-  selectedPriceRanges.length === 0 ||
-  selectedPriceRanges.some((range) => {
-    const price = product.currentPrice;
-
-    switch (range) {
-      case "Under ₹5,000":
-        return price < 5000;
-
-      case "₹5,000 – ₹20,000":
-        return price >= 5000 && price <= 20000;
-
-      case "₹20,000 – ₹50,000":
-        return price > 20000 && price <= 50000;
-
-      case "₹50,000 – ₹1,00,000":
-        return price > 50000 && price <= 100000;
-
-      case "Above ₹1,00,000":
-        return price > 100000;
-
-      default:
-        return false;
-    }
-  }); 
-  
-  const matchesWishlist =
-  !showWishlist || wishlist.includes(product._id);
-
-  return (
-    matchesSearch &&
-    matchesCategory &&
-    matchesBrand &&
-    matchesPrice &&
-    matchesWishlist
-  );
+const visibleProducts = filterProducts(products, {
+  searchTerm,
+  categories: selectedCategories,
+  brands: selectedBrands,
+  priceRanges: selectedPriceRanges,
+  wishlistOnly: showWishlist,
+  wishlist,
 });
 
-const totalPages = Math.ceil(
-  visibleProducts.length / productsPerPage
-);
-
-const indexOfLastProduct = currentPage * productsPerPage;
-const indexOfFirstProduct =
-  indexOfLastProduct - productsPerPage;
-
-const currentProducts = visibleProducts.slice(
-  indexOfFirstProduct,
-  indexOfLastProduct
-);
+const paged = paginate(visibleProducts, currentPage, productsPerPage);
+const totalPages = paged.totalPages;
+const currentProducts = paged.items;
     
 
   return (
@@ -168,6 +119,7 @@ const currentProducts = visibleProducts.slice(
     <ProductCard
   key={product._id}
   name={product.productName}
+  category={product.category}
   price={product.currentPrice}
   rating={product.productRating}
   image={product.productImage}

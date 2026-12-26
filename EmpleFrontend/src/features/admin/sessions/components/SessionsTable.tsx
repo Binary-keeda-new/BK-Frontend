@@ -47,10 +47,10 @@ export default function SessionsTable() {
   }
 
   const categoryColor = (cat: string) =>
-    cat === 'workshop' ? '#a855f7' : cat === 'bk-session' ? '#0ea5e9' : '#ef4444'
+    cat === 'workshop' ? '#a855f7' : cat === 'bk-session' ? '#0ea5e9' : cat === 'accessories' ? '#22c55e' : '#ef4444'
 
   const categoryLabel = (cat: string) =>
-    cat === 'workshop' ? 'Workshop' : cat === 'bk-session' ? 'BK Session' : 'YT Session'
+    cat === 'workshop' ? 'Workshop' : cat === 'bk-session' ? 'BK Session' : cat === 'accessories' ? 'Accessories' : 'YT Session'
 
   return (
     <div style={{ padding: '28px 24px', minHeight: '100vh', background: 'var(--bg)' }}>

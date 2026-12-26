@@ -1,4 +1,4 @@
-export type SessionCategory = 'workshop' | 'yt-session' | 'bk-session';
+export type SessionCategory = 'workshop' | 'yt-session' | 'bk-session' | 'accessories';
 
 export interface Session {
   _id: string;

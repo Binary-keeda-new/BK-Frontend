@@ -1,4 +1,4 @@
-export type SessionCategory = 'workshop' | 'yt-session' | 'bk-session';
+export type SessionCategory = 'workshop' | 'yt-session' | 'bk-session' | 'accessories';
 
 export interface Session {
   id: string;
@@ -13,4 +13,4 @@ export interface Session {
   createdAt?: string;
 }
 
-export type SessionFilter = 'all' | 'workshop' | 'yt-session' | 'bk-session';
+export type SessionFilter = 'all' | SessionCategory;

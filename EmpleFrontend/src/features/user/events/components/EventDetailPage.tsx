@@ -22,7 +22,6 @@ const TYPE_CONFIG = {
   hackathon: { label: 'Hackathon', color: 'text-[#f26522]', bg: 'bg-[#2a1a10]', Icon: Trophy },
   techfest: { label: 'Techfest', color: 'text-[#9575cd]', bg: 'bg-[#1a1030]', Icon: Stars },
   'our-hackathon': { label: 'By Emple', color: 'text-[#2ecc71]', bg: 'bg-[#0d2018]', Icon: Rocket },
-  'research-conference': { label: 'Conference', color: 'text-[#38bdf8]', bg: 'bg-[#0c2438]', Icon: Calendar },
 }
 
 function fmt(d?: string) {

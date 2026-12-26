@@ -3,6 +3,7 @@ import { FaStar } from "react-icons/fa";
 
 type ProductCardProps = {
   name: string;
+  category?: string;
   price: number;
   rating: number;
   image?: string;
@@ -14,6 +15,7 @@ type ProductCardProps = {
 
 export default function ProductCard({
   name,
+  category,
   price,
   rating,
   image,
@@ -117,6 +119,12 @@ export default function ProductCard({
         {rating}
         </span>
       </div>
+
+      {category && (
+        <span className="mt-1 inline-block self-start rounded-full bg-white/5 px-2 py-0.5 text-[11px] text-gray-400">
+          {category}
+        </span>
+      )}
 
       {/* Price */}
       <p className="text-orange-400 text-[15px] font-bold mt-2">

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Product, ProductFormData } from "../types/techShop.types";
 import { createProduct, updateProduct } from "../services/techShop.service";
+import { TECH_SHOP_CATEGORIES, canonicalCategory } from "@/features/user/tech-shop/utils/categories";
 
 type Props = {
   isOpen: boolean;
@@ -39,7 +40,8 @@ export default function ProductFormModal({
 
   useEffect(() => {
     if (editTarget) {
-      setFormData(editTarget);
+      // a stored "books"/"Book" is shown (and re-saved) as the matching option instead of a blank dropdown
+      setFormData({ ...editTarget, category: canonicalCategory(editTarget.category) });
     } else {
       setFormData(EMPTY_FORM);
     }
@@ -219,17 +221,13 @@ export default function ProductFormModal({
       className="w-full rounded-xl border border-white/10 bg-[rgb(10,11,14)] px-4 py-3 text-sm text-white outline-none transition focus:border-orange-500"
     >
       <option value="">Select Category</option>
-      <option value="Laptop">Laptop</option>
-      <option value="Mobile">Mobile</option>
-      <option value="Tablet">Tablet</option>
-      <option value="Smart Watch">Smart Watch</option>
-      <option value="Earbuds">Earbuds</option>
-      <option value="Headphones">Headphones</option>
-      <option value="Keyboard">Keyboard</option>
-      <option value="Mouse">Mouse</option>
-      <option value="Monitor">Monitor</option>
-      <option value="Accessories">Accessories</option>
-      <option value="Books">Books</option>
+      {TECH_SHOP_CATEGORIES.map((c) => (
+        <option key={c} value={c}>{c}</option>
+      ))}
+      {formData.category && !(TECH_SHOP_CATEGORIES as readonly string[]).includes(formData.category) && (
+        // a legacy value outside the list stays selectable so editing never silently blanks the category
+        <option value={formData.category}>{formData.category}</option>
+      )}
     </select>
   </div>
 

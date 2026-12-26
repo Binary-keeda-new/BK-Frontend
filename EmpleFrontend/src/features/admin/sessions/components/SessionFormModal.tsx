@@ -149,6 +149,7 @@ export default function SessionFormModal({ isOpen, editTarget, onClose, onSucces
               <option value="workshop">Workshop</option>
               <option value="yt-session">YT Session</option>
               <option value="bk-session">BK Session</option>
+              <option value="accessories">Accessories</option>
             </select>
           </div>
 

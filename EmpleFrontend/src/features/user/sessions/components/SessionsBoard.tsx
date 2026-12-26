@@ -10,13 +10,16 @@ const ITEMS_PER_PAGE = 9;
 function SessionCard({ session, onWatch }: { session: Session; onWatch: (s: Session) => void }) {
   const categoryColor =
     session.category === 'workshop' ? '#a855f7' :
-    session.category === 'bk-session' ? '#0ea5e9' : '#ef4444'
+    session.category === 'bk-session' ? '#0ea5e9' :
+    session.category === 'accessories' ? '#22c55e' : '#ef4444'
   const categoryBg =
     session.category === 'workshop' ? 'rgba(168,85,247,0.1)' :
-    session.category === 'bk-session' ? 'rgba(14,165,233,0.1)' : 'rgba(239,68,68,0.1)'
+    session.category === 'bk-session' ? 'rgba(14,165,233,0.1)' :
+    session.category === 'accessories' ? 'rgba(34,197,94,0.1)' : 'rgba(239,68,68,0.1)'
   const categoryLabel =
     session.category === 'workshop' ? 'Workshop' :
-    session.category === 'bk-session' ? 'BK Session' : 'YT Session'
+    session.category === 'bk-session' ? 'BK Session' :
+    session.category === 'accessories' ? 'Accessories' : 'YT Session'
 
   return (
     <article
@@ -318,6 +321,7 @@ export default function SessionsBoard() {
     { key: 'workshop', label: 'Workshop' },
     { key: 'yt-session', label: 'YT Session' },
     { key: 'bk-session', label: 'BK Session' },
+    { key: 'accessories', label: 'Accessories' },
   ];
 
   return (

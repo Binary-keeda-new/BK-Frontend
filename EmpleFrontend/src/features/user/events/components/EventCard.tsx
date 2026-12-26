@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Event } from '../types'
+import { Event, EVENT_CATEGORY_LABELS } from '../types'
 import { normalizeBannerUrl } from '@/shared/utils/eventBanner'
 
 interface Props {
@@ -12,14 +12,12 @@ const TYPE_LABELS: Record<string, string> = {
   hackathon: 'Hackathon',
   techfest: 'Techfest',
   'our-hackathon': 'By Emple',
-  'research-conference': 'Conference',
 }
 
 const TYPE_COLORS: Record<string, { bg: string; color: string; border: string }> = {
   hackathon: { bg: 'rgba(241,90,34,0.12)', color: 'rgb(241,90,34)', border: 'rgba(241,90,34,0.15)' },
   techfest: { bg: 'rgba(168,85,247,0.12)', color: 'rgb(168,85,247)', border: 'rgba(168,85,247,0.15)' },
   'our-hackathon': { bg: 'rgba(16,185,129,0.12)', color: 'rgb(16,185,129)', border: 'rgba(16,185,129,0.15)' },
-  'research-conference': { bg: 'rgba(56,189,248,0.12)', color: 'rgb(56,189,248)', border: 'rgba(56,189,248,0.15)' },
 }
 
 const formatDate = (d: string) =>
@@ -145,6 +143,15 @@ export default function EventCard({ event }: Props) {
           }}>
             {TYPE_LABELS[event.type]}
           </span>
+          {event.category && (
+            <span style={{
+              fontSize: 10, fontWeight: 800, padding: '3px 10px',
+              borderRadius: 20, textTransform: 'uppercase', letterSpacing: '0.06em',
+              background: 'rgba(34,197,94,0.12)', color: '#22c55e', border: '1px solid rgba(34,197,94,0.25)',
+            }}>
+              {EVENT_CATEGORY_LABELS[event.category] ?? event.category}
+            </span>
+          )}
           <span style={{
             fontSize: 10, fontWeight: 800, padding: '3px 10px',
             borderRadius: 20, textTransform: 'uppercase', letterSpacing: '0.06em',

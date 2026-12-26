@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { HiOutlineAdjustmentsHorizontal } from "react-icons/hi2";
+import { TECH_SHOP_CATEGORIES } from "../utils/categories";
 
 type FilterButtonProps = {
   selectedCategories: string[];
@@ -91,19 +92,7 @@ export default function FilterButton({
 
           <div className="space-y-2 text-white mb-4">
 
-  {[
-    "Laptop",
-    "Mobile",
-    "Tablet",
-    "Smart Watch",
-    "Earbuds",
-    "Headphones",
-    "Keyboard",
-    "Mouse",
-    "Monitor",
-    "Accessories",
-    "Books",
-  ].map((category) => (
+  {TECH_SHOP_CATEGORIES.map((category) => (
     <label key={category} className="flex items-center gap-2">
       <input
         type="checkbox"

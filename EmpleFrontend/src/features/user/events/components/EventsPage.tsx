@@ -1,15 +1,16 @@
 'use client';
 
 import { useEffect, useState, useMemo, useCallback } from 'react';
-import { Trophy, Stars, Rocket, FlaskConical } from 'lucide-react';
+import { Trophy, Stars, Rocket } from 'lucide-react';
 import { apiRequest } from '@/shared/utils/api';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useSession } from '@descope/nextjs-sdk/client';
 import LoginGate from '@/shared/components/access/LoginGate';
 import { normalizeBannerUrl } from '@/shared/utils/eventBanner';
 
-type EventType = 'hackathon' | 'techfest' | 'our-hackathon' | 'research-conference';
+type EventType = 'hackathon' | 'techfest' | 'our-hackathon';
 type FilterTab = 'all' | EventType;
+type CategoryFilter = 'all' | 'accessories';
 
 interface EventItem {
   _id: string;
@@ -17,6 +18,7 @@ interface EventItem {
   description: string;
   organiser: string;
   type: EventType;
+  category?: string;
   date: string;
   startDate?: string;
   endDate?: string;
@@ -32,7 +34,6 @@ const TYPE_CONFIG: Record<EventType, { label: string; color: string; iconBg: str
   hackathon: { label: 'Hackathon', color: 'text-[#f26522]', iconBg: 'bg-[#2a1a10]', Icon: Trophy },
   techfest: { label: 'Techfest', color: 'text-[#9575cd]', iconBg: 'bg-[#1a1030]', Icon: Stars },
   'our-hackathon': { label: 'Emple Events', color: 'text-[#2ecc71]', iconBg: 'bg-[#0d2018]', Icon: Rocket },
-  'research-conference': { label: 'Research Conference', color: 'text-[#38bdf8]', iconBg: 'bg-[#0d1f2a]', Icon: FlaskConical },
 };
 
 const TABS: { label: string; value: FilterTab }[] = [
@@ -40,7 +41,6 @@ const TABS: { label: string; value: FilterTab }[] = [
   { label: 'Hackathon', value: 'hackathon' },
   { label: 'Techfest', value: 'techfest' },
   { label: 'Emple Events', value: 'our-hackathon' },
-  { label: 'Research Conferences', value: 'research-conference' },
 ];
 
 const ITEMS_PER_PAGE = 9;
@@ -139,6 +139,7 @@ function Pagination({ page, totalPages, onPageChange }: { page: number; totalPag
 export default function EventsPage() {
   const [events, setEvents] = useState<EventItem[]>([]);
   const [activeTab, setActiveTab] = useState<FilterTab>('all');
+  const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('all');
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
   const [showLoginModal, setShowLoginModal] = useState(false);
@@ -222,12 +223,14 @@ export default function EventsPage() {
   }, []);
 
   const filtered = useMemo(() => {
-    if (activeTab === 'all') return events;
-    return events.filter(e => e.type === activeTab);
-  }, [events, activeTab]);
+    return events.filter(e =>
+      (activeTab === 'all' || e.type === activeTab) &&
+      (categoryFilter === 'all' || e.category === categoryFilter)
+    );
+  }, [events, activeTab, categoryFilter]);
 
   // Reset to page 1 when filter changes
-  useEffect(() => { setPage(1); }, [activeTab]);
+  useEffect(() => { setPage(1); }, [activeTab, categoryFilter]);
 
   const totalPages = Math.ceil(filtered.length / ITEMS_PER_PAGE);
   const paginated = filtered.slice((page - 1) * ITEMS_PER_PAGE, page * ITEMS_PER_PAGE);
@@ -236,7 +239,7 @@ export default function EventsPage() {
     <div className="p-6">
       <h1 className="text-2xl font-medium text-white mb-1">Events</h1>
       <p className="text-sm text-[#888] mb-6">
-        Discover hackathons, tech fests, research conferences, and competitions tailored for you.
+        Discover hackathons, tech fests, and competitions tailored for you.
       </p>
 
       {/* Filter tabs */}
@@ -259,6 +262,25 @@ export default function EventsPage() {
         </span>
       </div>
 
+      {/* Category filter (independent of the event-type tabs) */}
+      <div className="flex gap-2 flex-wrap items-center mb-5" aria-label="Category filter">
+        <span className="text-xs text-[#666] mr-1">Category:</span>
+        {([{ label: 'All Categories', value: 'all' }, { label: 'Accessories', value: 'accessories' }] as { label: string; value: CategoryFilter }[]).map(c => (
+          <button
+            key={c.value}
+            onClick={() => setCategoryFilter(c.value)}
+            aria-pressed={categoryFilter === c.value}
+            className={`px-3 py-1 rounded-full text-xs border transition-all ${
+              categoryFilter === c.value
+                ? 'bg-[#22c55e]/15 border-[#22c55e]/60 text-[#22c55e] font-medium'
+                : 'border-[#333] text-[#aaa] hover:border-[#555] hover:text-[#ccc]'
+            }`}
+          >
+            {c.label}
+          </button>
+        ))}
+      </div>
+
       {/* Grid */}
       {loading ? (
         <div className="grid gap-4" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))', alignItems: 'stretch' }}>
@@ -267,7 +289,9 @@ export default function EventsPage() {
           ))}
         </div>
       ) : filtered.length === 0 ? (
-        <p className="text-[#555] text-sm mt-10 text-center">No events found.</p>
+        <p className="text-[#555] text-sm mt-10 text-center">
+          {categoryFilter !== 'all' ? 'No events found in this category.' : 'No events found.'}
+        </p>
       ) : (
         <div className="grid gap-4" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))', alignItems: 'stretch' }}>
           {paginated.map(event => {
@@ -328,6 +352,12 @@ export default function EventsPage() {
                     <span className="flex items-center gap-1">
                       💼 <span className={config.color}>{config.label}</span>
                     </span>
+
+                    {event.category === 'accessories' && (
+                      <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#22c55e]/10 text-[#22c55e] border border-[#22c55e]/25">
+                        Accessories
+                      </span>
+                    )}
 
                     {isEmple && event.rewards && (
                       <span className="flex items-center gap-1 text-[#2ecc71]">

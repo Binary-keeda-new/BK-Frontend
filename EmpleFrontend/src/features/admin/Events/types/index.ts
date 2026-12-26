@@ -1,10 +1,15 @@
-export type EventType = 'hackathon' | 'techfest' | 'our-hackathon' | 'research-conference'
+export type EventType = 'hackathon' | 'techfest' | 'our-hackathon'
+
+// Independent of EventType. '' / undefined = uncategorized (all pre-existing events).
+export type EventCategory = 'accessories'
+export const EVENT_CATEGORY_LABELS: Record<EventCategory, string> = { accessories: 'Accessories' }
 
 export interface Event {
   _id: string
   title: string
   description: string
   type: EventType
+  category?: EventCategory | ''
   date: string
   startDate: string
   endDate: string
@@ -29,6 +34,7 @@ export interface EventFormData {
   title: string
   description: string
   type: EventType
+  category: EventCategory | ''
   date: string
   startDate: string
   endDate: string

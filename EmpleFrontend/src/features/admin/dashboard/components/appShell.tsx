@@ -80,7 +80,7 @@ const [selectedReviewAttemptId, setSelectedReviewAttemptId] = useState<string | 
   const [selectedTestId, setSelectedTestId] = useState<string | null>(null);
   const [selectedProblemId, setSelectedProblemId] = useState<string | null>(null);
   const [selectedReportTestId, setSelectedReportTestId] = useState<string | null>(null);
-  const [eventsSubPage, setEventsSubPage] = useState<'hackathon' | 'techfest' | 'our-hackathon' |'research-conference'| null>(null);
+  const [eventsSubPage, setEventsSubPage] = useState<'hackathon' | 'techfest' | 'our-hackathon' | null>(null);
 
 
 const [previewProblemId, setPreviewProblemId] =

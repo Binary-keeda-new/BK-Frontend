@@ -11,7 +11,8 @@ export const fetchUpcomingEvents = async () => {
 }
 
 export const fetchEventsByCategory = async (type: string) => {
-  const res = await apiRequest(`/api/v1/events?category=${type}`) as { data: any[] }
+  // `type` is the event TYPE (hackathon/techfest); the backend `category` param is a separate field.
+  const res = await apiRequest(`/api/v1/events?type=${encodeURIComponent(type)}`) as { data: any[] }
   return res.data || []
 }
 
