@@ -1,12 +1,9 @@
 "use client";
 import { LOGO_URL } from '@/shared/constants/assets'
-import { useState, useRef, useEffect } from "react";
+import { useState, useEffect } from "react";
 import {
   Clapperboard,
-  Sparkles,
   Bell,
-  User,
-  LogOut,
   ListTodo,
 } from "lucide-react";
 import { useDescope, useSession, useUser } from "@descope/nextjs-sdk/client";
@@ -19,8 +16,7 @@ import { useWallet } from "@/providers/WalletProvider";
 import { useNotification } from "@/providers/NotificationProvider";
 import { MessageCircleQuestion } from "lucide-react";
 import RequestFormDrawer from "@/features/user/requests/components/RequestFormDrawer";
-import { getMyProfile } from "@/features/user/profile/services/profile.service";
-import { resolveImageUrl } from "@/shared/utils/imageUrl";
+import UserMenu from "@/shared/components/navigation/UserMenu";
 // import WalletBadge from "@/features/wallet/components/WalletBadge";
 
 function NotificationsPanel({
@@ -160,7 +156,6 @@ function NotificationsPanel({
 }
 
 export default function Topbar() {
-  const [dropdownOpen, setDropdownOpen] = useState(false);
   const [mediaOpen, setMediaOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [allNotifications, setAllNotifications] = useState<any[]>([]);
@@ -173,10 +168,7 @@ export default function Topbar() {
   }
 });
 
-  const dropdownRef = useRef<HTMLDivElement>(null);
   const [requestOpen, setRequestOpen] = useState(false);
-  const [profilePhoto, setProfilePhoto] = useState<string>("");
-  const [avatarError, setAvatarError] = useState(false);
   const sdk = useDescope();
   const router = useRouter();
   const pathname = usePathname();
@@ -189,24 +181,11 @@ export default function Topbar() {
     pathname?.startsWith('/resources')
   );
   const showTodoList = Boolean(isAuthenticated && isSidebarPage);
-  const { user, isUserLoading } = useUser();
+  const { user } = useUser();
+  const userKey: string | undefined = user?.userId || session?.user?.userId || session?.token?.sub;
 
   const userEmail = user?.email || session?.user?.email || session?.token?.email;
   const fullName = user?.name || session?.user?.name || session?.token?.name;
-  const displayName = fullName || userEmail || "User";
-
-
-  const initials = fullName
-    ? fullName
-        .split(" ")
-        .map((n: string) => n[0])
-        .join("")
-        .toUpperCase()
-        .slice(0, 2)
-    : userEmail
-    ? userEmail.slice(0, 2).toUpperCase()
-    : "U";
-
   const unreadCount = allNotifications.length - readIds.size;
 
   useEffect(() => {
@@ -217,51 +196,19 @@ export default function Topbar() {
       .catch(() => setAllNotifications([]))
   }, [])
 
-  useEffect(() => {
-    if (!isAuthenticated) {
-      setProfilePhoto("");
-      setAvatarError(false);
-      return;
-    }
-
-    let active = true;
-    getMyProfile()
-      .then((res) => {
-        if (active && res.success && res.data?.profilePhoto) {
-          setProfilePhoto(res.data.profilePhoto);
-          setAvatarError(false);
-        }
-      })
-      .catch(() => {
-        // User may not have created a profile yet; fall back to initials
-      });
-
-    const handleProfileUpdated = (event: Event) => {
-      const updated = (event as CustomEvent<{ profilePhoto?: string }>).detail;
-      if (updated && "profilePhoto" in updated) {
-        setProfilePhoto(updated.profilePhoto || "");
-        setAvatarError(false);
-      }
-    };
-
-    window.addEventListener("emple:profile-updated", handleProfileUpdated);
-    return () => {
-      active = false;
-      window.removeEventListener("emple:profile-updated", handleProfileUpdated);
-    };
-  }, [isAuthenticated]);
-
-  const resolvedProfilePhoto = resolveImageUrl(profilePhoto);
-
   const handleLogout = async () => {
+    const savedDeviceId = localStorage.getItem("deviceId");
+    const savedReadIds = localStorage.getItem("readNotificationIds");
     await sdk.logout();
-    localStorage.clear();
+    localStorage.removeItem("token");
+    localStorage.removeItem("role");
+    localStorage.removeItem("sessionExpiry");
+    localStorage.removeItem("show_signup_bonus");
+    sessionStorage.clear();
+    document.cookie = "app_role=; path=/; max-age=0; SameSite=Lax";
+    if (savedDeviceId) localStorage.setItem("deviceId", savedDeviceId);
+    if (savedReadIds) localStorage.setItem("readNotificationIds", savedReadIds);
     router.push("/auth/login");
-  };
-
-  const handleProfile = () => {
-    router.push("/user/profile");
-    setDropdownOpen(false);
   };
 
   const handleToggleRead = (id: string) => {
@@ -282,17 +229,6 @@ export default function Topbar() {
   setReadIds(allIds)
   localStorage.setItem('readNotificationIds', JSON.stringify([...allIds]))
 }
-
-  useEffect(() => {
-    function handleClickOutside(e: MouseEvent) {
-      const target = e.target as Node;
-      if (dropdownRef.current && !dropdownRef.current.contains(target)) {
-        setDropdownOpen(false);
-      }
-    }
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
 
   return (
     <header className="relative h-[62px] shrink-0">
@@ -388,68 +324,9 @@ export default function Topbar() {
 )}
 
 
-          {/* Avatar Dropdown */}
+          {/* Avatar menu */}
           {isAuthenticated ? (
-            <div className="relative shrink-0" ref={dropdownRef}>
-              <div
-                onClick={() => setDropdownOpen((prev) => !prev)}
-                className="w-10 h-10 aspect-square shrink-0 flex items-center justify-center rounded-full overflow-hidden font-bold text-sm text-white cursor-pointer
-                border border-[var(--border)]
-                shadow-[0_2px_8px_rgba(241,90,34,0.3)]
-                hover:scale-110 hover:shadow-[0_4px_14px_rgba(241,90,34,0.45)]
-                transition"
-                style={{
-                  background: "linear-gradient(135deg, #f15a22, #6c63ff)",
-                }}
-              >
-                {resolvedProfilePhoto && !avatarError ? (
-                  /* eslint-disable-next-line @next/next/no-img-element */
-                  <img
-                    src={resolvedProfilePhoto}
-                    alt={displayName}
-                    onError={() => setAvatarError(true)}
-                    className="w-full h-full aspect-square rounded-full object-cover object-center"
-                  />
-                ) : (
-                  !isUserLoading && initials
-                )}
-              </div>
-
-              {dropdownOpen && (
-                <div
-                  className="absolute right-0 top-[54px] w-44 rounded-xl overflow-hidden z-50
-                  bg-[var(--surface)] border border-[var(--border)]
-                  shadow-[0_8px_24px_rgba(0,0,0,0.4)]
-                  animate-[fadeIn_0.15s_ease]"
-                >
-                  <div className="px-4 py-2 text-xs opacity-70 cursor-default truncate">
-                    {displayName}
-                  </div>
-
-                  <div className="h-px bg-[var(--border)]" />
-
-                  <div
-                    onClick={handleProfile}
-                    className="flex items-center gap-2 px-4 py-2 text-sm font-medium cursor-pointer
-                    hover:bg-orange-500/10 hover:text-orange-500 transition"
-                  >
-                    <User size={16} />
-                    Profile
-                  </div>
-
-                  <div className="h-px bg-[var(--border)]" />
-
-                  <div
-                    onClick={handleLogout}
-                    className="flex items-center gap-2 px-4 py-2 text-sm font-medium cursor-pointer text-red-500
-                    hover:bg-red-500/10 transition"
-                  >
-                    <LogOut size={16} />
-                    Logout
-                  </div>
-                </div>
-              )}
-            </div>
+            <UserMenu userKey={userKey} name={fullName} email={userEmail} onLogout={handleLogout} />
           ) : (
             <button
               onClick={() => router.push("/auth/signup")}
