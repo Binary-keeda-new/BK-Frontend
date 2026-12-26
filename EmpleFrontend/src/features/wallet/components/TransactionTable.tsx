@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { fetchTransactions, Transaction } from "@/features/wallet/api/wallet.api";
 import dayjs from "dayjs";
-import { ArrowUpRight, ArrowDownRight, RefreshCcw, Info, Trophy, CalendarCheck, Bot, FileSearch, Route, GraduationCap, CheckSquare, Coins, Gift } from "lucide-react";
+import { ArrowUpRight, ArrowDownRight, RefreshCcw, Info, Trophy, CalendarCheck, Bot, FileSearch, GraduationCap, CheckSquare, Coins, Gift } from "lucide-react";
 import { useWallet } from "@/providers/WalletProvider";
 import EmptyState from "@/shared/components/ui/EmptyState";
 
@@ -19,16 +19,12 @@ const getCategoryDetails = (category: string, isCredit: boolean) => {
       return { label: "Todo Milestone", icon: CheckSquare, color: "text-green-400" };
     case "hackathon_submission_reward":
       return { label: "Hackathon Submission", icon: GraduationCap, color: "text-purple-400" };
-    case "roadmap_completion_reward":
-      return { label: "Roadmap Completed", icon: Route, color: "text-emerald-400" };
     case "payment_purchase":
       return { label: "Coin Purchase", icon: Coins, color: "text-amber-400" };
     case "quiz_attempt":
       return { label: "Quiz Attempt", icon: Trophy, color: "text-orange-400" };
     case "test_attempt":
       return { label: "Test Attempt", icon: GraduationCap, color: "text-orange-400" };
-    case "roadmap_generation":
-      return { label: "AI Roadmap Generation", icon: Bot, color: "text-pink-400" };
     case "ats_standard":
       return { label: "ATS Scanner", icon: FileSearch, color: "text-orange-400" };
     case "ats_ai":

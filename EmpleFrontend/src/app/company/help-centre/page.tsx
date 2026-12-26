@@ -16,9 +16,8 @@ export default function HelpCentrePage() {
 
         <p className="max-w-3xl text-base md:text-lg leading-8 text-[var(--clr-text2)]">
           Create your account, explore learning resources, complete
-          assessments, and start building your personalised career
-          roadmap. Emple is designed to help you learn, prepare, and
-          grow in one place.
+          assessments, and follow structured career roadmaps. Emple is
+          designed to help you learn, prepare, and grow in one place.
         </p>
       </section>
 
@@ -47,7 +46,7 @@ export default function HelpCentrePage() {
         <div className="mb-6 h-[2px] w-10 rounded-full bg-[var(--clr-accent)]" />
 
         <p className="max-w-3xl text-base md:text-lg leading-8 text-[var(--clr-text2)]">
-          Access structured learning paths, skill assessments, AI-powered
+          Access structured learning paths, skill assessments, career
           roadmaps, and interview preparation tools to improve your
           technical and professional capabilities.
         </p>

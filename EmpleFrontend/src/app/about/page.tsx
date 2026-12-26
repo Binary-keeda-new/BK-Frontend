@@ -67,7 +67,7 @@ export default function AboutUsPage() {
 
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {[
-            "AI Roadmaps",
+            "Career Roadmaps",
             "Mock Interviews",
             "ATS Scanner",
             "Career Guidance",

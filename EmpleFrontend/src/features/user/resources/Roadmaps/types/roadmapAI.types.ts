@@ -55,17 +55,3 @@ export interface PersonalizedRoadmapSummary {
   totalSections: number;
   createdAt: string;
 }
-
-export interface ChatMessage {
-  id: string;
-  role: "bot" | "user";
-  text: string;
-}
-
-export interface ChatQuestion {
-  key: keyof RoadmapAnswers;
-  bot: string;
-  opts: string[];
-}
-
-export type ChatStep = keyof RoadmapAnswers | "done";

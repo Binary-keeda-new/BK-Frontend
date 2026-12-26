@@ -4,15 +4,10 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useSession } from '@descope/nextjs-sdk/client';
 import { roadmapsListingData } from '../data/index';
 
-import CreateRoadmapButton from './CreateRoadmapButton';
-import CreateRoadmapPanel from './CreateRoadmapPannel';
-import GeneratedRoadmapView from './GeneratedRoadmapView';
-import { GeneratedRoadmap, PersonalizedRoadmapSummary } from '../types/roadmapAI.types';
+import { PersonalizedRoadmapSummary } from '../types/roadmapAI.types';
 import { deleteMyRoadmapAPI, fetchMyRoadmapsAPI } from '../services/roadmapAI.service';
 import { fetchLearnersCountAPI, fetchRoadmapRatingsAPI, fetchActivePathsCountAPI } from '../services/roadmapProgress.service';
 import { Route, Users, Star, Search, Clock, ListCollapse } from 'lucide-react';
-import { useWallet } from "@/providers/WalletProvider";
-import InsufficientCoinsDialog from "@/features/wallet/components/InsufficientCoinsDialog";
 
 interface Roadmap {
   id: string;
@@ -312,22 +307,7 @@ const RoadmapsListing: React.FC<RoadmapsListingProps> = ({ onView }) => {
   const [learnersCount, setLearnersCount] = useState<number>(0);
   const [globalRating, setGlobalRating] = useState<number>(0);
   const [roadmapRatings, setRoadmapRatings] = useState<Record<string, any>>({});
-
-  const { balance, config } = useWallet();
-  const [showInsufficientDialog, setShowInsufficientDialog] = useState(false);
-  const generateCost = config?.ROADMAP?.GENERATE_COST || 25;
-
-  const handleCreateClick = () => {
-    if (balance < generateCost) {
-      setShowInsufficientDialog(true);
-    } else {
-      openPanel();
-    }
-  };
-  const [isPanelOpen, setIsPanelOpen] = useState<boolean>(false);
-  const [isGenerating, setIsGenerating] = useState<boolean>(false);
   const [personalizedRoadmaps, setPersonalizedRoadmaps] = useState<PersonalizedRoadmapSummary[]>([]);
-  const [previewRoadmap, setPreviewRoadmap] = useState<GeneratedRoadmap | null>(null);
 
   useEffect(() => {
     if (sessionToken) {
@@ -345,12 +325,6 @@ const RoadmapsListing: React.FC<RoadmapsListingProps> = ({ onView }) => {
     });
   }, [sessionToken]);
 
-  const openPanel = useCallback(() => setIsPanelOpen(true), []);
-  const closePanel = useCallback(() => {
-    setIsPanelOpen(false);
-    setPreviewRoadmap(null);
-  }, []);
-
   const loadPersonalizedRoadmaps = useCallback(async () => {
     if (!sessionToken) return;
     try {
@@ -362,16 +336,6 @@ const RoadmapsListing: React.FC<RoadmapsListingProps> = ({ onView }) => {
   }, [sessionToken]);
 
   useEffect(() => {
-    loadPersonalizedRoadmaps();
-  }, [loadPersonalizedRoadmaps]);
-
-  const handlePreviewReady = useCallback((roadmap: GeneratedRoadmap) => {
-    setPreviewRoadmap(roadmap);
-  }, []);
-
-  const handleFinalized = useCallback((_savedId: string) => {
-    setPreviewRoadmap(null);
-    setIsPanelOpen(false);
     loadPersonalizedRoadmaps();
   }, [loadPersonalizedRoadmaps]);
 
@@ -428,33 +392,15 @@ const RoadmapsListing: React.FC<RoadmapsListingProps> = ({ onView }) => {
 
   return (
     <div style={{ width: '100%', height: '100%', overflow: 'hidden' }}>
-      <style>{`@keyframes roadmap-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }`}</style>
-
       <div className="fade-in" style={{ width: '100%', height: '100%', overflowY: 'auto', overflowX: 'hidden', padding: '24px 28px' }}>
 
         <div style={{ marginBottom: '2rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <h1 style={{ fontFamily: "var(--font-syne, sans-serif)", fontSize: "28px", fontWeight: 800, color: "var(--text)", marginBottom: 0, letterSpacing: '-0.02em', lineHeight: 1.1 }}>
             <span style={{ color: t.brand }}>Roadmaps</span>
           </h1>
-          <CreateRoadmapButton cost={generateCost} onClick={handleCreateClick} disabled={isPanelOpen} isLoading={isGenerating} />
         </div>
 
-        {isGenerating ? (
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '60vh', gap: 20 }}>
-            <div style={{ width: 56, height: 56, borderRadius: '50%', border: '3px solid rgba(255,92,53,0.15)', borderTop: '3px solid var(--orange)', animation: 'roadmap-spin 0.9s linear infinite' }} />
-            <p style={{ color: 'var(--orange)', fontWeight: 700, fontSize: 16, margin: 0 }}>Generating your roadmap...</p>
-            <p style={{ color: 'var(--muted2)', fontSize: 13, margin: 0 }}>Searching the web for real resources — this takes ~1 min</p>
-          </div>
-        ) : previewRoadmap ? (
-          <>
-            <div style={{ marginBottom: 20, padding: '12px 16px', background: 'rgba(255,92,53,0.08)', border: '1px solid rgba(255,92,53,0.3)', borderRadius: 12, display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, color: t.brand, fontWeight: 600 }}>
-              ⚠ This is a live preview — not saved yet. Use the chat panel (bottom-left) to Finalize when you're happy with it.
-            </div>
-            <GeneratedRoadmapView roadmap={previewRoadmap} answers={previewRoadmap.sourceAnswers || {}} onNewRoadmap={() => { setPreviewRoadmap(null); openPanel(); }} />
-          </>
-        ) : (
-          <>
-            {/* Stats Overview */}
+        {/* Stats Overview */}
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 20, marginBottom: '3rem' }}>
               {[
                 ...(sessionToken ? [{ label: 'Active Paths', value: activePathsCount.toString(), color: '#ff6b35', icon: Route }] : []),
@@ -513,24 +459,7 @@ const RoadmapsListing: React.FC<RoadmapsListingProps> = ({ onView }) => {
                 </div>
               )}
             </div>
-          </>
-        )}
       </div>
-
-      <CreateRoadmapPanel
-        isOpen={isPanelOpen}
-        onClose={closePanel}
-        onPreviewReady={handlePreviewReady}
-        onFinalized={handleFinalized}
-        onGeneratingChange={setIsGenerating}
-      />
-
-      <InsufficientCoinsDialog
-        isOpen={showInsufficientDialog}
-        onClose={() => setShowInsufficientDialog(false)}
-        requiredCoins={generateCost}
-        onRetry={openPanel}
-      />
     </div>
   );
 };

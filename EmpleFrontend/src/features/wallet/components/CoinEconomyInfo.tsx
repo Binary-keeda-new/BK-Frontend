@@ -2,14 +2,13 @@
 
 import React from "react";
 import { useWallet } from "@/providers/WalletProvider";
-import { LogIn, BrainCircuit, CheckSquare, Trophy, Map, Briefcase, FileSearch } from "lucide-react";
+import { LogIn, BrainCircuit, CheckSquare, Trophy, Briefcase, FileSearch } from "lucide-react";
 
 export default function CoinEconomyInfo() {
   const { config } = useWallet();
 
   const earnWays = [
     { label: "Daily Login", amount: config?.LOGIN?.DAILY_REWARD || 1, type: "earn", icon: LogIn, note: "Once per day" },
-    { label: "Roadmap Completion", amount: config?.ROADMAP?.COMPLETION_REWARD || 20, type: "earn", icon: Map },
     { label: "Hackathon Submission", amount: config?.HACKATHON?.SUBMISSION_REWARD || 5, type: "earn", icon: Trophy },
     { label: "Todo Milestone", amount: config?.TODO?.MILESTONE_REWARD || 2, type: "earn", icon: CheckSquare, note: "80% completion" },
     { label: "Quiz Completion", amount: "Score Based", type: "earn", icon: BrainCircuit, note: `up to ${config?.QUIZ?.MAX_REWARD || 10} coins` },
@@ -17,7 +16,6 @@ export default function CoinEconomyInfo() {
 
   const spendWays = [
     { label: "Test Attempt", amount: config?.TEST?.ATTEMPT_COST || 30, type: "spend", icon: Briefcase },
-    { label: "AI Roadmap Generator", amount: config?.ROADMAP?.GENERATION_COST || 25, type: "spend", icon: Map },
     { label: "AI ATS Scanner", amount: config?.ATS?.AI_COST || 10, type: "spend", icon: FileSearch },
     { label: "Standard ATS Scanner", amount: config?.ATS?.STANDARD_COST || 5, type: "spend", icon: FileSearch },
     { label: "Quiz Attempt", amount: config?.QUIZ?.ATTEMPT_COST || 5, type: "spend", icon: BrainCircuit },

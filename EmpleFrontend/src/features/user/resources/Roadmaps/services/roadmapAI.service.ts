@@ -1,6 +1,5 @@
 import {
   GeneratedRoadmap,
-  RoadmapAnswers,
   PersonalizedRoadmapSummary,
 } from '../types/roadmapAI.types';
 
@@ -26,36 +25,6 @@ async function handleResponse(res: Response) {
     throw new Error(`Request failed (${res.status}): ${detail || 'no detail returned'}`);
   }
   return res.json();
-}
-
-/** Generates a PREVIEW roadmap only — does NOT save to DB. */
-export async function generateRoadmapAPI(
-  answers: RoadmapAnswers,
-  sessionToken: string
-): Promise<GeneratedRoadmap> {
-  const res = await fetch(`${BASE}/generate`, {
-    method: 'POST',
-    headers: authHeaders(sessionToken),
-    cache: 'no-store',
-    body: JSON.stringify(answers),
-  });
-  const data = await handleResponse(res);
-  return data.data as GeneratedRoadmap;
-}
-
-/** Permanently saves a previewed roadmap once the user finalizes it. */
-export async function finalizeRoadmapAPI(
-  roadmap: GeneratedRoadmap,
-  sessionToken: string
-): Promise<{ id: string; title: string }> {
-  const res = await fetch(`${BASE}/finalize`, {
-    method: 'POST',
-    headers: authHeaders(sessionToken),
-    cache: 'no-store',
-    body: JSON.stringify(roadmap),
-  });
-  const data = await handleResponse(res);
-  return data.data;
 }
 
 /** Fetches the lightweight list of the user's saved personalized roadmaps. */

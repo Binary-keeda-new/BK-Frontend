@@ -26,8 +26,7 @@ const rawDays = [
     "dayOfWeek": "Wednesday",
     "targets": [
       {
-        "category": "Rest/Revision",
-        "topic": "Rest and revision of previous topics"
+        "category": "Aptitude"
       }
     ],
     "resources": [
@@ -43,8 +42,7 @@ const rawDays = [
     "dayOfWeek": "Thursday",
     "targets": [
       {
-        "category": "Rest/Revision",
-        "topic": "Rest and revision of previous topics"
+        "category": "Aptitude"
       }
     ],
     "resources": [
@@ -60,8 +58,7 @@ const rawDays = [
     "dayOfWeek": "Friday",
     "targets": [
       {
-        "category": "Rest/Revision",
-        "topic": "Rest and revision of previous topics"
+        "category": "Aptitude"
       }
     ],
     "resources": [
@@ -77,8 +74,7 @@ const rawDays = [
     "dayOfWeek": "Saturday",
     "targets": [
       {
-        "category": "Rest/Revision",
-        "topic": "Rest and revision of previous topics"
+        "category": "Aptitude"
       }
     ],
     "resources": [
@@ -94,8 +90,7 @@ const rawDays = [
     "dayOfWeek": "Sunday",
     "targets": [
       {
-        "category": "Rest/Revision",
-        "topic": "Rest and revision of previous topics"
+        "category": "Aptitude"
       }
     ],
     "resources": [
@@ -111,8 +106,7 @@ const rawDays = [
     "dayOfWeek": "Monday",
     "targets": [
       {
-        "category": "Rest/Revision",
-        "topic": "Rest and revision of previous topics"
+        "category": "Aptitude"
       }
     ],
     "resources": [
@@ -128,8 +122,7 @@ const rawDays = [
     "dayOfWeek": "Tuesday",
     "targets": [
       {
-        "category": "Rest/Revision",
-        "topic": "Rest and revision of previous topics"
+        "category": "Aptitude"
       }
     ],
     "resources": [
@@ -145,8 +138,7 @@ const rawDays = [
     "dayOfWeek": "Wednesday",
     "targets": [
       {
-        "category": "Rest/Revision",
-        "topic": "Rest and revision of previous topics"
+        "category": "Aptitude"
       }
     ],
     "resources": [
@@ -162,8 +154,7 @@ const rawDays = [
     "dayOfWeek": "Thursday",
     "targets": [
       {
-        "category": "Rest/Revision",
-        "topic": "Rest and revision of previous topics"
+        "category": "Aptitude"
       }
     ],
     "resources": [
@@ -179,8 +170,7 @@ const rawDays = [
     "dayOfWeek": "Friday",
     "targets": [
       {
-        "category": "Rest/Revision",
-        "topic": "Rest and revision of previous topics"
+        "category": "Aptitude"
       }
     ],
     "resources": [
@@ -196,8 +186,7 @@ const rawDays = [
     "dayOfWeek": "Saturday",
     "targets": [
       {
-        "category": "Rest/Revision",
-        "topic": "Rest and revision of previous topics"
+        "category": "Aptitude"
       }
     ],
     "resources": [
@@ -213,8 +202,7 @@ const rawDays = [
     "dayOfWeek": "Sunday",
     "targets": [
       {
-        "category": "Rest/Revision",
-        "topic": "Rest and revision of previous topics"
+        "category": "Aptitude"
       }
     ],
     "resources": [
@@ -230,8 +218,7 @@ const rawDays = [
     "dayOfWeek": "Monday",
     "targets": [
       {
-        "category": "Rest/Revision",
-        "topic": "Rest and revision of previous topics"
+        "category": "Aptitude"
       }
     ],
     "resources": [
@@ -247,8 +234,7 @@ const rawDays = [
     "dayOfWeek": "Tuesday",
     "targets": [
       {
-        "category": "Rest/Revision",
-        "topic": "Rest and revision of previous topics"
+        "category": "Aptitude"
       }
     ],
     "resources": [
@@ -264,8 +250,7 @@ const rawDays = [
     "dayOfWeek": "Wednesday",
     "targets": [
       {
-        "category": "Rest/Revision",
-        "topic": "Rest and revision of previous topics"
+        "category": "Aptitude"
       }
     ],
     "resources": [
@@ -281,8 +266,7 @@ const rawDays = [
     "dayOfWeek": "Thursday",
     "targets": [
       {
-        "category": "Rest/Revision",
-        "topic": "Rest and revision of previous topics"
+        "category": "Aptitude"
       }
     ],
     "resources": [
@@ -298,8 +282,7 @@ const rawDays = [
     "dayOfWeek": "Friday",
     "targets": [
       {
-        "category": "Rest/Revision",
-        "topic": "Rest and revision of previous topics"
+        "category": "Aptitude"
       }
     ],
     "resources": [
@@ -315,8 +298,7 @@ const rawDays = [
     "dayOfWeek": "Saturday",
     "targets": [
       {
-        "category": "Rest/Revision",
-        "topic": "Rest and revision of previous topics"
+        "category": "Aptitude"
       }
     ],
     "resources": [
@@ -332,8 +314,7 @@ const rawDays = [
     "dayOfWeek": "Sunday",
     "targets": [
       {
-        "category": "Rest/Revision",
-        "topic": "Rest and revision of previous topics"
+        "category": "Aptitude"
       }
     ],
     "resources": [
@@ -349,8 +330,7 @@ const rawDays = [
     "dayOfWeek": "Monday",
     "targets": [
       {
-        "category": "Rest/Revision",
-        "topic": "Rest and revision of previous topics"
+        "category": "Aptitude"
       }
     ],
     "resources": [
@@ -366,8 +346,7 @@ const rawDays = [
     "dayOfWeek": "Tuesday",
     "targets": [
       {
-        "category": "Rest/Revision",
-        "topic": "Rest and revision of previous topics"
+        "category": "Aptitude"
       }
     ],
     "resources": [
@@ -383,8 +362,7 @@ const rawDays = [
     "dayOfWeek": "Wednesday",
     "targets": [
       {
-        "category": "Rest/Revision",
-        "topic": "Rest and revision of previous topics"
+        "category": "Aptitude"
       }
     ],
     "resources": [
@@ -400,8 +378,7 @@ const rawDays = [
     "dayOfWeek": "Thursday",
     "targets": [
       {
-        "category": "Rest/Revision",
-        "topic": "Rest and revision of previous topics"
+        "category": "Aptitude"
       }
     ],
     "resources": [
@@ -417,8 +394,7 @@ const rawDays = [
     "dayOfWeek": "Friday",
     "targets": [
       {
-        "category": "Rest/Revision",
-        "topic": "Rest and revision of previous topics"
+        "category": "Aptitude"
       }
     ],
     "resources": [
@@ -434,8 +410,7 @@ const rawDays = [
     "dayOfWeek": "Saturday",
     "targets": [
       {
-        "category": "Rest/Revision",
-        "topic": "Rest and revision of previous topics"
+        "category": "Aptitude"
       }
     ],
     "resources": [
@@ -451,8 +426,7 @@ const rawDays = [
     "dayOfWeek": "Sunday",
     "targets": [
       {
-        "category": "Rest/Revision",
-        "topic": "Rest and revision of previous topics"
+        "category": "Aptitude"
       }
     ],
     "resources": [
@@ -495,8 +469,7 @@ const rawDays = [
     "dayOfWeek": "Tuesday",
     "targets": [
       {
-        "category": "Rest/Revision",
-        "topic": "Rest and revision of previous topics"
+        "category": "Core Subjects"
       }
     ],
     "resources": [
@@ -522,8 +495,7 @@ const rawDays = [
     "dayOfWeek": "Wednesday",
     "targets": [
       {
-        "category": "Rest/Revision",
-        "topic": "Rest and revision of previous topics"
+        "category": "Core Subjects"
       }
     ],
     "resources": [
@@ -549,8 +521,7 @@ const rawDays = [
     "dayOfWeek": "Thursday",
     "targets": [
       {
-        "category": "Rest/Revision",
-        "topic": "Rest and revision of previous topics"
+        "category": "Core Subjects"
       }
     ],
     "resources": [
@@ -576,8 +547,7 @@ const rawDays = [
     "dayOfWeek": "Friday",
     "targets": [
       {
-        "category": "Rest/Revision",
-        "topic": "Rest and revision of previous topics"
+        "category": "Core Subjects"
       }
     ],
     "resources": [
@@ -603,8 +573,7 @@ const rawDays = [
     "dayOfWeek": "Saturday",
     "targets": [
       {
-        "category": "Rest/Revision",
-        "topic": "Rest and revision of previous topics"
+        "category": "Core Subjects"
       }
     ],
     "resources": [
@@ -657,8 +626,7 @@ const rawDays = [
     "dayOfWeek": "Monday",
     "targets": [
       {
-        "category": "Rest/Revision",
-        "topic": "Rest and revision of previous topics"
+        "category": "Aptitude"
       }
     ],
     "resources": [
@@ -684,8 +652,7 @@ const rawDays = [
     "dayOfWeek": "Tuesday",
     "targets": [
       {
-        "category": "Rest/Revision",
-        "topic": "Rest and revision of previous topics"
+        "category": "Aptitude"
       }
     ],
     "resources": [
@@ -711,8 +678,7 @@ const rawDays = [
     "dayOfWeek": "Wednesday",
     "targets": [
       {
-        "category": "Rest/Revision",
-        "topic": "Rest and revision of previous topics"
+        "category": "Aptitude"
       }
     ],
     "resources": [
@@ -738,8 +704,7 @@ const rawDays = [
     "dayOfWeek": "Thursday",
     "targets": [
       {
-        "category": "Rest/Revision",
-        "topic": "Rest and revision of previous topics"
+        "category": "Aptitude"
       }
     ],
     "resources": [
@@ -765,8 +730,7 @@ const rawDays = [
     "dayOfWeek": "Friday",
     "targets": [
       {
-        "category": "Rest/Revision",
-        "topic": "Rest and revision of previous topics"
+        "category": "Aptitude"
       }
     ],
     "resources": [
@@ -792,8 +756,7 @@ const rawDays = [
     "dayOfWeek": "Saturday",
     "targets": [
       {
-        "category": "Rest/Revision",
-        "topic": "Rest and revision of previous topics"
+        "category": "Aptitude"
       }
     ],
     "resources": [
@@ -873,8 +836,7 @@ const rawDays = [
     "dayOfWeek": "Tuesday",
     "targets": [
       {
-        "category": "Rest/Revision",
-        "topic": "Rest and revision of previous topics"
+        "category": "Core Subjects"
       }
     ],
     "resources": [
@@ -900,8 +862,7 @@ const rawDays = [
     "dayOfWeek": "Wednesday",
     "targets": [
       {
-        "category": "Rest/Revision",
-        "topic": "Rest and revision of previous topics"
+        "category": "Core Subjects"
       }
     ],
     "resources": [
@@ -927,8 +888,7 @@ const rawDays = [
     "dayOfWeek": "Thursday",
     "targets": [
       {
-        "category": "Rest/Revision",
-        "topic": "Rest and revision of previous topics"
+        "category": "Core Subjects"
       }
     ],
     "resources": [
@@ -954,8 +914,7 @@ const rawDays = [
     "dayOfWeek": "Friday",
     "targets": [
       {
-        "category": "Rest/Revision",
-        "topic": "Rest and revision of previous topics"
+        "category": "Core Subjects"
       }
     ],
     "resources": [
@@ -981,8 +940,7 @@ const rawDays = [
     "dayOfWeek": "Saturday",
     "targets": [
       {
-        "category": "Rest/Revision",
-        "topic": "Rest and revision of previous topics"
+        "category": "Core Subjects"
       }
     ],
     "resources": [
@@ -1062,8 +1020,7 @@ const rawDays = [
     "dayOfWeek": "Tuesday",
     "targets": [
       {
-        "category": "Rest/Revision",
-        "topic": "Rest and revision of previous topics"
+        "category": "Core Subjects"
       }
     ],
     "resources": [
@@ -1089,8 +1046,7 @@ const rawDays = [
     "dayOfWeek": "Wednesday",
     "targets": [
       {
-        "category": "Rest/Revision",
-        "topic": "Rest and revision of previous topics"
+        "category": "Core Subjects"
       }
     ],
     "resources": [
@@ -1116,8 +1072,7 @@ const rawDays = [
     "dayOfWeek": "Thursday",
     "targets": [
       {
-        "category": "Rest/Revision",
-        "topic": "Rest and revision of previous topics"
+        "category": "Core Subjects"
       }
     ],
     "resources": [
@@ -1143,8 +1098,7 @@ const rawDays = [
     "dayOfWeek": "Friday",
     "targets": [
       {
-        "category": "Rest/Revision",
-        "topic": "Rest and revision of previous topics"
+        "category": "Core Subjects"
       }
     ],
     "resources": [
@@ -1170,8 +1124,7 @@ const rawDays = [
     "dayOfWeek": "Saturday",
     "targets": [
       {
-        "category": "Rest/Revision",
-        "topic": "Rest and revision of previous topics"
+        "category": "Core Subjects"
       }
     ],
     "resources": [
@@ -1241,8 +1194,7 @@ const rawDays = [
     "dayOfWeek": "Tuesday",
     "targets": [
       {
-        "category": "Rest/Revision",
-        "topic": "Rest and revision of previous topics"
+        "category": "Tools"
       }
     ],
     "resources": [
@@ -1275,8 +1227,7 @@ const rawDays = [
     "dayOfWeek": "Thursday",
     "targets": [
       {
-        "category": "Rest/Revision",
-        "topic": "Rest and revision of previous topics"
+        "category": "Tools"
       }
     ],
     "resources": [
@@ -1292,8 +1243,7 @@ const rawDays = [
     "dayOfWeek": "Friday",
     "targets": [
       {
-        "category": "Rest/Revision",
-        "topic": "Rest and revision of previous topics"
+        "category": "Tools"
       }
     ],
     "resources": [
@@ -1309,8 +1259,7 @@ const rawDays = [
     "dayOfWeek": "Saturday",
     "targets": [
       {
-        "category": "Rest/Revision",
-        "topic": "Rest and revision of previous topics"
+        "category": "Tools"
       }
     ],
     "resources": [
@@ -1364,8 +1313,7 @@ const rawDays = [
     "dayOfWeek": "Tuesday",
     "targets": [
       {
-        "category": "Rest/Revision",
-        "topic": "Rest and revision of previous topics"
+        "category": "Tools"
       }
     ],
     "resources": [
@@ -1403,8 +1351,7 @@ const rawDays = [
     "dayOfWeek": "Thursday",
     "targets": [
       {
-        "category": "Rest/Revision",
-        "topic": "Rest and revision of previous topics"
+        "category": "Tools"
       }
     ],
     "resources": [
@@ -1425,8 +1372,7 @@ const rawDays = [
     "dayOfWeek": "Friday",
     "targets": [
       {
-        "category": "Rest/Revision",
-        "topic": "Rest and revision of previous topics"
+        "category": "Tools"
       }
     ],
     "resources": [
@@ -1511,8 +1457,7 @@ const rawDays = [
     "dayOfWeek": "Tuesday",
     "targets": [
       {
-        "category": "Rest/Revision",
-        "topic": "Rest and revision of previous topics"
+        "category": "Programming Language"
       }
     ],
     "resources": [
@@ -1528,8 +1473,7 @@ const rawDays = [
     "dayOfWeek": "Wednesday",
     "targets": [
       {
-        "category": "Rest/Revision",
-        "topic": "Rest and revision of previous topics"
+        "category": "Programming Language"
       }
     ],
     "resources": [
@@ -1545,8 +1489,7 @@ const rawDays = [
     "dayOfWeek": "Thursday",
     "targets": [
       {
-        "category": "Rest/Revision",
-        "topic": "Rest and revision of previous topics"
+        "category": "Programming Language"
       }
     ],
     "resources": [
@@ -1562,8 +1505,7 @@ const rawDays = [
     "dayOfWeek": "Friday",
     "targets": [
       {
-        "category": "Rest/Revision",
-        "topic": "Rest and revision of previous topics"
+        "category": "Programming Language"
       }
     ],
     "resources": [
@@ -1579,8 +1521,7 @@ const rawDays = [
     "dayOfWeek": "Saturday",
     "targets": [
       {
-        "category": "Rest/Revision",
-        "topic": "Rest and revision of previous topics"
+        "category": "Programming Language"
       }
     ],
     "resources": [
@@ -1626,8 +1567,7 @@ const rawDays = [
     "dayOfWeek": "Monday",
     "targets": [
       {
-        "category": "Rest/Revision",
-        "topic": "Rest and revision of previous topics"
+        "category": "Tools"
       }
     ],
     "resources": [
@@ -1643,8 +1583,7 @@ const rawDays = [
     "dayOfWeek": "Tuesday",
     "targets": [
       {
-        "category": "Rest/Revision",
-        "topic": "Rest and revision of previous topics"
+        "category": "Tools"
       }
     ],
     "resources": [
@@ -1660,8 +1599,7 @@ const rawDays = [
     "dayOfWeek": "Wednesday",
     "targets": [
       {
-        "category": "Rest/Revision",
-        "topic": "Rest and revision of previous topics"
+        "category": "Tools"
       }
     ],
     "resources": [
@@ -1677,8 +1615,7 @@ const rawDays = [
     "dayOfWeek": "Thursday",
     "targets": [
       {
-        "category": "Rest/Revision",
-        "topic": "Rest and revision of previous topics"
+        "category": "Tools"
       }
     ],
     "resources": [
@@ -1711,8 +1648,7 @@ const rawDays = [
     "dayOfWeek": "Saturday",
     "targets": [
       {
-        "category": "Rest/Revision",
-        "topic": "Rest and revision of previous topics"
+        "category": "Programming Language"
       }
     ],
     "resources": [
@@ -1749,8 +1685,7 @@ const rawDays = [
     "dayOfWeek": "Monday",
     "targets": [
       {
-        "category": "Rest/Revision",
-        "topic": "Rest and revision of previous topics"
+        "category": "Core Subjects"
       }
     ],
     "resources": [
@@ -1766,8 +1701,7 @@ const rawDays = [
     "dayOfWeek": "Tuesday",
     "targets": [
       {
-        "category": "Rest/Revision",
-        "topic": "Rest and revision of previous topics"
+        "category": "Core Subjects"
       }
     ],
     "resources": [
@@ -1783,8 +1717,7 @@ const rawDays = [
     "dayOfWeek": "Wednesday",
     "targets": [
       {
-        "category": "Rest/Revision",
-        "topic": "Rest and revision of previous topics"
+        "category": "Core Subjects"
       }
     ],
     "resources": [
@@ -1817,8 +1750,7 @@ const rawDays = [
     "dayOfWeek": "Friday",
     "targets": [
       {
-        "category": "Rest/Revision",
-        "topic": "Rest and revision of previous topics"
+        "category": "Programming Language"
       }
     ],
     "resources": [
@@ -1834,8 +1766,7 @@ const rawDays = [
     "dayOfWeek": "Saturday",
     "targets": [
       {
-        "category": "Rest/Revision",
-        "topic": "Rest and revision of previous topics"
+        "category": "Programming Language"
       }
     ],
     "resources": [
@@ -1889,8 +1820,7 @@ const rawDays = [
     "dayOfWeek": "Tuesday",
     "targets": [
       {
-        "category": "Rest/Revision",
-        "topic": "Rest and revision of previous topics"
+        "category": "Programming Language"
       }
     ],
     "resources": [
@@ -1906,8 +1836,7 @@ const rawDays = [
     "dayOfWeek": "Wednesday",
     "targets": [
       {
-        "category": "Rest/Revision",
-        "topic": "Rest and revision of previous topics"
+        "category": "Programming Language"
       }
     ],
     "resources": [

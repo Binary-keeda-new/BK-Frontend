@@ -7,8 +7,6 @@ import SectionCard from './SectionCard';
 import { Search, ChevronLeft, ChevronRight, Filter, Star } from 'lucide-react';
 import { useSession } from '@descope/nextjs-sdk/client';
 import { recordRoadmapActivityAPI, submitRoadmapRatingAPI } from '../services/roadmapProgress.service';
-import { useWallet } from "@/providers/WalletProvider";
-import { useNotification } from "@/providers/NotificationProvider";
 
 const WeeklyRatingModal = ({ title, weekNumber, onClose, onSubmit }: { title: string; weekNumber: number; onClose: () => void; onSubmit: (rating: number) => void }) => {
   const [rating, setRating] = useState(0);
@@ -108,8 +106,7 @@ const categoryColors: Record<string, { bg: string; text: string }> = {
   "Tools": { bg: "rgba(139, 92, 246, 0.15)", text: "#8b5cf6" },
   "Programming Language": { bg: "rgba(245, 158, 11, 0.15)", text: "#f59e0b" },
   "DSA": { bg: "rgba(239, 68, 68, 0.15)", text: "#ef4444" },
-  "Full Stack": { bg: "rgba(14, 165, 233, 0.15)", text: "#0ea5e9" },
-  "Rest/Revision": { bg: "rgba(107, 114, 128, 0.15)", text: "#9ca3af" }
+  "Full Stack": { bg: "rgba(14, 165, 233, 0.15)", text: "#0ea5e9" }
 };
 
 interface RoadmapDetailProps {
@@ -163,9 +160,6 @@ const RoadmapDetail: React.FC<RoadmapDetailProps> = ({ roadmapId, onBack }) => {
   const { sessionToken } = useSession();
   const [showLoginPrompt, setShowLoginPrompt] = useState(false);
   const [ratingWeek, setRatingWeek] = useState<{ number: number, title: string } | null>(null);
-  const { notifyReward } = useNotification();
-  const { config, refreshWallet } = useWallet();
-  const rewardCoins = config?.ROADMAP?.COMPLETION_REWARD || 50;
 
   const [duration, setDuration] = useState<string>('6 months');
   const roadmap = getRoadmapById(roadmapId, duration);
@@ -257,19 +251,6 @@ const RoadmapDetail: React.FC<RoadmapDetailProps> = ({ roadmapId, onBack }) => {
       recordRoadmapActivityAPI(roadmapId, sessionToken);
     }
   }, [roadmapId, sessionToken]);
-
-  useEffect(() => {
-    if (!roadmap || !isLoaded) return;
-    const totalSections = roadmap.totalSections || 1;
-    if (completedSections.size === totalSections && totalSections > 0) {
-      const rewardKey = `roadmap_rewarded_${roadmapId}`;
-      if (!localStorage.getItem(rewardKey)) {
-        notifyReward("Roadmap Completed", "Awesome job!", rewardCoins);
-        refreshWallet();
-        localStorage.setItem(rewardKey, 'true');
-      }
-    }
-  }, [completedSections.size, roadmap, isLoaded, roadmapId, notifyReward, refreshWallet, rewardCoins]);
 
   // Save detailed progress on change
   useEffect(() => {
@@ -483,7 +464,7 @@ const RoadmapDetail: React.FC<RoadmapDetailProps> = ({ roadmapId, onBack }) => {
         
         const matchesDay = `day ${day.day}`.includes(query);
         const matchesTarget = day.targets?.some((t: any) => 
-          t.topic.toLowerCase().includes(query) || 
+          (t.topic || '').toLowerCase().includes(query) || 
           t.category.toLowerCase().includes(query)
         ) || false;
         
@@ -616,7 +597,7 @@ const RoadmapDetail: React.FC<RoadmapDetailProps> = ({ roadmapId, onBack }) => {
                 <Search size={18} style={{ position: 'absolute', left: 16, top: '50%', transform: 'translateY(-50%)', color: 'var(--muted2)' }} />
                 <input
                   type="text"
-                  placeholder="Search days, topics, or categories..."
+                  placeholder="Search days, categories or resources..."
                   value={searchQuery}
                   onChange={e => setSearchQuery(e.target.value)}
                   style={{
@@ -667,14 +648,13 @@ const RoadmapDetail: React.FC<RoadmapDetailProps> = ({ roadmapId, onBack }) => {
             {/* Table */}
             {paginatedDays.length > 0 ? (
               <div style={{ overflowX: 'auto', borderRadius: 16, border: `1px solid var(--border)`, background: 'var(--surface)' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14, minWidth: 800 }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14, minWidth: 640 }}>
                   <thead>
                     <tr style={{ background: 'var(--surface2)', borderBottom: `2px solid var(--border)`, textAlign: 'left' }}>
                       <th style={{ padding: '16px 20px', width: '80px', textAlign: 'center' }}>Status</th>
                       <th style={{ padding: '16px 20px', width: '120px' }}>Day</th>
                       <th style={{ padding: '16px 20px', width: '180px' }}>Category</th>
-                      <th style={{ padding: '16px 20px' }}>Target / Topic</th>
-                      <th style={{ padding: '16px 20px', width: '220px' }}>Resources</th>
+                      <th style={{ padding: '16px 20px' }}>Learning Content</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -733,16 +713,13 @@ const RoadmapDetail: React.FC<RoadmapDetailProps> = ({ roadmapId, onBack }) => {
                             </div>
                           </td>
                           <td style={{ padding: '16px 20px', verticalAlign: 'middle' }}>
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                              {day.targets?.map((t: any, idx: number) => (
-                                <div key={idx} style={{ color: 'var(--text)', lineHeight: 1.4 }}>
-                                  {day.targets.length > 1 && <span style={{ fontWeight: 600, color: 'var(--muted2)', marginRight: 6 }}>•</span>}
-                                  {t.topic}
-                                </div>
-                              ))}
-                            </div>
-                          </td>
-                          <td style={{ padding: '16px 20px', verticalAlign: 'middle' }}>
+                            {(day.targets || []).some((t: any) => t.topic) && (
+                              <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginBottom: day.resources?.length ? 10 : 0, color: 'var(--text)', lineHeight: 1.4 }}>
+                                {day.targets.filter((t: any) => t.topic).map((t: any, idx: number) => (
+                                  <div key={idx}>{t.topic}</div>
+                                ))}
+                              </div>
+                            )}
                             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                               {day.resources && day.resources.length > 0 ? (
                                 day.resources.map((res: any, idx: number) => {
