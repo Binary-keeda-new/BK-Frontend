@@ -3,9 +3,11 @@ import { parseJsonResponse } from "@/shared/utils/api";
 import type {
   QuizAttemptResponse,
   QuizAttemptResultResponse,
+  QuizRankData,
   SaveAnswerPayload,
   SubmitAttemptPayload
 } from "../types/quizAttempt.types";
+import type { SaveOutcome } from "../utils/autosave";
 
 const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
@@ -64,14 +66,24 @@ export async function getQuizAttempt(
 export async function saveQuizAnswer(
   attemptId: string,
   payload: SaveAnswerPayload
-): Promise<QuizAttemptResponse> {
-  return request<QuizAttemptResponse>(
-    `/api/v1/quiz-attempts/${attemptId}/answer`,
-    {
-      method: "PATCH",
-      body: JSON.stringify(payload),
-    }
-  );
+): Promise<SaveOutcome> {
+  const res = await fetch(buildApiUrl(`/api/v1/quiz-attempts/${attemptId}/answer`), {
+    method: "PATCH",
+    headers: await getAuthHeaders(),
+    body: JSON.stringify(payload),
+    credentials: "include",
+    keepalive: true, // lets the last save finish if the tab is closed
+  });
+  if (res.ok) return { kind: "saved" };
+
+  const body = await res.json().catch(() => null);
+  if (body?.code === "STALE_ANSWER") {
+    const ids: string[] | undefined = body.data.selectedOptionIds;
+    return { kind: "stale", selected: ids?.length ? ids : body.data.selectedOptions, seq: body.data.seq };
+  }
+  if (body?.code === "TIME_OVER" || body?.code === "ATTEMPT_CLOSED") return { kind: "closed" };
+  if (body?.code === "INVALID_ANSWER") return { kind: "rejected" };
+  return { kind: "retry" };
 }
 
 export async function submitQuizAttempt(
@@ -96,4 +108,10 @@ export async function getQuizAttemptResult(
       method: "GET",
     }
   );
+}
+
+export async function getQuizAttemptRank(
+  attemptId: string
+): Promise<{ success: boolean; data: QuizRankData }> {
+  return request(`/api/v1/quiz-attempts/${attemptId}/rank`, { method: "GET" });
 }

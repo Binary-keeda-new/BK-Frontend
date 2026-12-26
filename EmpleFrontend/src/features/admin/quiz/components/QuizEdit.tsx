@@ -1,5 +1,6 @@
 "use client";
 
+import { hasAmbiguousOptions } from './quiz-edit/ambiguousOptions';
 import { useEffect, useRef, useState } from "react";
 import { QUIZ_CATEGORIES } from "@/shared/constants/quizCategories";
 import { THEMES } from "./quiz-edit/QuizEdit.theme";
@@ -60,7 +61,7 @@ export default function QuizEdit({ quizId, onClose }: QuizEditProps) {
 
     setTimeout(() => {
       setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, 3000);
+    }, type === "error" ? 6000 : 3000);
   };
 
   const {
@@ -282,16 +283,34 @@ const handleSaveQuizDetails = async (publish = false) => {
       return;
     }
 
+    // A quiz cannot become published while a question's options read the same. Quizzes already
+    // published are left as they are; the server refuses new or changed ones.
+    const repeated = questions.filter(hasAmbiguousOptions).length;
+    if (repeated && quiz?.status !== "published") {
+      addToast(`Cannot publish: ${repeated} question(s) have options that read the same. Make every option different.`, "error");
+      return;
+    }
+
     await saveAllValidQuestions();
 
     const metaSaved = await handleSaveQuizDetails(true);
     if (!metaSaved) return;
 
     addToast("Quiz published successfully!", "success");
+    const untagged = questions.filter(
+      (q) => !q.topic?.trim() || q.topic.trim().toLowerCase() === "uncategorized"
+    ).length;
+    if (untagged) {
+      addToast(`${untagged} question(s) have no topic, so reports cannot analyse them by topic.`, "error");
+    }
+    if (repeated) {
+      addToast(`${repeated} question(s) have identical options. Students cannot tell them apart, and marking treats them as one answer.`, "error");
+    }
 
+    // Stay long enough for a warning to be read.
     setTimeout(() => {
       onClose?.();
-    }, 800);
+    }, untagged || repeated ? 6000 : 800);
   } catch (err) {
     console.error(err);
     addToast(

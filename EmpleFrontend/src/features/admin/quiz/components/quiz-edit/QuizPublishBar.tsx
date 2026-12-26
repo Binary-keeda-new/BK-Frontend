@@ -21,6 +21,10 @@ export default function QuizPublishBar({
         <p className="mt-[3px] text-xs" style={{ color: t.subText }}>
           Review all settings before publishing this quiz.
         </p>
+        <p className="mt-1 max-w-md text-xs" style={{ color: t.subText }}>
+          Changing question text, code, pictures, options, correct answers, marks, the set of questions or the time
+          limit starts a new ranking group. Students are ranked only against others who took the same version.
+        </p>
       </div>
 
       <div className="flex gap-2.5">

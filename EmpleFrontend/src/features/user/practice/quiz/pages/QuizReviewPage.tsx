@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { getQuizAttemptResult } from "../services/quizAttempt.service";
 import type {
   QuizAttemptResultAnswer,
@@ -10,6 +10,7 @@ import type {
 import { getAdminQuizAttemptReview } from '@/features/admin/quiz/components/report/adminQuizAttemptReview.service';
 import QuestionImage from "@/shared/components/ui/QuestionImage";
 import { QuestionCodeBlock } from "../components/QuestionCodeBlock";
+import { formatPercent } from "../utils/report";
 
 type ReviewFilter = "all" | "correct" | "incorrect" | "unattempted";
 
@@ -44,6 +45,7 @@ export default function QuizReviewPage({
 }: QuizReviewPageProps) {
 
   const router = useRouter();
+  const pathname = usePathname();
   const searchParams = useSearchParams();
   const attemptId = adminAttemptId || searchParams.get("attemptId");
 
@@ -85,23 +87,18 @@ setResult(res.data);
         correctCount: 0,
         incorrectCount: 0,
         unattemptedCount: 0,
-        accuracy: 0,
+        accuracy: null,
       };
     }
 
     const correctCount = result.answers.filter((answer) => answer.isCorrect).length;
     const unattemptedCount = result.answers.filter(isUnattemptedAnswer).length;
     const incorrectCount = result.answers.length - correctCount - unattemptedCount;
-    const accuracy =
-      result.answers.length > 0
-        ? Math.round((correctCount / result.answers.length) * 100)
-        : 0;
-
     return {
       correctCount,
       incorrectCount,
       unattemptedCount,
-      accuracy,
+      accuracy: result.report?.accuracy ?? null,
     };
   }, [result]);
 
@@ -190,21 +187,50 @@ setResult(res.data);
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={() => {
-              if (adminOnBack) {
-                adminOnBack();
-                return;
-              }
+          <div className="flex flex-wrap gap-2">
+            {!adminOnBack && (
+              <button
+                type="button"
+                onClick={() => router.push(`${pathname.replace(/\/review\/?$/, "")}/result?attemptId=${result.attemptId}`)}
+                className="rounded-xl border border-[var(--border,rgba(255,255,255,0.12))] px-4 py-2.5 text-sm font-semibold text-[var(--text,#f0f0f4)]"
+              >
+                Back to Report
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                if (adminOnBack) {
+                  adminOnBack();
+                  return;
+                }
 
-              router.push('/user/practice/quiz');
-            }}
-            className="rounded-xl bg-[var(--orange,#f15a22)] px-4 py-2.5 text-sm font-semibold text-white"
-          >
-            Back to Quiz Section
-          </button>
+                router.push('/user/practice/quiz');
+              }}
+              className="rounded-xl bg-[var(--orange,#f15a22)] px-4 py-2.5 text-sm font-semibold text-white"
+            >
+              Back to Quiz Section
+            </button>
+          </div>
         </div>
+
+        {adminAttemptId && result.rank && (
+          <p className="mt-4 text-sm font-semibold text-[var(--text,#f0f0f4)]">
+            {!result.rank.available
+              ? "Rank is not available for this older attempt."
+              : !result.rank.eligible
+              ? "Administrator test attempt: not ranked."
+              : `Rank #${result.rank.rank} of ${result.rank.totalParticipants} on this version${
+                  result.rank.percentile == null ? " (only participant)" : ` · percentile ${Math.round(result.rank.percentile * 10) / 10}`
+                }`}
+          </p>
+        )}
+
+        {result.contentSource === "current" && (
+          <p className="mt-4 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-500">
+            This is an older attempt: question text and correct answers below are the current versions. Marks are as recorded then.
+          </p>
+        )}
 
         <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-5">
           <div className="rounded-2xl border border-[var(--border,rgba(255,255,255,0.07))] bg-[var(--surface2,#1e2028)] p-4">
@@ -238,7 +264,7 @@ setResult(res.data);
           <div className="rounded-2xl border border-[var(--border,rgba(255,255,255,0.07))] bg-[var(--surface2,#1e2028)] p-4">
             <p className="text-xs text-[var(--muted2,#8a8a9a)]">Accuracy</p>
             <p className="mt-2 text-2xl font-bold text-[var(--text,#f0f0f4)]">
-              {stats.accuracy}%
+              {formatPercent(stats.accuracy)}
             </p>
           </div>
         </div>
@@ -307,7 +333,7 @@ setResult(res.data);
         </div>
 
         <div className="mt-5 flex flex-col gap-4">
-          {filteredAnswers.map((answer, index) => {
+          {filteredAnswers.map((answer) => {
             const isNat = answer.questionType === "NAT";
 
             return (
@@ -319,11 +345,11 @@ setResult(res.data);
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0">
                       <p className="text-xs font-semibold tracking-[0.08em] text-[var(--orange,#f15a22)]">
-                        {getQuestionLabel(index)}
+                        {getQuestionLabel(result.answers.indexOf(answer))}
                       </p>
 
                       <h3 className="whitespace-pre-wrap mt-2 text-base font-semibold leading-7 text-[var(--text,#f0f0f4)] md:text-[17px]">
-                        {answer.question}
+                        {answer.question ?? "This question is no longer available."}
                       </h3>
                     </div>
 
@@ -353,7 +379,7 @@ setResult(res.data);
                     </span>
 
                     <span className="rounded-full border border-[var(--border,rgba(255,255,255,0.07))] bg-[var(--surface,#161820)] px-3 py-1 text-[11px] font-medium text-[var(--muted2,#8a8a9a)]">
-                      +{answer.positiveMarks} / -{answer.negativeMarks}
+                      {answer.positiveMarks === null ? "Marking not recorded" : `+${answer.positiveMarks} / -${answer.negativeMarks}`}
                     </span>
                   </div>
 
@@ -387,9 +413,14 @@ setResult(res.data);
                     </div>
                   ) : (
                     <div className="flex flex-col gap-2.5">
-                      {answer.options.map((option) => {
-                        const isSelected = answer.selectedOptions.includes(option);
-                        const isCorrect = answer.correctOptions.includes(option);
+                      {answer.options.map((option, optionIndex) => {
+                        const optionId = answer.optionIds?.[optionIndex];
+                        const isSelected = optionId && answer.selectedOptionIds?.length
+                          ? answer.selectedOptionIds.includes(optionId)
+                          : answer.selectedOptions.includes(option);
+                        const isCorrect = optionId
+                          ? Boolean(answer.correctOptionIds?.includes(optionId))
+                          : answer.correctOptions.includes(option);
 
                         let optionClassName =
                           "rounded-xl border px-4 py-3 text-sm transition";
@@ -409,9 +440,9 @@ setResult(res.data);
                       }
 
                         return (
-                          <div key={option} className={optionClassName}>
+                          <div key={optionId ?? `${optionIndex}-${option}`} className={optionClassName}>
                             <div className="flex items-start justify-between gap-3">
-                              <span>{option}</span>
+                              <span className="min-w-0 break-words">{option}</span>
 
                               <div className="flex shrink-0 gap-2">
                                 {isSelected && (

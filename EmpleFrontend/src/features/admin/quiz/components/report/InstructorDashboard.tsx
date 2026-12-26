@@ -14,7 +14,7 @@ import {
   Scatter,
 } from 'recharts';
 
-import { getAdminQuizReport } from './adminQuizReport.service';
+import { getAdminQuizReport, retryQuizReward } from './adminQuizReport.service';
 import type { QuizReport } from './quizReport.types';
 import { Eye } from 'lucide-react';
 import ExportLeaderboardButton from './ExportLeaderboardButton';
@@ -110,13 +110,18 @@ function MetricCard({
   );
 }
 
-function getAccuracyColor(value: number) {
+const show = (value: number | null, suffix = '') =>
+  value === null ? 'N/A' : `${Math.round(value * 100) / 100}${suffix}`;
+
+function getAccuracyColor(value: number | null) {
+  if (value === null) return CHART_COLORS.muted;
   if (value >= 70) return CHART_COLORS.green;
   if (value >= 45) return CHART_COLORS.orange;
   return CHART_COLORS.red;
 }
 
-function formatTime(seconds: number) {
+function formatTime(seconds: number | null) {
+  if (seconds === null) return 'N/A';
   if (!seconds) return '0s';
   const mins = Math.floor(seconds / 60);
   const secs = Math.floor(seconds % 60);
@@ -128,12 +133,31 @@ export default function InstructorDashboard({ quizId, onBack, onReviewAttempt }:
   const [report, setReport] = useState<QuizReport | null>(null);
   const [loading, setLoading] = useState(true);
   const [activeQ, setActiveQ] = useState<string | null>(null);
+  const [version, setVersion] = useState<string | undefined>(undefined);
+  const [reload, setReload] = useState(0);
+  const [retrying, setRetrying] = useState<string | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
 
   useEffect(() => {
-    getAdminQuizReport(quizId)
+    getAdminQuizReport(quizId, version)
       .then(setReport)
+      .catch((error) => setMessage(error instanceof Error ? error.message : 'Report could not be loaded'))
       .finally(() => setLoading(false));
-  }, [quizId]);
+  }, [quizId, version, reload]);
+
+  const retryReward = async (attemptId: string) => {
+    setRetrying(attemptId);
+    setMessage(null);
+    try {
+      await retryQuizReward(attemptId);
+      setMessage('Reward paid.');
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'The reward could not be paid');
+    } finally {
+      setRetrying(null);
+      setReload((value) => value + 1);
+    }
+  };
 
   if (loading) {
     return (
@@ -146,7 +170,7 @@ export default function InstructorDashboard({ quizId, onBack, onReviewAttempt }:
   if (!report) {
     return (
       <div className="w-full max-w-[1060px] px-4 py-8 text-[var(--clr-text2)]">
-        No report found.
+        {message || 'No report found.'}
       </div>
     );
   }
@@ -157,16 +181,9 @@ export default function InstructorDashboard({ quizId, onBack, onReviewAttempt }:
     skipped: q.skipped,
   }));
 
-  const scatterData = report.questionAccuracy.map((q) => ({
-    name: q.q,
-    accuracy: q.accuracy,
-    skipped: q.skipped,
-  }));
-
-  const optionDistData = report.questionAccuracy.map((q) => ({
-    q: q.q,
-    ...q.optionDistribution,
-  }));
+  const scatterData = report.questionAccuracy
+    .filter((q) => q.accuracy !== null)
+    .map((q) => ({ name: q.q, accuracy: q.accuracy, skipped: q.skipped }));
 
   return (
     <div className="w-full max-w-[1400px] px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
@@ -185,6 +202,29 @@ export default function InstructorDashboard({ quizId, onBack, onReviewAttempt }:
           <p className="mt-1 text-sm text-[var(--clr-text2)]">
             Student attempt analytics and question-wise performance.
           </p>
+          {report.versions.length > 0 && (
+            <label className="mt-3 flex flex-wrap items-center gap-2 text-sm text-[var(--clr-text2)]">
+              Quiz version
+              <select
+                value={report.version ?? ''}
+                onChange={(event) => setVersion(event.target.value)}
+                className="rounded-lg border border-[var(--clr-border)] bg-[var(--clr-surface)] px-3 py-1.5 text-sm text-[var(--clr-text)]"
+              >
+                {report.versions.map((item) => (
+                  <option key={item.version} value={item.version}>
+                    {item.label} ({item.attempts} attempt{item.attempts === 1 ? '' : 's'})
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          <p className="mt-2 max-w-xl text-xs text-[var(--clr-text2)]">
+            Students are ranked only against others who took the same version. Changing question text, code, pictures,
+            options, correct answers, marks, the set of questions or the time limit starts a new one.
+            {report.summary.adminTestAttempts > 0 &&
+              ` ${report.summary.adminTestAttempts} administrator test attempt(s) are listed but not ranked or counted.`}
+          </p>
+          {message && <p className="mt-2 text-sm font-semibold text-[var(--clr-text)]" role="status">{message}</p>}
         </div>
 
         <ExportLeaderboardButton report={report} />
@@ -194,7 +234,7 @@ export default function InstructorDashboard({ quizId, onBack, onReviewAttempt }:
         <MetricCard
           label="Total Attempts"
           value={report.summary.totalAttempts}
-          sub="Submitted attempts"
+          sub="Students, this version"
           color={CHART_COLORS.blue}
         />
         <MetricCard
@@ -205,13 +245,13 @@ export default function InstructorDashboard({ quizId, onBack, onReviewAttempt }:
         />
         <MetricCard
           label="Max Marks"
-          value={report.summary.maxMarks}
+          value={show(report.summary.maxMarks)}
           sub="Total possible score"
           color={CHART_COLORS.green}
         />
         <MetricCard
           label="Average Score"
-          value={report.summary.averageScore}
+          value={show(report.summary.averageScore)}
           sub="Across all attempts"
           color={CHART_COLORS.orange}
         />
@@ -225,7 +265,7 @@ export default function InstructorDashboard({ quizId, onBack, onReviewAttempt }:
 
       <div className="flex flex-col gap-5">
         <Card>
-          <SectionTitle sub="Per-question breakdown from student attempts">
+          <SectionTitle sub="Accuracy is correct out of attempted, as in the student report">
             Question Intelligence
           </SectionTitle>
 
@@ -274,6 +314,7 @@ export default function InstructorDashboard({ quizId, onBack, onReviewAttempt }:
 
                       <td className="max-w-[280px] px-3 py-3 text-[var(--clr-text2)]">
                         <div className="line-clamp-2">{row.question}</div>
+                        {row.topic && <div className="mt-1 break-words text-xs text-[var(--clr-text3)]">{row.topic}</div>}
                       </td>
 
                       <td className="px-3 py-3 text-[var(--clr-text2)]">
@@ -284,7 +325,7 @@ export default function InstructorDashboard({ quizId, onBack, onReviewAttempt }:
                         <div className="flex min-w-[120px] items-center gap-2">
                           <div className="flex-1">
                             <ProgressBar
-                              value={row.accuracy}
+                              value={row.accuracy ?? 0}
                               color={accuracyColor}
                             />
                           </div>
@@ -292,7 +333,7 @@ export default function InstructorDashboard({ quizId, onBack, onReviewAttempt }:
                             className="text-xs font-bold"
                             style={{ color: accuracyColor }}
                           >
-                            {row.accuracy}%
+                            {show(row.accuracy, '%')}
                           </span>
                         </div>
                       </td>
@@ -409,36 +450,31 @@ export default function InstructorDashboard({ quizId, onBack, onReviewAttempt }:
               </thead>
 
               <tbody>
-                {optionDistData.map((row) => {
-                  const { q, ...options } = row;
-
-                  return (
-                    <tr key={q} className="border-b border-[var(--clr-border)]">
-                      <td className="px-3 py-3 font-bold text-[var(--clr-text)]">
-                        {q}
-                      </td>
-                      <td className="px-3 py-3">
-                        <div className="flex flex-wrap gap-2">
-                          {Object.entries(options).map(([option, count]) => (
-                            <span
-                              key={option}
-                              className="rounded-full bg-[#172033] px-3 py-1 text-xs font-semibold text-[var(--clr-text2)]"
-                            >
-                              {option}: {count as number}
-                            </span>
-                          ))}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
+                {report.questionAccuracy.map((row) => (
+                  <tr key={row.questionId} className="border-b border-[var(--clr-border)]">
+                    <td className="px-3 py-3 font-bold text-[var(--clr-text)]">{row.q}</td>
+                    <td className="px-3 py-3">
+                      <div className="flex flex-wrap gap-2">
+                        {row.options.map((option, index) => (
+                          <span
+                            key={index}
+                            className="rounded-full border border-[var(--clr-border)] px-3 py-1 text-xs font-semibold text-[var(--clr-text)]"
+                          >
+                            {option.isCorrect ? '✓ ' : ''}{option.text}: {option.count}
+                            {option.isCorrect && <span className="sr-only"> (correct answer)</span>}
+                          </span>
+                        ))}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
               </tbody>
             </table>
           </div>
         </Card>
 
         <Card>
-          <SectionTitle sub="Students ranked by marks obtained">
+          <SectionTitle sub="Ranked by score, then accuracy, then time; the same rank the student sees">
             Leaderboard
           </SectionTitle>
 
@@ -446,7 +482,7 @@ export default function InstructorDashboard({ quizId, onBack, onReviewAttempt }:
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-[var(--clr-border)]">
-                 {['Rank', 'User', 'Score', 'Time Taken', 'Submitted At', 'Review'].map((h) => (
+                 {['Rank', 'User', 'Score', 'Accuracy', 'Percentile', 'Time Taken', 'Reward', 'Submitted At', 'Review'].map((h) => (
                     <th
                       key={h}
                       className="px-3 py-3 text-left text-xs font-bold uppercase tracking-wider text-[var(--clr-text3)]"
@@ -464,16 +500,45 @@ export default function InstructorDashboard({ quizId, onBack, onReviewAttempt }:
                     className="border-b border-[var(--clr-border)] transition hover:bg-[var(--clr-surface2)]"
                   >
                     <td className="px-3 py-3 font-bold text-[var(--clr-text)]">
-                      #{student.rank}
+                      {student.rank !== null ? `#${student.rank}` : student.adminTest ? 'Admin test' : 'N/A'}
                     </td>
                     <td className="px-3 py-3 text-[var(--clr-text2)]">
                       {student.email}
                     </td>
-                    <td className="px-3 py-3 font-bold text-[#F97316]">
-                      {student.score}
+                    <td className="px-3 py-3 font-bold text-[var(--clr-text)]">
+                      {student.maxMarks === null ? student.score : `${student.score} / ${student.maxMarks}`}
+                    </td>
+                    <td className="px-3 py-3 text-[var(--clr-text2)]">{show(student.accuracy, '%')}</td>
+                    <td className="px-3 py-3 text-[var(--clr-text2)]">
+                      {student.percentile !== null
+                        ? Math.round(student.percentile * 10) / 10
+                        : student.rank !== null
+                        ? 'Only participant'
+                        : 'N/A'}
                     </td>
                     <td className="px-3 py-3 text-[var(--clr-text2)]">
                       {formatTime(student.totalTimeTakenSeconds)}
+                    </td>
+                    <td className="px-3 py-3 text-[var(--clr-text2)]">
+                      {student.reward.status === 'paid' ? (
+                        `Paid ${student.reward.coins}`
+                      ) : student.reward.status === 'pending' ? (
+                        <span className="flex flex-wrap items-center gap-2">
+                          <strong>Pending {student.reward.amount}</strong>
+                          <button
+                            type="button"
+                            disabled={retrying === student.attemptId}
+                            onClick={() => void retryReward(student.attemptId)}
+                            className="rounded-md border border-[var(--clr-border2)] px-2 py-1 text-xs font-semibold text-[var(--clr-text)] disabled:opacity-60"
+                          >
+                            {retrying === student.attemptId ? 'Paying...' : 'Retry payment'}
+                          </button>
+                        </span>
+                      ) : student.reward.status === 'not_applicable' ? (
+                        'Not applicable'
+                      ) : (
+                        'Not recorded'
+                      )}
                     </td>
                     <td className="px-3 py-3 text-[var(--clr-text3)]">
                       {student.submittedAt

@@ -47,10 +47,10 @@ function slugify(value: string) {
   return value.trim().toLowerCase().replace(/\s+/g, "-");
 }
 
-function getReviewPath(item: SubmissionItem) {
+function getReportPath(item: SubmissionItem) {
   return `/user/practice/quiz/${slugify(item.category)}/${slugify(
     item.subcategory
-  )}/${item.quizId}/review?attemptId=${item.attemptId}`;
+  )}/${item.quizId}/result?attemptId=${item.attemptId}`;
 }
 
 export default function SubmissionsPanel({
@@ -141,6 +141,7 @@ export default function SubmissionsPanel({
 
   return (
     <div
+      id="submissions"
       className="rounded-[16px]"
       style={{
         padding: "clamp(14px, 4vw, 22px)",
@@ -204,7 +205,7 @@ export default function SubmissionsPanel({
         <span>Title</span>
         <span className="text-center">Score</span>
         <span className="text-center">Date</span>
-        <span className="text-center">Review</span>
+        <span className="text-center">Report</span>
       </div>
 
       <div className="flex flex-col gap-[6px]">
@@ -325,7 +326,7 @@ export default function SubmissionsPanel({
 
                   <div className="text-center">
                     <button
-                      onClick={() => router.push(getReviewPath(item))}
+                      onClick={() => router.push(getReportPath(item))}
                       className="rounded-[20px] font-semibold transition-all duration-150 hover:-translate-y-[1px]"
                       style={{
                         fontSize: "clamp(10px, 2.5vw, 11.5px)",
@@ -336,7 +337,7 @@ export default function SubmissionsPanel({
                         cursor: "pointer",
                       }}
                     >
-                      Review
+                      Report
                     </button>
                   </div>
                 </div>
@@ -369,7 +370,7 @@ export default function SubmissionsPanel({
                   </div>
 
                   <button
-                    onClick={() => router.push(getReviewPath(item))}
+                    onClick={() => router.push(getReportPath(item))}
                     className="flex-shrink-0 rounded-[20px] font-semibold transition-all duration-150"
                     style={{
                       fontSize: "11px",
@@ -380,7 +381,7 @@ export default function SubmissionsPanel({
                       cursor: "pointer",
                     }}
                   >
-                    Review
+                    Report
                   </button>
                 </div>
               </div>

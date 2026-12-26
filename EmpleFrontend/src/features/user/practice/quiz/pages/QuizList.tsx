@@ -120,7 +120,7 @@ function getQuizActionLabel(
     return "Resume";
   }
 
-  return "Review";
+  return "Report";
 }
 
 function getActionButtonClass(
@@ -362,7 +362,7 @@ export default function QuizList() {
     }
 
     router.push(
-      `/user/practice/quiz/${categorySlug}/${topicSlug}/${quiz._id}/review?attemptId=${attemptState.attemptId}`,
+      `/user/practice/quiz/${categorySlug}/${topicSlug}/${quiz._id}/result?attemptId=${attemptState.attemptId}`,
     );
   }
 

@@ -1,12 +1,19 @@
 import type { QuizReport } from './quizReport.types';
 
 export function exportLeaderboardCsv(report: QuizReport) {
-  const header = ['Name', 'Email', 'Score'];
+  const header = ['Rank', 'Email', 'Score', 'Max marks', 'Accuracy %', 'Percentile', 'Time (s)', 'Admin test', 'Reward'];
+  const cell = (value: number | null) => (value === null ? '' : String(Math.round(value * 100) / 100));
 
   const rows = report.leaderboard.map((student) => [
-    student.name,
+    cell(student.rank),
     student.email,
-    String(student.score),
+    cell(student.score),
+    cell(student.maxMarks),
+    cell(student.accuracy),
+    cell(student.percentile),
+    cell(student.totalTimeTakenSeconds),
+    student.adminTest ? 'yes' : 'no',
+    student.reward.status,
   ]);
 
   const escapeCell = (cell: string) => {

@@ -3,9 +3,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import {
+  saveQuizAnswer,
   startQuizAttempt,
   submitQuizAttempt,
 } from "../services/quizAttempt.service";
+import { AnswerAutosaver, singleFlight, type SaveStatus } from "../utils/autosave";
+import { isValidNumber } from "../utils/report";
+import { toPayload, toValues } from "../utils/options";
 import InsufficientCoinsDialog from "@/features/wallet/components/InsufficientCoinsDialog";
 import { useWallet } from "@/providers/WalletProvider";
 import { useNotification } from "@/providers/NotificationProvider";
@@ -104,6 +108,29 @@ export default function QuizAttemptPage() {
 
   const autoSubmitTriggeredRef = useRef(false);
   const initStartedRef = useRef(false);
+  const [saveStatus, setSaveStatus] = useState<SaveStatus>("saved");
+
+  const saverRef = useRef<AnswerAutosaver | null>(null);
+  const clockOffsetRef = useRef(0); // server time minus this device's time
+  const answersRef = useRef(answers);
+  const timingsRef = useRef(timings);
+  const submitRef = useRef<(() => Promise<void>) | null>(null);
+  const storageKeyRef = useRef("");
+  const currentRef = useRef(current);
+  useEffect(() => {
+    answersRef.current = answers;
+    timingsRef.current = timings;
+    currentRef.current = current;
+  }, [answers, timings, current]);
+
+  // Only the position and not-yet-confirmed answers are kept in the browser.
+  const persist = useCallback(() => {
+    if (!storageKeyRef.current || !saverRef.current) return;
+    localStorage.setItem(
+      storageKeyRef.current,
+      JSON.stringify({ current: currentRef.current, pending: saverRef.current.pending() })
+    );
+  }, []);
 
   const questions = attempt?.questions ?? [];
   const totalQuestions = questions.length;
@@ -131,51 +158,84 @@ export default function QuizAttemptPage() {
       const startRes = await startQuizAttempt(quizId);
       const startedAttempt = startRes.data;
 
-      if (startedAttempt.isAlreadySubmitted && startedAttempt.result) {
-        sessionStorage.setItem(
-          `quizResult_${startedAttempt._id}`,
-          JSON.stringify(startedAttempt.result)
-        );
-        router.push(getAttemptResultPath(params, startedAttempt._id));
+      if (startedAttempt.isAlreadySubmitted) {
+        router.replace(getAttemptResultPath(params, startedAttempt._id));
         return;
       }
+      const serverNow = startedAttempt.serverNow ? Date.parse(startedAttempt.serverNow) : Date.now();
+      clockOffsetRef.current = serverNow - Date.now();
 
       setAttemptId(startedAttempt._id);
 
       // Only notify if we just started it (startedAt is recent) to prevent toast on refresh
-      const isNew = Date.now() - new Date(startedAttempt.startedAt).getTime() < 10000;
+      const isNew = serverNow - new Date(startedAttempt.startedAt).getTime() < 10000;
       if (isNew) {
         notifyDeduction("Quiz Attempt", "Good luck!", requiredCoins);
         refreshWallet();
       }
       setAttempt(startedAttempt);
 
-      const LS_KEY = `quiz_attempt_${quizId}_${startedAttempt._id}`;
-      const savedData = localStorage.getItem(LS_KEY);
+      const id = startedAttempt._id;
+      const questionById = new Map((startedAttempt.questions || []).map((item) => [item.questionId, item]));
+      const saver = new AnswerAutosaver({
+        save: (questionId, selectedOptions, seq) =>
+          saveQuizAnswer(id, {
+            questionId,
+            ...toPayload(questionById.get(questionId), selectedOptions),
+            seq,
+            startedAt: timingsRef.current[questionId]?.startedAt,
+            answeredAt: timingsRef.current[questionId]?.answeredAt,
+            timeTakenSeconds: Math.round(timingsRef.current[questionId]?.timeTakenSeconds || 0),
+          }),
+        onStatus: setSaveStatus,
+        onChange: persist,
+        // Answered in another tab or device: show what the server has.
+        onStale: (questionId, selectedOptions) => {
+          const values = toValues(questionById.get(questionId), selectedOptions);
+          if (values) setAnswers((prev) => ({ ...prev, [questionId]: values }));
+        },
+        onClosed: () => void submitRef.current?.(),
+      });
+      saverRef.current = saver;
 
-      let answerMap: Record<string, string[]> = {};
-      let timingMap: Record<string, QuestionTiming> = {};
+      const answerMap: Record<string, string[]> = {};
+      const timingMap: Record<string, QuestionTiming> = {};
+      for (const answer of startedAttempt.answers || []) {
+        const ans = answer as AttemptAnswer;
+        const values = toValues(questionById.get(ans.questionId), ans.selectedOptions, ans.selectedOptionIds);
+        // Unmappable selections are left to the server's copy rather than guessed.
+        if (values) answerMap[ans.questionId] = values;
+        saver.seed(ans.questionId, values ?? [], ans.seq ?? 0);
+        timingMap[ans.questionId] = {
+          startedAt: ans.startedAt,
+          answeredAt: ans.answeredAt,
+          timeTakenSeconds: ans.timeTakenSeconds || 0,
+        };
+      }
+
+      storageKeyRef.current = `quiz_attempt_${quizId}_${id}`;
       let savedCurrent = 0;
-
-      if (savedData) {
-        try {
-          const parsed = JSON.parse(savedData);
-          answerMap = parsed.answers || {};
-          timingMap = parsed.timings || {};
-          savedCurrent = parsed.current || 0;
-        } catch (e) {
-          console.error("Failed to parse local storage data", e);
+      try {
+        const parsed = JSON.parse(localStorage.getItem(storageKeyRef.current) || "{}");
+        savedCurrent = parsed.current || 0;
+        const pending: Record<string, { selected: string[]; seq: number }> = parsed.pending || {};
+        for (const [questionId, entry] of Object.entries(pending)) {
+          if (entry.seq <= (saver.seqOf(questionId) ?? 0)) continue;
+          const values = toValues(questionById.get(questionId), entry.selected);
+          if (!values) continue;
+          answerMap[questionId] = values;
+          saver.set(questionId, values, 0, entry.seq);
         }
-      } else {
-        for (const answer of startedAttempt.answers || []) {
-          const ans = answer as unknown as AttemptAnswer;
-          answerMap[ans.questionId] = ans.selectedOptions ?? [];
-          timingMap[ans.questionId] = {
-            startedAt: ans.startedAt,
-            answeredAt: ans.answeredAt,
-            timeTakenSeconds: ans.timeTakenSeconds || 0,
-          };
+        // Attempts that were running before autosave kept every answer only in the browser.
+        for (const [questionId, selected] of Object.entries<string[]>(parsed.answers || {})) {
+          if (saver.seqOf(questionId) !== undefined) continue;
+          const values = toValues(questionById.get(questionId), selected);
+          if (!values) continue;
+          answerMap[questionId] = values;
+          saver.set(questionId, values, 0);
         }
+      } catch (e) {
+        console.error("Failed to parse local storage data", e);
       }
 
       setAnswers(answerMap);
@@ -189,21 +249,29 @@ export default function QuizAttemptPage() {
     } finally {
       setLoading(false);
     }
-  }, [quizId, router, params]);
+  }, [quizId, router, params, persist]);
 
-  // Sync to local storage whenever critical state changes
   useEffect(() => {
-    if (!attemptId || !quizId) return;
-    const LS_KEY = `quiz_attempt_${quizId}_${attemptId}`;
-    localStorage.setItem(
-      LS_KEY,
-      JSON.stringify({
-        answers,
-        timings,
-        current,
-      })
-    );
-  }, [answers, timings, current, attemptId, quizId]);
+    persist();
+  }, [current, persist]);
+
+  // Send anything outstanding when the page is hidden or left.
+  useEffect(() => {
+    const flush = () => void saverRef.current?.flush();
+    // Leaving with an unconfirmed answer (slow or lost connection) asks first.
+    const warn = (event: BeforeUnloadEvent) => {
+      if (Object.keys(saverRef.current?.pending() ?? {}).length) event.preventDefault();
+    };
+    window.addEventListener("pagehide", flush);
+    window.addEventListener("beforeunload", warn);
+    document.addEventListener("visibilitychange", flush);
+    return () => {
+      window.removeEventListener("beforeunload", warn);
+      window.removeEventListener("pagehide", flush);
+      document.removeEventListener("visibilitychange", flush);
+      flush();
+    };
+  }, []);
 
   useEffect(() => {
     void initAttempt();
@@ -217,7 +285,7 @@ export default function QuizAttemptPage() {
 
     const tick = () => {
       const diff =
-        new Date(attempt.expiresAt as string).getTime() - Date.now();
+        new Date(attempt.expiresAt as string).getTime() - (Date.now() + clockOffsetRef.current);
       setTimeLeftMs(Math.max(diff, 0));
     };
 
@@ -264,58 +332,66 @@ export default function QuizAttemptPage() {
     }
   }, [current, q]);
 
-  const handleSubmit = useCallback(async () => {
-    if (!attemptId || submitting) return;
+  // One submission for the whole page, whether it comes from the button or the timer.
+  useEffect(() => {
+    if (!attemptId) return;
 
-    try {
+    submitRef.current = singleFlight(async () => {
       setSubmitting(true);
       setError(null);
 
-      await submitQuizAttempt(attemptId, {
-        answers: Object.entries(answers).map(([questionId, selectedOptions]) => ({
-          questionId,
-          selectedOptions,
-        })),
-      });
-      
-      notifyReward("Quiz Completed", "Great job!", config?.QUIZ?.REWARD || 8);
-      refreshWallet();
-      const now = Date.now();
-      const prevQ = prevQuestionId.current;
-      let finalTimings = { ...timings };
-      if (prevQ) {
-        const timeSpent = (now - lastEntryTime.current) / 1000;
-        const currentTimings = finalTimings[prevQ] || { timeTakenSeconds: 0 };
-        finalTimings[prevQ] = {
-          ...currentTimings,
-          timeTakenSeconds: currentTimings.timeTakenSeconds + timeSpent
+      const saver = saverRef.current;
+      // Save first, but never let a slow connection hold the submission back.
+      await Promise.race([saver?.flush(), new Promise((resolve) => setTimeout(resolve, 2000))]);
+
+      const finalTimings = { ...timingsRef.current };
+      const openQuestion = prevQuestionId.current;
+      if (openQuestion) {
+        const timing = finalTimings[openQuestion] || { timeTakenSeconds: 0 };
+        finalTimings[openQuestion] = {
+          ...timing,
+          timeTakenSeconds: timing.timeTakenSeconds + (Date.now() - lastEntryTime.current) / 1000,
         };
       }
 
+      const byId = new Map((attempt?.questions ?? []).map((item) => [item.questionId, item]));
+      const numeric = new Set(
+        (attempt?.questions ?? []).filter((item) => item.answerFormat === "number").map((item) => item.questionId)
+      );
       const res = await submitQuizAttempt(attemptId, {
-        answers: Object.entries(answers).map(([questionId, selectedOptions]) => ({
-          questionId,
-          selectedOptions,
-          startedAt: finalTimings[questionId]?.startedAt,
-          answeredAt: finalTimings[questionId]?.answeredAt,
-          timeTakenSeconds: Math.round(finalTimings[questionId]?.timeTakenSeconds || 0),
-        })),
+        answers: Object.entries(answersRef.current)
+          // Text that is not a number is left out, so the last valid saved answer stands.
+          .filter(([questionId, selected]) => !numeric.has(questionId) || selected.every(isValidNumber))
+          .map(([questionId, values]) => ({
+            questionId,
+            ...toPayload(byId.get(questionId), values),
+            seq: saver?.seqOf(questionId),
+            startedAt: finalTimings[questionId]?.startedAt,
+            answeredAt: finalTimings[questionId]?.answeredAt,
+            timeTakenSeconds: Math.round(finalTimings[questionId]?.timeTakenSeconds || 0),
+          })),
       });
 
-      const LS_KEY = `quiz_attempt_${quizId}_${attemptId}`;
-      localStorage.removeItem(LS_KEY);
+      saver?.stop();
+      localStorage.removeItem(storageKeyRef.current);
+      storageKeyRef.current = "";
 
-      if (res.data) {
-        sessionStorage.setItem(`quizResult_${attemptId}`, JSON.stringify(res.data));
-      }
+      const coins = res.data.reward?.coins ?? 0;
+      if (coins > 0) notifyReward("Quiz Completed", "Great job!", coins);
+      refreshWallet();
+      router.replace(getAttemptResultPath(params, attemptId));
+    });
+  }, [attemptId, attempt, params, router, notifyReward, refreshWallet]);
 
-      router.push(getAttemptResultPath(params, attemptId));
+  const handleSubmit = useCallback(async () => {
+    try {
+      await submitRef.current?.();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to submit quiz. Please try again.");
       setSubmitting(false);
       setShowSubmitConfirm(false);
     }
-  }, [answers, attemptId, quizId, params, router, submitting, timings]);
+  }, []);
 
   const openSubmitConfirm = useCallback(() => {
     if (submitting || loading) return;
@@ -332,72 +408,71 @@ export default function QuizAttemptPage() {
 
   
 
+  const timeOver = timeLeftMs === 0;
+
+  // A submission that failed after time ran out is retried until it gets through. The server
+  // counts only what it had saved by the deadline, whenever this arrives.
+  useEffect(() => {
+    if (!timeOver || !error || submitting || !attempt) return;
+    const timer = setTimeout(() => void handleSubmit(), 5000);
+    return () => clearTimeout(timer);
+  }, [timeOver, error, submitting, attempt, handleSubmit]);
+
+  const changeAnswer = useCallback(
+    (questionId: string, selectedOptions: string[], save: boolean, delayMs: number) => {
+      const next = { ...answersRef.current, [questionId]: selectedOptions };
+      answersRef.current = next;
+      setAnswers(next);
+      setTimings((prev) => ({
+        ...prev,
+        [questionId]: {
+          ...(prev[questionId] || { timeTakenSeconds: 0 }),
+          answeredAt: new Date().toISOString(),
+        },
+      }));
+      // In the last few seconds there is no time to wait before saving.
+      const closing = timeLeftMs !== null && timeLeftMs < 5000;
+      if (save) saverRef.current?.set(questionId, selectedOptions, closing ? 0 : delayMs);
+    },
+    [timeLeftMs]
+  );
+
   const handleOption = useCallback(
     (option: string) => {
-      if (!q) return;
+      if (!q || timeOver) return;
 
       const mode = getQuestionMode(q.questionType);
+      const chosen = answersRef.current[q.questionId] ?? [];
+      const nextSelected =
+        mode === "mcq"
+          ? chosen[0] === option
+            ? []
+            : [option]
+          : chosen.includes(option)
+          ? chosen.filter((item) => item !== option)
+          : [...chosen, option];
 
-      setAnswers((prev) => {
-        const currentSelected = prev[q.questionId] ?? [];
-
-        const nextSelected =
-          mode === "mcq"
-            ? currentSelected[0] === option
-              ? []
-              : [option]
-            : currentSelected.includes(option)
-            ? currentSelected.filter((item) => item !== option)
-            : [...currentSelected, option];
-
-
-        return {
-          ...prev,
-          [q.questionId]: nextSelected,
-        };
-      });
-
-      setTimings(prev => ({
-        ...prev,
-        [q.questionId]: {
-          ...(prev[q.questionId] || { timeTakenSeconds: 0 }),
-          answeredAt: new Date().toISOString()
-        }
-      }));
+      changeAnswer(q.questionId, nextSelected, true, 250);
     },
-    [ q]
+    [q, timeOver, changeAnswer]
   );
+
+  const natInvalid =
+    q?.answerFormat === "number" && Boolean(selected[0]?.trim()) && !isValidNumber(selected[0]);
 
   const handleNatChange = useCallback(
     (value: string) => {
-      if (!q) return;
-
-      setAnswers((prev) => ({
-        ...prev,
-        [q.questionId]: value ? [value] : [],
-      }));
-
-      setTimings(prev => ({
-        ...prev,
-        [q.questionId]: {
-          ...(prev[q.questionId] || { timeTakenSeconds: 0 }),
-          answeredAt: new Date().toISOString()
-        }
-      }));
+      if (!q || timeOver) return;
+      const valid = q.answerFormat !== "number" || !value.trim() || isValidNumber(value);
+      changeAnswer(q.questionId, value ? [value] : [], valid, 700);
     },
-    [q]
+    [q, timeOver, changeAnswer]
   );
 
-
   const handleClearAnswer = useCallback(() => {
-    if (!q) return;
-
-    setAnswers((prev) => {
-      const updated = { ...prev };
-      updated[q.questionId] = [];
-      return updated;
-    });
-  }, [q]);
+    if (!q || timeOver) return;
+    changeAnswer(q.questionId, [], true, 0);
+  }, [q, timeOver, changeAnswer]);
 
   const goTo = useCallback(
     (idx: number) => {
@@ -638,7 +713,9 @@ export default function QuizAttemptPage() {
 
               {timeLeftMs === 0 && (
                 <div className="mt-3 rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-400">
-                  Time is over. Submitting your quiz...
+                  {error
+                    ? "Time is over. Could not reach the server; retrying. Only answers saved before the deadline count."
+                    : "Time is over. Submitting your quiz..."}
                 </div>
               )}
             </div>
@@ -707,19 +784,22 @@ export default function QuizAttemptPage() {
                       inputMode="decimal"
                       value={selected[0] ?? ""}
                       onChange={(e) => handleNatChange(e.target.value)}
+                      disabled={timeOver}
+                      aria-invalid={natInvalid}
                       placeholder="Enter your answer"
                       className="w-full rounded-xl border border-[var(--border,rgba(255,255,255,0.07))] bg-[var(--surface2,#1e2028)] px-4 py-3.5 md:py-[14px] text-[15px] md:text-base text-[var(--text,#f0f0f4)] outline-none transition focus:border-[var(--orange,#f15a22)] focus:shadow-[0_0_0_3px_rgba(241,90,34,0.12)]"
                     />
                   ) : (
                     <div className="flex flex-col gap-4">
                       {q.options.map((opt, i) => {
-                        const sel = selected.includes(opt);
+                        const value = q.optionIds?.[i] ?? opt;
+                        const sel = selected.includes(value);
 
                         return (
                           <button
-                            key={i}
+                            key={value}
                             type="button"
-                            onClick={() => handleOption(opt)}
+                            onClick={() => handleOption(value)}
                             className="flex w-full items-center gap-3.5 md:gap-4 rounded-xl border px-4 py-3.5 md:px-[20px] md:py-[16px] text-left transition hover:border-[var(--orange,#f15a22)] hover:bg-[rgba(241,90,34,0.07)]"
                             style={{
                               borderColor: sel
@@ -796,6 +876,23 @@ export default function QuizAttemptPage() {
                     </div>
                   )}
                 </div>
+
+                {natInvalid && (
+                  <p className="mt-2 text-[13px] text-[#f87171]" role="alert">
+                    Enter a valid number. This text is not saved.
+                  </p>
+                )}
+
+                <p
+                  className={`mt-4 text-[13px] ${saveStatus === "error" ? "font-semibold text-[#f87171]" : "text-[var(--muted2,#8a8a9a)]"}`}
+                  role="status"
+                >
+                  {saveStatus === "saving"
+                    ? "Saving your answer..."
+                    : saveStatus === "error"
+                    ? "Not saved yet. Check your connection; we will keep trying. Only answers saved before time runs out count."
+                    : "All answers are saved."}
+                </p>
 
                 {error && (
                   <div className="mt-4 text-[13px] text-[#f87171]">{error}</div>

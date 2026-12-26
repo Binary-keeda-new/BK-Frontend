@@ -1,6 +1,6 @@
 "use client";
 
-import { useSession, useUser } from "@descope/nextjs-sdk/client";
+import { useUser } from "@descope/nextjs-sdk/client";
 import { useEffect, useState } from "react";
 import { apiRequest } from "@/shared/utils/api";
 import { Trophy, Crown, Medal, User, Info } from "lucide-react";
@@ -8,13 +8,11 @@ import { Trophy, Crown, Medal, User, Info } from "lucide-react";
 type Leader = {
   rank: number | string;
   name: string;
-  email?: string;
-  descopeId?: string;
+  isCurrentUser?: boolean;
   points: number;
 };
 
 export default function Leaderboard() {
-  const { session } = useSession() as any;
   const { user } = useUser() as any;
   
   const [leaders, setLeaders] = useState<Leader[]>([]);
@@ -154,12 +152,7 @@ export default function Leaderboard() {
                 >
                   <div className="w-full text-center mb-2 transition-all duration-300 group-hover/podium:-translate-y-1 group-hover/podium:scale-105">
                     <div className="w-full truncate text-[11px] font-bold text-white/90">
-                      {leader.name !== 'Unknown User' 
-                        ? leader.name.split(' ')[0] 
-                        : leader.descopeId === session?.token?.sub 
-                          ? user?.email?.split('@')[0] || 'Unknown' 
-                          : leader.email?.split('@')[0] || 'Unknown'
-                      }
+                      {leader.name.split(' ')[0]}
                     </div>
                     <div className={`text-[10px] font-semibold ${styles.text}`}>
                       {leader.points.toLocaleString()} <span className="text-[9px] opacity-70">pts</span>
