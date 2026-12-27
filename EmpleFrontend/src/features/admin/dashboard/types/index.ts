@@ -8,7 +8,7 @@ export interface StatCardProps {
   label: string;
   value: string | number;
 
-  // ✅ better than boolean
+  // better than boolean
   delta?: number;
   deltaLabel?: string;
 }
@@ -26,7 +26,7 @@ export interface ActionCardProps {
   showDocIcon?: boolean;
   variant?: 'default' | 'bank' | 'code';
 
-  // ✅ REQUIRED for Tailwind layout control
+  // REQUIRED for Tailwind layout control
   className?: string;
 }
 

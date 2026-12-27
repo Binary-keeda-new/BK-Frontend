@@ -1,4 +1,4 @@
-// Audit #10: autosave queue, single submission and the report component.
+// Autosave queue, single submission and the report component.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'

@@ -36,7 +36,7 @@ export default function RoadmapsHome() {
     window.history.pushState({}, '', url.toString());
   };
 
-  // ── NEW: Route to the correct detail component based on the ID prefix ──
+  // ── Route to the correct detail component based on the ID prefix ──
   const renderDetail = () => {
     if (!selectedRoadmapId) return null;
 

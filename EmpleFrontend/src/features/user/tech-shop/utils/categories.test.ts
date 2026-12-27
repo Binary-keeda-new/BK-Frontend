@@ -8,7 +8,7 @@ const P = (i: number, o: Partial<ShopProduct> = {}): ShopProduct => ({ _id: `p${
 const none = { searchTerm: '', categories: [], brands: [], priceRanges: [], wishlistOnly: false, wishlist: [] }
 const base = process.cwd()
 
-describe('Books category (Audit #7)', () => {
+describe('Books category', () => {
   const products = [
     P(1, { productName: 'Clean Code', category: 'Books', brand: 'Pearson', currentPrice: 450 }),
     P(2, { productName: 'Python Crash Course', category: 'books', brand: 'NoStarch', currentPrice: 900 }),
