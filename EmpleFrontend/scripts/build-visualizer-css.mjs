@@ -49,6 +49,15 @@ root.walkRules((rule) => {
   rule.selectors = [...new Set(rule.selectors.map(scope))]
 })
 
+// Tailwind 3 expresses translate/rotate/scale utilities through `transform`, Tailwind 4 through its own
+// properties. Where both define the same class they would add up, so Emple's `transform` is cancelled.
+// Inline transforms set by the animations still apply.
+root.walkDecls(/^(translate|rotate|scale)$/, (decl) => {
+  const rule = decl.parent
+  for (let p = rule; p && p.type !== 'root'; p = p.parent) if (p.type === 'atrule' && p.name.endsWith('keyframes')) return
+  if (!rule.some((node) => node.prop === 'transform')) rule.prepend(postcss.decl({ prop: 'transform', value: 'none' }))
+})
+
 const out = `/* GENERATED from the mentor Visualizer build by scripts/build-visualizer-css.mjs. Do not edit. */\n${root.toString()}\n`
 writeFileSync(new URL('../src/features/visualizer/visualizer.css', import.meta.url), out)
 console.log(`visualizer.css: ${out.length} bytes`)
