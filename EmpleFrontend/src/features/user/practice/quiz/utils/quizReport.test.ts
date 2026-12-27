@@ -160,7 +160,8 @@ describe('report screen', () => {
     expect(render()).toContain('Strengths and weaknesses')
     expect(render()).not.toContain('Topic-wise performance')
     const topics = render({ initialTab: 'topics' })
-    for (const text of ['Topic-wise performance', 'Joins', 'Core CS / DBMS', 'Mastery', '2 / 4', '7 / 16', 'Details']) expect(topics).toContain(text)
+    for (const text of ['Topic-wise performance', 'Joins', 'Core CS / DBMS', 'Total questions', 'Correct', 'Incorrect', 'Unattempted', 'Accuracy', '66.67%', '7 / 16', '2 of 4 answered correctly']) expect(topics).toContain(text)
+    expect(topics).not.toMatch(/Limited evidence|Strength|Needs practice|Area for improvement|Mastery/i)
     expect(topics).not.toContain('Strengths and weaknesses')
     const review = render({ initialTab: 'answers', result: { ...result, answers } })
     for (const text of ['All Questions (3)', 'Correct (1)', 'Incorrect (1)', 'Unattempted (1)', 'Question text q2', 'QUESTION 3', '-1 mark', 'Your answer', 'Correct answer', 'open full-page review']) expect(review).toContain(text)
@@ -278,6 +279,10 @@ describe('strengths, areas for improvement and needs practice', () => {
     const list = build([['c', undefined], ['c', ''], ['c', 'Uncategorized']])
     expect(groupByTopic(list, 'correct')).toEqual([{ key: '', topic: null, path: '', numbers: [1, 2, 3] }])
     expect(overview(list)).toContain('Topic not recorded')
+  })
+  it('leaves the stored word Uncategorized out of the path', () => {
+    const [group] = groupByTopic([ans('a', { category: 'Uncategorized', subcategory: 'Uncategorized', topic: 'Graphs' })], 'correct')
+    expect([group.topic, group.path]).toEqual(['Graphs', ''])
   })
   it('keeps same-named topics from different places apart', () => {
     const list = [ans('a', { subcategory: 'DBMS', topic: 'Indexing' }), ans('b', { subcategory: 'OS', topic: 'Indexing' })]

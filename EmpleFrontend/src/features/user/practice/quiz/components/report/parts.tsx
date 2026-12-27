@@ -1,9 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { AlertTriangle, CheckCircle2, ChevronDown, Info, MinusCircle, Target, XCircle, type LucideIcon } from "lucide-react";
-import type { TopicStatus } from "../../types/quizAttempt.types";
-import { STATUS_LABEL, distribution, ringState } from "../../utils/reportView";
+import { CheckCircle2, ChevronDown, MinusCircle, Target, XCircle, type LucideIcon } from "lucide-react";
+import { distribution, ringState } from "../../utils/reportView";
 
 export const card = "rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5";
 export const tile = "min-w-0 rounded-xl border border-[var(--border)] bg-[var(--surface2)] p-3 sm:p-4";
@@ -24,24 +23,6 @@ const CHIP: Record<Tone, string> = {
 const FILL: Record<Tone | "accent", string> = { ok: "bg-[var(--qr-ok)]", bad: "bg-[var(--qr-bad)]", warn: "bg-[var(--qr-warn)]", neutral: "bg-[var(--qr-neutral)]", accent: "bg-[var(--orange)]" };
 export const toneText = (tone: Tone) => TEXT[tone];
 export const toneChip = (tone: Tone) => CHIP[tone];
-
-/** Each status has its own icon and word, so it never depends on colour alone. */
-export const STATUS_VIEW: Record<TopicStatus, { tone: Tone; Icon: LucideIcon }> = {
-  strength: { tone: "ok", Icon: CheckCircle2 },
-  weakness: { tone: "bad", Icon: XCircle },
-  practice: { tone: "warn", Icon: AlertTriangle },
-  limited: { tone: "neutral", Icon: Info },
-  uncategorized: { tone: "neutral", Icon: MinusCircle },
-};
-
-export function StatusBadge({ status }: { status: TopicStatus }) {
-  const { tone, Icon } = STATUS_VIEW[status];
-  return (
-    <span className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-bold ${toneChip(tone)}`}>
-      <Icon aria-hidden className="h-3.5 w-3.5" /> {STATUS_LABEL[status]}
-    </span>
-  );
-}
 
 /** Bar that grows into place once mounted; plain text equivalent sits beside it. */
 export function Meter({ value, tone, label }: { value: number | null; tone: Tone | "accent"; label: string }) {

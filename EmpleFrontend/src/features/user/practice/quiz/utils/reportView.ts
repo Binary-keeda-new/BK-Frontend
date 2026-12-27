@@ -6,7 +6,6 @@ import type {
   QuizAttemptResultData,
   QuizRankData,
   TopicStats,
-  TopicStatus,
 } from "../types/quizAttempt.types";
 import { formatMarks, formatPercent } from "./report";
 
@@ -25,6 +24,9 @@ export const countAnswers = (answers: QuizAttemptResultAnswer[]) => {
   return counts;
 };
 
+/** The database stores "Uncategorized" where no label was given. */
+const isRecorded = (label: string) => label !== "" && label.toLowerCase() !== "uncategorized";
+
 export type TopicGroup = { key: string; topic: string | null; path: string; numbers: number[] };
 
 /**
@@ -36,8 +38,8 @@ export function groupByTopic(answers: QuizAttemptResultAnswer[], status: AnswerS
   answers.forEach((answer, index) => {
     if (answerStatus(answer) !== status) return;
     const name = answer.topic?.trim() ?? "";
-    const known = name !== "" && name.toLowerCase() !== "uncategorized";
-    const path = known ? [answer.category, answer.subcategory].map((part) => part?.trim()).filter(Boolean).join(" / ") : "";
+    const known = isRecorded(name);
+    const path = known ? [answer.category, answer.subcategory].map((part) => part?.trim() ?? "").filter(isRecorded).join(" / ") : "";
     const key = known ? `${path}/${name}`.toLowerCase() : "";
     const group = groups.get(key) ?? { key, topic: known ? name : null, path, numbers: [] };
     group.numbers.push(index + 1);
@@ -72,17 +74,6 @@ export function distribution(report: Pick<PerformanceReport, "correct" | "incorr
     })),
   };
 }
-
-export const STATUS_LABEL: Record<TopicStatus, string> = {
-  strength: "Strength",
-  weakness: "Area for improvement",
-  practice: "Needs practice",
-  limited: "Limited evidence",
-  uncategorized: "No topic recorded",
-};
-
-export const topicsWithStatus = (topics: TopicStats[] | null, status: TopicStatus) =>
-  (topics ?? []).filter((topic) => topic.status === status);
 
 export const topicKey = (topic: TopicStats) => `${topic.category}/${topic.subcategory}/${topic.topic}`;
 
