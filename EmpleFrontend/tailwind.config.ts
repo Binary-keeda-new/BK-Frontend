@@ -4,6 +4,9 @@ const config: Config = {
   content: [
     "./src/**/*.{js,ts,jsx,tsx,mdx}",
     "./app/**/*.{js,ts,jsx,tsx,mdx}",
+    // The Visualizer brings its own stylesheet (src/features/visualizer/visualizer.css).
+    "!./src/features/visualizer/**",
+    "!./src/app/user/visualizer/**",
   ],
   theme: {
     extend: {

@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 import path from "path";
+import visualizerRedirects from "./visualizer-redirects.json";
 
 const nextConfig: NextConfig = {
   // The production Docker image (EC2 behind Nginx) runs the standalone server.
@@ -8,6 +9,12 @@ const nextConfig: NextConfig = {
 
   async redirects() {
     return [
+      // Addresses of the previous Visualizer (still linked from quiz reports and bookmarks).
+      ...Object.entries(visualizerRedirects).map(([from, to]) => ({
+        source: `/user/visualizer/${from}`,
+        destination: `/user/visualizer/${to}`,
+        permanent: false,
+      })),
       {
         source: '/user/tutorials',
         destination: '/tutorials',
