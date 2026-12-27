@@ -95,6 +95,16 @@ export function parseAnswer(answer: string): Block[] {
   return blocks;
 }
 
+/** Question index search: digits match the question number, anything else the title. */
+export function searchQuestions(questions: InterviewQuestion[], query: string) {
+  const entries = questions.map((question, index) => ({ number: index + 1, title: question.question }));
+  const wanted = query.trim().toLowerCase();
+  if (!wanted) return entries;
+  const digits = wanted.match(/^(?:q\s*)?#?(\d+)\.?$/)?.[1];
+  return entries.filter((entry) =>
+    digits ? String(entry.number).startsWith(digits) : entry.title.toLowerCase().includes(wanted));
+}
+
 /** One piece that must stay on a single page. */
 export type Unit =
   | { kind: "question"; number: number; text: string; companies: string[] }

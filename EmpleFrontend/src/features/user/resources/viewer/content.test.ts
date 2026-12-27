@@ -9,7 +9,7 @@ import { ML_QUESTIONS } from '../data/MlQuestions'
 import { OOP_QUESTIONS } from '../data/oopQuestions'
 import { OS_QUESTIONS } from '../data/OsQuestions'
 import { SYSTEM_DESIGN_QUESTIONS } from '../data/systemDesignQuestions'
-import { buildUnits, paginate, parseAnswer, type Block, type Inline } from './content'
+import { buildUnits, paginate, parseAnswer, searchQuestions, type Block, type Inline } from './content'
 import imageSizes from './image-sizes.json'
 
 const SUBJECTS = [CN_QUESTIONS, CYBER_QUESTIONS, DBMS_QUESTIONS, DEVOPS_QUESTIONS, ML_QUESTIONS, OOP_QUESTIONS, OS_QUESTIONS, SYSTEM_DESIGN_QUESTIONS]
@@ -97,6 +97,25 @@ describe('interview content in the document viewer', () => {
       .filter((i) => !existsSync(join(__dirname, '../../../../../public', i.src)))
       .map((i) => i.src)
     expect(missing).toEqual(['/images/interview-questions/oop/Q28.png'])
+  })
+})
+
+describe('question index search', () => {
+  const numbers = (query: string) => searchQuestions(DBMS_QUESTIONS, query).map((e) => e.number)
+  it('lists all 50 with their titles when the search is empty', () => {
+    for (const subject of SUBJECTS) {
+      expect(searchQuestions(subject, '  ').map((e) => e.title)).toEqual(subject.map((q) => q.question))
+    }
+  })
+  it('finds by number', () => {
+    expect(numbers('27')).toEqual([27])
+    expect(numbers('Q27.')).toEqual([27])
+    expect(numbers('5')).toEqual([5, 50])
+    expect(numbers('99')).toEqual([])
+  })
+  it('finds by title, ignoring case', () => {
+    expect(numbers('WHAT IS A DBMS')).toContain(1)
+    expect(numbers('zzzz')).toEqual([])
   })
 })
 

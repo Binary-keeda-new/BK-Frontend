@@ -43,7 +43,7 @@ const RESOURCES_CARDS = [
   description: "Access GATE preparation notes and study material.",
   icon: BookOpen,
   topics: ["OS", "DBMS", "CN", "COA"],
-  color: "#123456",
+  color: "#22c55e",
 },
 ];
 export default function ResourcesHome({ basePath = "/user/resources" }: { basePath?: string }) {

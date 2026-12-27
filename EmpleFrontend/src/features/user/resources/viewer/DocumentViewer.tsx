@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, Maximize2, Minimize2, MoveHorizontal, ZoomIn, ZoomOut } from "lucide-react";
+import { ChevronLeft, ChevronRight, List, Maximize2, Minimize2, MoveHorizontal, ZoomIn, ZoomOut } from "lucide-react";
 import type { InterviewQuestion } from "../types/interviewQuestion";
 import { buildUnits, keepsWithNext, paginate, PIECES, type Unit } from "./content";
+import QuestionIndex from "./QuestionIndex";
 import UnitView from "./UnitView";
 import styles from "./viewer.module.css";
 
@@ -24,7 +25,12 @@ export default function DocumentViewer({ title, questions }: { title: string; qu
   const measure = useRef<HTMLDivElement>(null);
   const [available, setAvailable] = useState(0);
   const [assetsReady, setAssetsReady] = useState(false);
-  const [layout, setLayout] = useState<{ size: keyof typeof PAGES; pages: number[][] } | null>(null);
+  const [layout, setLayout] = useState<{ size: keyof typeof PAGES; pages: number[][]; heights: number[] } | null>(null);
+  const [indexOpen, setIndexOpen] = useState(false);
+  const [active, setActive] = useState(1);
+  const [query, setQuery] = useState("");
+  // Where the last index jump landed: the counter then names that page, even low down on it.
+  const jumped = useRef<{ top: number; page: number; question: number } | null>(null);
   const [zoom, setZoom] = useState<number | "fit">("fit");
   const [current, setCurrent] = useState(1);
   const [full, setFull] = useState(false);
@@ -61,7 +67,7 @@ export default function DocumentViewer({ title, questions }: { title: string; qu
     try {
       const heights = Array.from(measure.current.children, (child) => child.getBoundingClientRect().height);
       if (!units.length || heights.length !== units.length) throw new Error("nothing to lay out");
-      setLayout({ size, pages: paginate(heights, units.map(keepsWithNext), contentHeight) });
+      setLayout({ size, heights, pages: paginate(heights, units.map(keepsWithNext), contentHeight) });
       setFailed(false);
     } catch {
       setFailed(true);
@@ -83,9 +89,47 @@ export default function DocumentViewer({ title, questions }: { title: string; qu
   const onScroll = () => {
     const element = scroller.current;
     if (element && total) {
+      const jump = jumped.current;
+      if (jump && Math.abs(element.scrollTop - jump.top) < 2) return setCurrent(jump.page);
+      jumped.current = null;
       const atEnd = element.scrollTop + element.clientHeight >= element.scrollHeight - 2;
       setCurrent(atEnd ? total : Math.min(total, Math.floor((element.scrollTop + Math.min(element.clientHeight / 3, step / 2)) / step) + 1));
     }
+  };
+
+  // Page number and position on it for every question.
+  const places = useMemo(() => {
+    const found: { page: number; offset: number }[] = [];
+    layout?.pages.forEach((indexes, number) => {
+      let offset = page.padding + HEADER;
+      for (const index of indexes) {
+        if (units[index]?.kind === "question") found.push({ page: number + 1, offset });
+        offset += layout.heights[index];
+      }
+    });
+    return found;
+  }, [layout, units, page.padding]);
+
+  const openQuestion = (number: number) => {
+    const element = scroller.current;
+    const place = places[number - 1];
+    if (!element || !place) return;
+    // Past the scroller padding and most of the title margin, so the title sits near the top.
+    const top = Math.min((place.page - 1) * step + 12 + (place.offset + 14) * scale, element.scrollHeight - element.clientHeight);
+    jumped.current = { top, page: place.page, question: number };
+    element.scrollTo({ top, behavior: "auto" });
+    setCurrent(place.page);
+    setActive(number);
+    setIndexOpen(false);
+  };
+
+  const toggleIndex = () => {
+    // Highlight the question being read: the last one that starts on or before this page.
+    if (!indexOpen) {
+      const reading = places.reduce((found, place, i) => (place.page <= current ? i + 1 : found), 1);
+      setActive(jumped.current?.question ?? reading);
+    }
+    setIndexOpen(!indexOpen);
   };
 
   // Zooming keeps the reader on the same page.
@@ -134,6 +178,11 @@ export default function DocumentViewer({ title, questions }: { title: string; qu
         </Link>
         <h1 className={styles.title}>{title}</h1>
         <div className={styles.group}>
+          <button type="button" onClick={toggleIndex} disabled={!total} aria-expanded={indexOpen} aria-label="Question index">
+            <List size={16} /> <span>Index</span>
+          </button>
+        </div>
+        <div className={styles.group}>
           <button type="button" onClick={() => goTo(current - 1)} disabled={current <= 1} aria-label="Previous page"><ChevronLeft size={16} /></button>
           <span className={styles.counter} aria-live="polite">{total ? `${current} / ${total}` : "– / –"}</span>
           <button type="button" onClick={() => goTo(current + 1)} disabled={current >= total} aria-label="Next page"><ChevronRight size={16} /></button>
@@ -149,6 +198,11 @@ export default function DocumentViewer({ title, questions }: { title: string; qu
         </div>
       </div>
 
+      <div className={styles.body}>
+      {indexOpen && (
+        <QuestionIndex questions={questions} query={query} onQuery={setQuery} active={active}
+          onSelect={openQuestion} onClose={() => setIndexOpen(false)} />
+      )}
       <div ref={scroller} className={styles.scroller} onScroll={onScroll} tabIndex={0} aria-label={`${title} document`}>
         {failed ? (
           <div className={styles.status} role="alert">
@@ -185,6 +239,7 @@ export default function DocumentViewer({ title, questions }: { title: string; qu
             {units.map(render)}
           </div>
         )}
+      </div>
       </div>
     </div>
   );
