@@ -3,7 +3,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useSession } from "@descope/nextjs-sdk/client";
 import LoginGate from "@/shared/components/access/LoginGate";
-import { Map, Newspaper, HelpCircle, Award, BookOpen, Lightbulb, Target, PaperclipIcon } from "lucide-react";
+import { Map, Newspaper, HelpCircle, Award, BookOpen } from "lucide-react";
 const RESOURCES_CARDS = [
   {
     title: "Roadmaps",
@@ -30,14 +30,6 @@ const RESOURCES_CARDS = [
     color: "#ff3b30",
   },
   {
-    title: "Project Ideas",
-    href: "/user/resources/project-ideas",
-    description: "Curated project ideas for Fullstack, AI/ML, and Cybersecurity to build your portfolio",
-    icon: Lightbulb,
-    topics: ["Fullstack", "AI/ML", "Cybersecurity"],
-    color: "#a855f7",
-  },
-  {
     title: "Certificates",
     href: "/user/resources/certificates",
     description: "Explore certifications in AWS, Cisco, Red Hat, CUDA, TensorFlow, Google, and Cyber Security",
@@ -52,22 +44,6 @@ const RESOURCES_CARDS = [
   icon: BookOpen,
   topics: ["OS", "DBMS", "CN", "COA"],
   color: "#123456",
-},
-{
-  title: "Career Paths",
-  href: "/user/resources/career-paths",
-  description: "Explore career paths with roadmaps, salaries and quizzes.",
-  icon: Target,
-  topics: ["Business Analyst", "Data Analyst", "BD", "Testing"],
-  color: "#f97316",
-},
-{
-  title: "BK SDE Sheet",
-  href: "/user/resources/bk-sde-sheet",
-  description: "Your SDE prep hub — coding sheet, core CS subjects and aptitude all in one place",
-  icon: PaperclipIcon,
-  topics: ["Coding", "OS", "DBMS", "CN", "Aptitude"],
-  color: "#f97316",
 },
 ];
 export default function ResourcesHome({ basePath = "/user/resources" }: { basePath?: string }) {
@@ -91,7 +67,7 @@ export default function ResourcesHome({ basePath = "/user/resources" }: { basePa
           Everything you need to ace your placement
         </p>
       </div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "20px" }}>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "20px" }}>
         {RESOURCES_CARDS.map((card) => {
           const finalHref = card.href.replace("/user/resources", basePath);
           return (
@@ -99,7 +75,7 @@ export default function ResourcesHome({ basePath = "/user/resources" }: { basePa
               href={finalHref}
               key={card.title}
               onClick={handleCardClick}
-              style={{ textDecoration: "none", display: "flex", flexDirection: "column", height: "100%" }}
+              style={{ textDecoration: "none", display: "flex", flexDirection: "column", flex: "1 1 calc(33.333% - 14px)", minWidth: "min(280px, 100%)" }}
             >
               <div
                 style={{

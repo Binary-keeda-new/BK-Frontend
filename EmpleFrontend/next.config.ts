@@ -15,6 +15,14 @@ const nextConfig: NextConfig = {
         destination: `/user/visualizer/${to}`,
         permanent: false,
       })),
+      // Removed Resources features. Temporary, so they can be restored from Git history.
+      ...['/resources', '/user/resources'].flatMap((base) =>
+        ['project-ideas', 'career-paths', 'bk-sde-sheet'].map((page) => ({
+          source: `${base}/${page}/:path*`,
+          destination: base,
+          permanent: false,
+        }))
+      ),
       {
         source: '/user/tutorials',
         destination: '/tutorials',
