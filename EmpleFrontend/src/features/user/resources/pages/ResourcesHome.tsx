@@ -67,7 +67,8 @@ export default function ResourcesHome({ basePath = "/user/resources" }: { basePa
           Everything you need to ace your placement
         </p>
       </div>
-      <div style={{ display: "flex", flexWrap: "wrap", gap: "20px" }}>
+      {/* Equal-sized cards: one column on phones, two on tablets, three on desktop. */}
+      <div className="grid auto-rows-fr grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
         {RESOURCES_CARDS.map((card) => {
           const finalHref = card.href.replace("/user/resources", basePath);
           return (
@@ -75,7 +76,7 @@ export default function ResourcesHome({ basePath = "/user/resources" }: { basePa
               href={finalHref}
               key={card.title}
               onClick={handleCardClick}
-              style={{ textDecoration: "none", display: "flex", flexDirection: "column", flex: "1 1 calc(33.333% - 14px)", minWidth: "min(280px, 100%)" }}
+              style={{ textDecoration: "none", display: "flex", flexDirection: "column", minWidth: 0 }}
             >
               <div
                 style={{
