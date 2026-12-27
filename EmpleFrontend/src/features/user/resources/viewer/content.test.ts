@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { CN_QUESTIONS } from '../data/CnQuestions'
@@ -10,6 +10,7 @@ import { OOP_QUESTIONS } from '../data/oopQuestions'
 import { OS_QUESTIONS } from '../data/OsQuestions'
 import { SYSTEM_DESIGN_QUESTIONS } from '../data/systemDesignQuestions'
 import { buildUnits, paginate, parseAnswer, type Block, type Inline } from './content'
+import imageSizes from './image-sizes.json'
 
 const SUBJECTS = [CN_QUESTIONS, CYBER_QUESTIONS, DBMS_QUESTIONS, DEVOPS_QUESTIONS, ML_QUESTIONS, OOP_QUESTIONS, OS_QUESTIONS, SYSTEM_DESIGN_QUESTIONS]
 const ALL = SUBJECTS.flat()
@@ -77,6 +78,16 @@ describe('interview content in the document viewer', () => {
       const got = buildUnits(subject, '').flatMap((u) => (u.kind === 'images' ? u.images.map((i) => i.src) : []))
       expect(got).toEqual(expect.arrayContaining(want))
       expect(got.length).toBeGreaterThanOrEqual(want.length)
+    }
+  })
+
+  it('records the true size of every image it shows', () => {
+    const sizes = imageSizes as unknown as Record<string, [number, number]>
+    for (const { src } of SUBJECTS.flatMap((s) => buildUnits(s, '')).flatMap((u) => (u.kind === 'images' ? u.images : []))) {
+      const file = join(__dirname, '../../../../../public', src)
+      if (!existsSync(file)) continue
+      const header = readFileSync(file)
+      expect(sizes[src], src).toEqual([header.readUInt32BE(16), header.readUInt32BE(20)])
     }
   })
 

@@ -1,5 +1,6 @@
 import { Fragment } from "react";
 import type { Inline, Unit } from "./content";
+import imageSizes from "./image-sizes.json";
 import styles from "./viewer.module.css";
 
 function Text({ parts }: { parts: Inline[] }) {
@@ -17,15 +18,16 @@ function Text({ parts }: { parts: Inline[] }) {
 
 const indented = (indent: number) => (indent ? { marginLeft: `${Math.min(indent, 8) * 0.6}em` } : undefined);
 
-export type ImageSizes = Record<string, { width: number; height: number } | null>;
+// Recorded pixel sizes (checked against the files by content.test.ts) reserve each image's space.
+const SIZES = imageSizes as unknown as Record<string, [number, number] | undefined>;
 
-// The size is known in advance so that the measured page and the shown page are identical.
-function DocumentImage({ src, caption, alt, size }: { src: string; caption: string; alt: string; size: ImageSizes[string] }) {
+function DocumentImage({ src, caption, alt }: { src: string; caption: string; alt: string }) {
+  const size = SIZES[src];
   return (
     <figure className={styles.figure}>
       {size ? (
         // eslint-disable-next-line @next/next/no-img-element -- the document keeps the source file
-        <img src={src} alt={alt} width={size.width} height={size.height} draggable={false} />
+        <img src={src} alt={alt} width={size[0]} height={size[1]} loading="lazy" decoding="async" draggable={false} />
       ) : (
         <div className={styles.missing}>Image unavailable</div>
       )}
@@ -34,7 +36,7 @@ function DocumentImage({ src, caption, alt, size }: { src: string; caption: stri
   );
 }
 
-export default function UnitView({ unit, images }: { unit: Unit; images: ImageSizes }) {
+export default function UnitView({ unit }: { unit: Unit }) {
   switch (unit.kind) {
     case "note":
       return <p className={styles.note}>{unit.text}</p>;
@@ -86,7 +88,7 @@ export default function UnitView({ unit, images }: { unit: Unit; images: ImageSi
     case "images":
       return (
         <div className={styles.images}>
-          {unit.images.map((image) => <DocumentImage key={image.alt} {...image} size={images[image.src] ?? null} />)}
+          {unit.images.map((image) => <DocumentImage key={image.alt} {...image} />)}
         </div>
       );
     case "space":

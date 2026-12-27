@@ -5,7 +5,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { ChevronLeft, ChevronRight, Maximize2, Minimize2, MoveHorizontal, ZoomIn, ZoomOut } from "lucide-react";
 import type { InterviewQuestion } from "../types/interviewQuestion";
 import { buildUnits, keepsWithNext, paginate, PIECES, type Unit } from "./content";
-import UnitView, { type ImageSizes } from "./UnitView";
+import UnitView from "./UnitView";
 import styles from "./viewer.module.css";
 
 /** A4 proportions; phones get a narrower page so that the text stays readable when fitted. */
@@ -18,22 +18,12 @@ const FOOTER = 30;
 const GAP = 16;
 const NOTE = "• Images marked with ★ are AI-generated.";
 
-const loadImage = (src: string) =>
-  new Promise<[string, ImageSizes[string]]>((resolve) => {
-    const image = new Image();
-    image.onload = () => resolve([src, { width: image.naturalWidth, height: image.naturalHeight }]);
-    image.onerror = () => resolve([src, null]);
-    image.src = src;
-  });
-
 export default function DocumentViewer({ title, questions }: { title: string; questions: InterviewQuestion[] }) {
   const root = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const measure = useRef<HTMLDivElement>(null);
   const [available, setAvailable] = useState(0);
-  // Set once fonts and images have loaded; a null size marks an image that could not be loaded.
-  const [images, setImages] = useState<ImageSizes | null>(null);
-  const assetsReady = images !== null;
+  const [assetsReady, setAssetsReady] = useState(false);
   const [layout, setLayout] = useState<{ size: keyof typeof PAGES; pages: number[][] } | null>(null);
   const [zoom, setZoom] = useState<number | "fit">("fit");
   const [current, setCurrent] = useState(1);
@@ -51,16 +41,15 @@ export default function DocumentViewer({ title, questions }: { title: string; qu
     return () => observer.disconnect();
   }, []);
 
-  // Page breaks depend on real heights, so images and fonts have to be there before measuring.
+  // Page breaks depend on real heights, so the fonts have to be there before measuring. Image
+  // heights come from the recorded sizes, so the images themselves load only when scrolled to.
   useEffect(() => {
     let live = true;
-    const sources = units.flatMap((unit) => (unit.kind === "images" ? unit.images.map((image) => image.src) : []));
-    // Web fonts load on first use, which would be after measuring, so ask for them now.
     const text = JSON.stringify(units);
+    // Web fonts load on first use, which would be after measuring, so ask for them now.
     const fonts = ["400", "600", "700", "800", "italic 400"].map((face) =>
       document.fonts.load(`${face} 15px Inter`, text).catch(() => []));
-    Promise.all([Promise.all(sources.map(loadImage)), ...fonts])
-      .then(([sizes]) => live && setImages(Object.fromEntries(sizes)));
+    Promise.all(fonts).then(() => live && setAssetsReady(true));
     return () => { live = false; };
   }, [units, attempt]);
 
@@ -134,7 +123,7 @@ export default function DocumentViewer({ title, questions }: { title: string; qu
     "--image-max": `${Math.min(420, contentHeight - 80)}px`,
   } as React.CSSProperties;
   const render = (unit: Unit, index: number) => (
-    <div key={index} className={styles.unit}><UnitView unit={unit} images={images ?? {}} /></div>
+    <div key={index} className={styles.unit}><UnitView unit={unit} /></div>
   );
 
   return (
