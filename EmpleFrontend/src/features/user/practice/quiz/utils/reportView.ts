@@ -25,6 +25,27 @@ export const countAnswers = (answers: QuizAttemptResultAnswer[]) => {
   return counts;
 };
 
+export type TopicGroup = { key: string; topic: string | null; path: string; numbers: number[] };
+
+/**
+ * The questions with one evaluated status, grouped by topic. Numbers match Answer Review.
+ * A question without a topic is grouped under null; no topic is made up for it.
+ */
+export function groupByTopic(answers: QuizAttemptResultAnswer[], status: AnswerStatus): TopicGroup[] {
+  const groups = new Map<string, TopicGroup>();
+  answers.forEach((answer, index) => {
+    if (answerStatus(answer) !== status) return;
+    const name = answer.topic?.trim() ?? "";
+    const known = name !== "" && name.toLowerCase() !== "uncategorized";
+    const path = known ? [answer.category, answer.subcategory].map((part) => part?.trim()).filter(Boolean).join(" / ") : "";
+    const key = known ? `${path}/${name}`.toLowerCase() : "";
+    const group = groups.get(key) ?? { key, topic: known ? name : null, path, numbers: [] };
+    group.numbers.push(index + 1);
+    groups.set(key, group);
+  });
+  return [...groups.values()].sort((a, b) => Number(a.topic === null) - Number(b.topic === null) || a.numbers[0] - b.numbers[0]);
+}
+
 export const marksText = (marks: number) => (marks > 0 ? `+${marks}` : `${marks}`);
 
 /** How much of the ring to fill. A negative score or a missing percentage never fills it. */
@@ -65,8 +86,6 @@ export const topicsWithStatus = (topics: TopicStats[] | null, status: TopicStatu
 
 export const topicKey = (topic: TopicStats) => `${topic.category}/${topic.subcategory}/${topic.topic}`;
 
-const list = (names: string[]) => (names.length <= 2 ? names.join(" and ") : `${names.slice(0, 2).join(", ")} and ${names.length - 2} more`);
-
 /** A short factual summary assembled only from the response. */
 export function summarize(report: PerformanceReport): string {
   if (report.totalQuestions === 0) return "No questions were recorded for this attempt.";
@@ -83,10 +102,6 @@ export function summarize(report: PerformanceReport): string {
     `Your score is ${formatMarks(report.score)}` + (report.maxMarks !== null ? ` out of ${formatMarks(report.maxMarks)}.` : ".")
   );
   if (report.score < 0) parts.push("Marks were deducted for incorrect answers, so the total is below zero.");
-  const strong = topicsWithStatus(report.topics, "strength").map((t) => t.topic);
-  const weak = [...topicsWithStatus(report.topics, "weakness"), ...topicsWithStatus(report.topics, "practice")].map((t) => t.topic);
-  if (strong.length) parts.push(`Strongest: ${list(strong)}.`);
-  if (weak.length) parts.push(`Needs attention: ${list(weak)}.`);
   return parts.join(" ");
 }
 

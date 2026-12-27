@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { Check, CheckCircle2, MinusCircle, X, XCircle, type LucideIcon } from "lucide-react";
 import QuestionImage from "@/shared/components/ui/QuestionImage";
 import { QuestionCodeBlock } from "../QuestionCodeBlock";
@@ -97,8 +97,15 @@ function Options({ answer }: { answer: QuizAttemptResultAnswer }) {
   );
 }
 
-export default function AnswerReview({ answers }: { answers: QuizAttemptResultAnswer[] }) {
+export default function AnswerReview({ answers, openQuestion = null }: { answers: QuizAttemptResultAnswer[]; openQuestion?: number | null }) {
   const uid = useId();
+  // The list starts unfiltered, so the requested question is always there.
+  useEffect(() => {
+    if (openQuestion === null) return;
+    const item = document.getElementById(`${uid}-q-${openQuestion}`);
+    item?.scrollIntoView({ block: "start" });
+    item?.focus({ preventScroll: true });
+  }, [openQuestion, uid]);
   const [filter, setFilter] = useState<Filter>("all");
   const counts = useMemo(() => countAnswers(answers), [answers]);
   const shown = useMemo(
@@ -141,7 +148,7 @@ export default function AnswerReview({ answers }: { answers: QuizAttemptResultAn
         {shown.map(({ answer, number }) => {
           const status = STATUS[answerStatus(answer)];
           return (
-            <li key={answer.questionId}>
+            <li key={answer.questionId} id={`${uid}-q-${number}`} tabIndex={-1} className={`scroll-mt-24 rounded-2xl ${focus}`}>
               <article className="flex flex-col gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface2)] p-3 sm:p-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0 flex-1">

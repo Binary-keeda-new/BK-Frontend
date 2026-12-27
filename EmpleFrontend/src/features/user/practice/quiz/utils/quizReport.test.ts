@@ -8,7 +8,7 @@ import { AnswerAutosaver, singleFlight, type SaveOutcome } from './autosave'
 import { formatDuration, formatPercent, isValidNumber, reviewPath } from './report'
 import QuizReport from '../components/report/QuizReport'
 import AnswerReview from '../components/report/AnswerReview'
-import { answerStatus, coinNote, countAnswers, distribution, rankView, ringState, summarize } from './reportView'
+import { answerStatus, coinNote, countAnswers, distribution, groupByTopic, rankView, ringState, summarize } from './reportView'
 import type { QuizAttemptResultAnswer, QuizAttemptResultData, QuizRankData, TopicStats } from '../types/quizAttempt.types'
 
 describe('autosave', () => {
@@ -149,11 +149,11 @@ describe('report screen', () => {
   it('shows the overview figures, keeps percentage and percentile apart, and offers no retake', () => {
     const html = render()
     for (const text of ['Databases', 'PERFORMANCE REPORT', '7 / 32', '21.88%', '66.67%', '2m 0s', '#2', 'of 6 participants', '70',
-      'Strength', 'Needs practice', 'Limited evidence', 'Revise Joins.', '/user/resources/interview-questions/dbms',
-      'Open', 'Review Answers', 'Previous Reports', 'Back to Quizzes', 'Overview', 'Topic Analysis', 'Answer Review',
+      'Strengths', 'Areas for Improvement', 'Needs Practice', 'Review Answers', 'Previous Reports', 'Back to Quizzes', 'Overview', 'Topic Analysis', 'Answer Review',
       '4 correct, 2 incorrect, 2 unattempted out of 8 questions', 'it can change as others submit', 'live rank, may change',
       'Standing among participants, not your marks %', '6 / 8']) expect(html).toContain(text)
     expect(html).not.toMatch(/retake/i)
+    expect(html).not.toMatch(/Recommended learning|Revise Joins|Limited evidence/i)
   })
 
   it('opens the overview by default, and each tab shows only its own section', () => {
@@ -184,15 +184,10 @@ describe('report screen', () => {
       result: { ...result, contentSource: 'current', recommendations: [], report: { ...result.report, maxMarks: null, percentage: null, accuracy: null, durationSeconds: null, topics: null } },
       rank: { available: false, calculatedAt: rank.calculatedAt },
     })
-    for (const text of ['older than saved reports', 'Maximum marks were not recorded', 'Unavailable', 'N/A', 'Topic analysis was not recorded']) expect(legacy).toContain(text)
+    for (const text of ['older than saved reports', 'Maximum marks were not recorded', 'Unavailable', 'N/A']) expect(legacy).toContain(text)
+    expect(render({ initialTab: 'topics', result: { ...result, report: { ...result.report, topics: null } } })).toContain('Topic analysis was not recorded')
     expect(render({ rank: { available: true, eligible: false, rank: null, totalParticipants: 3, percentile: null, calculatedAt: rank.calculatedAt } })).toContain('not ranked')
     expect(render({ rank: null, rankError: 'boom' })).toContain('Rank could not be loaded: boom')
-  })
-
-  it('does not judge questions without a topic', () => {
-    const html = render({ result: { ...result, recommendations: [], report: { ...result.report, topics: [topic('Uncategorized', 'uncategorized', { uncategorized: true, category: '', subcategory: '' })] } } })
-    expect(html).toContain('strengths and weaknesses cannot be judged')
-    expect(html).toContain('Recommendations need topic information')
   })
 
   it('shows a negative score as negative, never as progress', () => {
@@ -202,11 +197,11 @@ describe('report screen', () => {
     expect(ringState(-9.375)).toEqual({ kind: 'negative', fraction: 0 })
   })
 
-  it('handles zero attempted questions and an empty strengths list', () => {
+  it('handles zero attempted questions', () => {
     const empty: QuizAttemptResultData = { ...result, recommendations: [], report: { ...result.report, attempted: 0, unattempted: 8, correct: 0, incorrect: 0, accuracy: null, score: 0, percentage: 0, topics: [topic('Joins', 'practice', { correct: 0, incorrect: 0, attempted: 0, unattempted: 4 })] } }
     const html = render({ result: empty })
     expect(html).toContain('You did not attempt any of the 8 questions.')
-    expect(html).toContain('No topic was classified as a strength')
+    expect(html).toContain('No correctly answered questions.')
     expect(html).toContain('0 / 8')
   })
 
@@ -216,11 +211,6 @@ describe('report screen', () => {
     expect(render()).toContain('1 coin earned')
   })
 
-  it('keeps a recommendation without a link as plain text, and never invents one', () => {
-    const html = render({ result: { ...result, recommendations: [{ topic: 'Joins', category: 'Core CS', subcategory: 'DBMS', suggestion: 'Revise Joins.', resources: [] }] } })
-    expect(html).toContain('Revise Joins.')
-    expect(html).not.toContain('Open')
-  })
 })
 
 describe('report view helpers', () => {
@@ -241,7 +231,7 @@ describe('report view helpers', () => {
     expect(countAnswers(answers)).toEqual({ all: 3, correct: 1, incorrect: 1, unattempted: 1 })
   })
   it('summarises only what the response says', () => {
-    expect(summarize(result.report)).toBe('You attempted 6 of 8 questions and answered 4 correctly (66.67% accuracy). Your score is 7 out of 32. Strongest: Keys. Needs attention: Joins.')
+    expect(summarize(result.report)).toBe('You attempted 6 of 8 questions and answered 4 correctly (66.67% accuracy). Your score is 7 out of 32.')
     expect(summarize({ ...result.report, totalQuestions: 0 })).toBe('No questions were recorded for this attempt.')
   })
   it('describes rewards and ranks without guessing', () => {
@@ -253,10 +243,56 @@ describe('report view helpers', () => {
   })
 })
 
+describe('strengths, areas for improvement and needs practice', () => {
+  const outcome = (kind: 'c' | 'i' | 'u', topicName: string | undefined, n: number) => ans(`q${n}`, {
+    category: 'Core CS', subcategory: 'CS', topic: topicName,
+    selectedOptions: kind === 'c' ? ['A1'] : kind === 'i' ? ['B1'] : [],
+    isCorrect: kind === 'c', marksAwarded: kind === 'c' ? 4 : kind === 'i' ? -1 : 0,
+  })
+  const build = (spec: ['c' | 'i' | 'u', string | undefined][]) => spec.map(([kind, name], n) => outcome(kind, name, n + 1))
+  const groups = (list: QuizAttemptResultAnswer[]) => (['correct', 'incorrect', 'unattempted'] as const)
+    .map((status) => groupByTopic(list, status).map((g) => [g.topic, g.numbers]))
+  const overview = (list: QuizAttemptResultAnswer[]) => render({ result: { ...result, answers: list } })
+
+  it('lists every correct answer, however few the questions', () => {
+    const list = build([['c', 'DSA']])
+    expect(groups(list)).toEqual([[['DSA', [1]]], [], []])
+    expect(overview(list)).toContain('No incorrect answers.')
+    expect(overview(list)).toContain('All questions attempted.')
+  })
+  it('groups two questions of one topic and counts them', () => {
+    const list = build([['i', 'DSA'], ['i', 'DSA']])
+    expect(groups(list)).toEqual([[], [['DSA', [1, 2]]], []])
+    expect(overview(list)).toContain('2 questions')
+    expect(overview(list)).toContain('No correctly answered questions.')
+  })
+  it('puts one topic in all three sections', () => {
+    expect(groups(build([['c', 'DSA'], ['i', 'DSA'], ['u', 'DSA']]))).toEqual([[['DSA', [1]]], [['DSA', [2]]], [['DSA', [3]]]])
+  })
+  it('accounts for every question exactly once', () => {
+    const list = build([['c', 'DSA'], ['i', 'DBMS'], ['u', 'OS'], ['c', undefined], ['i', 'DSA'], ['u', 'Uncategorized']])
+    const numbers = (['correct', 'incorrect', 'unattempted'] as const).flatMap((s) => groupByTopic(list, s).flatMap((g) => g.numbers))
+    expect(numbers.sort((a, b) => a - b)).toEqual([1, 2, 3, 4, 5, 6])
+  })
+  it('invents no topic for questions without one', () => {
+    const list = build([['c', undefined], ['c', ''], ['c', 'Uncategorized']])
+    expect(groupByTopic(list, 'correct')).toEqual([{ key: '', topic: null, path: '', numbers: [1, 2, 3] }])
+    expect(overview(list)).toContain('Topic not recorded')
+  })
+  it('keeps same-named topics from different places apart', () => {
+    const list = [ans('a', { subcategory: 'DBMS', topic: 'Indexing' }), ans('b', { subcategory: 'OS', topic: 'Indexing' })]
+    expect(groupByTopic(list, 'correct')).toHaveLength(2)
+  })
+  it('follows the server status rather than regrading', () => {
+    const list = [ans('x', { selectedOptions: ['B1'], correctOptions: ['A1'], isCorrect: true })]
+    expect(groupByTopic(list, 'correct')).toHaveLength(1)
+  })
+})
+
 describe('one answer review for students and administrators', () => {
   const src = (path: string) => readFileSync(join(process.cwd(), 'src', path), 'utf8')
   it('uses the shared AnswerReview in the report tab, the student review route and the admin review', () => {
-    expect(src('features/user/practice/quiz/components/report/QuizReport.tsx')).toContain('<AnswerReview answers={result.answers} />')
+    expect(src('features/user/practice/quiz/components/report/QuizReport.tsx')).toContain('<AnswerReview answers={result.answers} openQuestion={openQuestion} />')
     const page = src('features/user/practice/quiz/pages/QuizReviewPage.tsx')
     expect(page).toContain('<AnswerReview answers={result.answers} />')
     expect(page).toContain('getAdminQuizAttemptReview')

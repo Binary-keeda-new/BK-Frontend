@@ -71,6 +71,10 @@ export interface QuizAttemptResultAnswer {
   imageUrl: string | null;
   solution?: string | null;
   solutionMedia?: string | null;
+  /** Topic labels of the question; absent when the server did not record them. */
+  category?: string;
+  subcategory?: string;
+  topic?: string;
 }
 
 export type TopicStatus = "strength" | "practice" | "weakness" | "limited" | "uncategorized";
