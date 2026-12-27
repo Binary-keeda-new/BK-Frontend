@@ -106,7 +106,8 @@ const categoryColors: Record<string, { bg: string; text: string }> = {
   "Tools": { bg: "rgba(139, 92, 246, 0.15)", text: "#8b5cf6" },
   "Programming Language": { bg: "rgba(245, 158, 11, 0.15)", text: "#f59e0b" },
   "DSA": { bg: "rgba(239, 68, 68, 0.15)", text: "#ef4444" },
-  "Full Stack": { bg: "rgba(14, 165, 233, 0.15)", text: "#0ea5e9" }
+  "Full Stack": { bg: "rgba(14, 165, 233, 0.15)", text: "#0ea5e9" },
+  "Revision": { bg: "rgba(107, 114, 128, 0.15)", text: "#9ca3af" }
 };
 
 interface RoadmapDetailProps {

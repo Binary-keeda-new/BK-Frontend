@@ -45,4 +45,11 @@ describe('Placement Roadmap table', () => {
     expect(ui).toContain('Learning Content')
     expect(ui).not.toMatch(/<th[^>]*>\s*(Target|Topic)/)
   })
+  it('offers every category used by the data in the category filter', () => {
+    // The filter options are the keys of categoryColors.
+    const colours = ui.slice(ui.indexOf('const categoryColors'), ui.indexOf('};', ui.indexOf('const categoryColors')))
+    for (const name of new Set(days.flatMap((d) => d.targets.map((t) => t.category)))) {
+      expect(colours).toContain(`"${name}":`)
+    }
+  })
 })
